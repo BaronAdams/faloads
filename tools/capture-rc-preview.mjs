@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { seedTestArial } from "./test-arial.mjs";
 const dir = "docs/ec2-preview";
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({
@@ -39,6 +40,7 @@ for (const mobile of [false, true]) {
     throw e;
   });
   await page.goto("http://127.0.0.1:1420/");
+  await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
   for (const type of ["column", "beam-size"]) {
     await page.goto(`http://127.0.0.1:1420/#/new/${type}`);

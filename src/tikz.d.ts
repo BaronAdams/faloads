@@ -12,6 +12,12 @@ declare module "node-tikzjax/dist/library" {
 }
 declare module "opentype.js" {
   export function parse(buffer: ArrayBuffer): {
+    names: Record<string, Record<string, string>>;
+    unitsPerEm: number;
+    ascender: number;
+    descender: number;
+    charToGlyphIndex(char: string): number;
+    getAdvanceWidth(text: string, fontSize: number): number;
     getPath(
       text: string,
       x: number,

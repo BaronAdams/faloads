@@ -1,3 +1,4 @@
+import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
 import { DraftingCompass, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -134,6 +135,7 @@ export function RCPlanExport({
               la planche à exporter.
             </DialogDescription>
           </DialogHeader>
+          <PdfFontControl disabled={busy} onReady={() => setError("")} />
           <div
             className="rc-plan-list"
             role="group"

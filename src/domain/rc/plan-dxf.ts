@@ -8,6 +8,7 @@ import {
   TextHorizontalAlignment,
   TextVerticalAlignment,
 } from "@tarikjabiri/dxf";
+import { PLAN_COLORS } from "./plan-data";
 import type { RCPlan } from "./plans";
 // DXF R2007 layout objects: paper coordinates in millimetres, physical A4 landscape.
 class PlanLayout extends DxfObject {
@@ -85,6 +86,8 @@ export function planDxf(plan: RCPlan): string {
   const layers = [
     "CONCRETE",
     "STEEL",
+    "TENSION",
+    "COMPRESSION",
     "STIRRUPS",
     "DIMENSIONS",
     "TEXT",
@@ -93,7 +96,11 @@ export function planDxf(plan: RCPlan): string {
     "CAPACITY",
   ];
   for (const name of layers)
-    dxf.addLayer(name, 7, name === "DEMAND" ? "DASHED" : "CONTINUOUS");
+    dxf.addLayer(
+      name,
+      7,
+      name === "DEMAND" ? "DASHED" : "CONTINUOUS",
+    ).trueColor = parseInt((PLAN_COLORS[name] ?? "#111111").slice(1), 16);
   const dictionary = dxf.document.objects.addDictionary();
   dxf.document.objects.addEntryToRoot("ACAD_LAYOUT", dictionary.handle);
   const model = dxf.document.objects.addObject(

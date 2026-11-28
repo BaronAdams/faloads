@@ -36,6 +36,8 @@ jobs:
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --lib --locked
       - run: npx playwright install --with-deps chromium
+      - name: Prepare private Arial test fixtures (excluded from application)
+        run: node tools/test-arial.mjs --download
       - name: Verify bundled EC2 runtime and PDFs with the native CSP
         run: node tools/verify-rc-production.mjs
       - run: npm run test:e2e

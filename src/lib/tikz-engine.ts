@@ -39,8 +39,13 @@ export async function compileTikz(source: string) {
       env: { memory },
     });
     await library.executeAsync(wasm.exports);
-    const dvi = new Uint8Array(library.readFileSync("input.dvi"));
     const log = new TextDecoder().decode(library.readFileSync("input.log"));
+    if (/(?:^|\n)! /.test(log))
+      throw Error(
+        "La composition LaTeX du plan a échoué. " +
+          log.slice(log.search(/(?:^|\n)! /), -1).slice(0, 1500),
+      );
+    const dvi = new Uint8Array(library.readFileSync("input.dvi"));
     library.deleteEverything();
     return { dvi, log };
   } finally {

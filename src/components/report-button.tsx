@@ -1,3 +1,4 @@
+import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
 import { FileDown, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -114,6 +115,7 @@ export function ReportButton({ project }: { project: Project }) {
               calculs seront refaits à partir des paramètres courants.
             </DialogDescription>
           </DialogHeader>
+          <PdfFontControl disabled={busy} onReady={() => setError("")} />
           <div className="report-controls">
             <strong>{selected.length} étape(s) sélectionnée(s)</strong>
             <Button

@@ -118,6 +118,26 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
       );
     }
     if (mode === "default") {
+      const arial = await page.evaluate(async () => {
+        const faces = [];
+        for (const style of ["normal", "bold", "italics", "bolditalics"]) {
+          const bytes = await window.__TAURI_INTERNALS__.invoke(
+            "read_pdf_arial_font",
+            { style },
+          );
+          const data = new Uint8Array(bytes);
+          faces.push({
+            style,
+            size: data.byteLength,
+            signature: Array.from(data.slice(0, 4)),
+          });
+        }
+        return faces;
+      });
+      for (const face of arial) {
+        expect(face.size).toBeGreaterThan(10000);
+        expect(face.signature).toEqual([0, 1, 0, 0]);
+      }
       await page
         .getByRole("button", { name: "Passer la présentation" })
         .click();

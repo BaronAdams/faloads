@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, extname } from "node:path";
 import { chromium, expect } from "@playwright/test";
+import { seedTestArial } from "./test-arial.mjs";
 const root = resolve("dist"),
   config = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
 const csp = config.app.security.csp;
@@ -48,6 +49,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
   await page.goto(url);
+  await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
   for (const type of ["column", "beam-size"]) {
     await page.goto(`${url}/#/new/${type}`);
