@@ -170,7 +170,7 @@ export function reportDocument(
   );
   const sheets: ReportBlock[] = [];
   for (const [i, s] of report.sections.entries()) {
-    content.push({
+    const heading: ContentText = {
       text: `${i + 1}. ${s.title}`,
       style: "sectionTitle",
       headlineLevel: 1,
@@ -178,7 +178,30 @@ export function reportDocument(
       (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id))
         ? { pageBreak: "before" as const }
         : {}),
-    });
+    };
+    // Short prose sections (in particular the scope of an estimate) must keep
+    // their heading and paragraphs together, even at the bottom of a page.
+    if (
+      s.blocks.length > 0 &&
+      s.blocks.every((block) => block.kind === "text") &&
+      s.blocks.reduce(
+        (length, block) =>
+          length + (block.kind === "text" ? block.text.length : 0),
+        0,
+      ) <= 1600
+    ) {
+      content.push({
+        stack: [
+          heading,
+          ...s.blocks.map((block) =>
+            blockContent(block as { kind: "text"; text: string }),
+          ),
+        ],
+        unbreakable: true,
+      });
+      continue;
+    }
+    content.push(heading);
     for (const block of s.blocks) {
       if (block.kind === "plan") {
         sheets.push(block);
