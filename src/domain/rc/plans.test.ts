@@ -6,6 +6,7 @@ import { beamEnvelope, columnStirrups } from "./visual-data";
 import { rcPlans, planTikz } from "./plans";
 import { planDxf } from "./plan-dxf";
 import type { RCResult } from "@/lib/rc-engine";
+import { PLAN_COLORS, steelSegments, stirrupRows } from "./plan-data";
 const compute = (m: RCModel): RCResult =>
   JSON.parse(
     execFileSync("python3", ["public/ec2-engine/bridge.py"], {
@@ -28,6 +29,86 @@ const r = compute(beam),
   column = rcColumnDefaults(),
   cr = compute(column);
 describe("Reinforcement drawings retain calculated geometry", () => {
+  it("assigns tension red and compression/mounting blue, including top tension over supports", () => {
+    expect(PLAN_COLORS.TENSION).toBe("#c62828");
+    expect(PLAN_COLORS.COMPRESSION).toBe("#1565c0");
+    const top = steelSegments(r, 0, "top", 0, r.effective_lengths_m[0]);
+    expect(new Set(top.map((s) => s.layer))).toEqual(
+      new Set(["COMPRESSION", "TENSION"]),
+    );
+    expect(top.at(-1)!.layer).toBe("TENSION");
+    for (const nappe of ["top", "bottom"] as const)
+      for (const g of r.bars[0][nappe].groups) {
+        const segments = steelSegments(r, 0, nappe, g.start_m, g.end_m);
+        expect(segments[0].a).toBe(g.start_m);
+        expect(segments.at(-1)!.b).toBe(g.end_m);
+        expect(segments.reduce((sum, s) => sum + s.b - s.a, 0)).toBeCloseTo(
+          g.end_m - g.start_m,
+          10,
+        );
+        for (let j = 1; j < segments.length; j++)
+          expect(segments[j].a).toBe(segments[j - 1].b);
+      }
+    const plans = rcPlans(beam, r, meta);
+    const layers = new Set(plans[0].items.map((p) => p.layer));
+    expect(layers.has("TENSION")).toBe(true);
+    expect(layers.has("COMPRESSION")).toBe(true);
+  });
+  it("counts shared stirrups once and retains the actual intervals", () => {
+    const rows = stirrupRows([0, 0.1, 0.2, 0.4, 0.6, 0.65], 8);
+    expect(rows.map((z) => [z.spacing, z.intervals, z.count])).toEqual([
+      [100, 2, 3],
+      [200, 2, 2],
+      [50.00000000000004, 1, 1],
+    ]);
+    expect(rows.reduce((sum, z) => sum + z.count, 0)).toBe(6);
+    for (const [m, result] of [
+      [beam, r],
+      [column, cr],
+    ] as const) {
+      const positions =
+        m.kind === "rc-column"
+          ? columnStirrups(m, result)
+          : result.shear[0].positions_m;
+      expect(
+        stirrupRows(positions, m.detailing.phi_t_mm).reduce(
+          (sum, z) => sum + z.count,
+          0,
+        ),
+      ).toBe(positions.length);
+      const sheet = rcPlans(m, result, meta)[0];
+      const labels = sheet.items
+        .filter((p) => p.kind === "text")
+        .map((p) => p.text);
+      expect(labels).toContain("ACIERS LONGITUDINAUX");
+      expect(labels).toContain("ACIERS TRANSVERSAUX");
+      expect(labels.some((s) => s.includes("T1 :"))).toBe(true);
+    }
+  });
+  it("paginates dense schedules without duplicating or dropping reinforcement rows", () => {
+    const dense = structuredClone(r);
+    const originals = structuredClone(dense.bars[0].top.groups);
+    dense.bars[0].top.groups = Array.from({ length: 28 }, (_, i) => ({
+      ...originals[0],
+      id: `extra${i}`,
+    }));
+    dense.shear[0].positions_m = Array.from(
+      { length: 15 },
+      (_, i) => (i * i) / 100,
+    );
+    const sheets = rcPlans(beam, dense, meta);
+    const labels = sheets
+      .filter((p) => p.number.startsWith("BA-N1") || p.number === "BA-B01")
+      .flatMap((p) => p.items)
+      .filter((p) => p.kind === "text")
+      .map((p) => p.text);
+    for (let i = 1; i <= 28; i++)
+      expect(labels.filter((s) => s === `H${i}`)).toHaveLength(1);
+    for (let i = 1; i <= 14; i++)
+      expect(labels.filter((s) => s === `T${i}`)).toHaveLength(1);
+    expect(sheets.some((s) => s.number === "BA-N1-L2")).toBe(true);
+    expect(planTikz(sheets[0], true)).toContain("\\setmainfont{Arial}");
+  });
   it("separates elastic and accepted redistributed envelopes while retaining nodal continuity", () => {
     const elastic = beamEnvelope(r, "elastic"),
       redistributed = beamEnvelope(r, "redistributed");

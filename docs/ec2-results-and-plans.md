@@ -18,11 +18,15 @@ La note conserve le choix des chapitres et de leur niveau de détail. Les sectio
 
 Les dessins sont réellement composés en TikZ/LaTeX : moteur TeX WebAssembly local, conversion DVI puis tracés vectoriels, y compris les glyphes et annotations. LaTeX n’est pas installé sur la machine de l’utilisateur et aucun service distant n’est appelé. Une compilation défaillante interrompt l’export plutôt que d’insérer un schéma de remplacement.
 
+La prose, les nomenclatures et les cartouches utilisent Arial. Les expressions mathématiques isolées gardent la typographie LaTeX ; les libellés mixtes utilisent des indices et exposants positionnés en Arial si leurs caractères sont disponibles. [Disponibilité et import local d’Arial](pdf-typography.md).
+
+Les longitudinaux des poteaux sont rouges. Pour les poutres, le rouge représente les zones sollicitées en traction par l’enveloppe ELU décalée ; le bleu représente la compression ou le montage. La nappe supérieure peut donc être rouge au voisinage d’un appui d’une poutre continue. Les cadres sont noirs. Les profils longitudinaux portent les repères de barres et de zones de cadres, avec leur pas réel, complétés par une légende et deux nomenclatures : aciers longitudinaux et aciers transversaux. Les cadres communs à deux zones ne sont comptés qu’une fois ; les tableaux longs continuent sur des planches supplémentaires.
+
 L’action **Exporter le plan de ferraillage** propose :
 
 - PDF vectoriel, une planche A4 paysage à son échelle indiquée ;
 - DXF R2007, entités modifiables, calques, unités en millimètres et présentation `A4 Landscape` de 297 × 210 mm ;
-- source `.tex` autonome pour reprise dans un outil LaTeX/TikZ.
+- source `.tex` autonome pour reprise avec XeLaTeX ou LuaLaTeX et Arial installée.
 
 Chaque travée dispose de sa planche de profil/coupe et de sa planche d’épure. Les coordonnées et les cotes sont issues des résultats courants. Un modèle modifié impose un nouveau calcul avant l’export. Les plans restent des plans de principe : les détails de façonnage, les assemblages et les interfaces nécessitent la validation du plan d’exécution.
 

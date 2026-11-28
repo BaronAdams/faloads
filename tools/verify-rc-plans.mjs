@@ -1,5 +1,6 @@
 import { chromium, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { seedTestArial } from "./test-arial.mjs";
 const out = "docs/ec2-preview";
 const base = process.env.RC_DEV_URL || "http://127.0.0.1:1422";
 mkdirSync(out, { recursive: true });
@@ -17,6 +18,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
   await page.goto(base);
+  await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
   await page
     .getByRole("link", { name: "Ouvrir un projet", exact: true })
@@ -26,7 +28,7 @@ try {
       await import("/src/domain/rc/model.ts");
     const { calculateRC } = await import("/src/lib/rc-engine.ts");
     const { rcPlans, planTikz } = await import("/src/domain/rc/plans.ts");
-    const { renderTikz } = await import("/src/lib/tikz.ts");
+    const { renderRcPlan } = await import("/src/lib/plan-typography.ts");
     const { planDxf } = await import("/src/domain/rc/plan-dxf.ts");
     const { generateReportPdf } = await import("/src/lib/report-pdf.ts");
     const { buildRCReport } = await import("/src/domain/rc/report.ts");
@@ -53,7 +55,7 @@ try {
       });
       const plan = plans[0];
       console.info("COMPOSING", kind);
-      const svg = await renderTikz(planTikz(plan));
+      const svg = await renderRcPlan(plan);
       const report = buildRCReport(
         {
           id: kind,

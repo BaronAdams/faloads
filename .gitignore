@@ -50,3 +50,4 @@ build/
 __pycache__/
 *.pyc
 public/tikz-runtime/
+.cache/

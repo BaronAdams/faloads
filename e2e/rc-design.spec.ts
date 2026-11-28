@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createStudy, parameters } from "./helpers";
+// @ts-expect-error Node test helper has no declaration file.
+import { testArialFiles } from "../tools/test-arial.mjs";
 async function study(page: Page, type = "column") {
   await page.goto("/");
   await page.getByRole("button", { name: "Passer la présentation" }).click();
@@ -23,6 +25,68 @@ async function results(page: Page) {
     .click();
   await expect(page.getByTestId("rc-results")).toBeVisible();
 }
+test("Arial can be imported once, validated, and reused for PDF publishing", async ({
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  try {
+    await study(page);
+    await run(page);
+    const open = async () =>
+      page
+        .getByRole("button", {
+          name: "Préparer la note de calcul",
+          exact: true,
+        })
+        .click();
+    await open();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByText("Arial est absente", { exact: false }),
+    ).toBeVisible();
+    const input = dialog.getByLabel("Fichiers de la famille Arial");
+    const files = testArialFiles();
+    await input.setInputFiles(files.slice(0, 1));
+    await expect(dialog.getByRole("alert")).toContainText(
+      "Sélectionnez Arial normal",
+    );
+    await input.setInputFiles(files);
+    await expect(
+      dialog.getByText("Police PDF : Arial.", { exact: true }),
+    ).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "Tout retirer", exact: true })
+      .click();
+    await dialog
+      .getByRole("checkbox", { name: "Modèle et matériaux", exact: false })
+      .check();
+    const download = page.waitForEvent("download");
+    await dialog
+      .getByRole("button", { name: "Générer le PDF", exact: true })
+      .click();
+    expect(await (await download).failure()).toBeNull();
+    await page.reload();
+    await run(page);
+    await open();
+    await expect(
+      page
+        .getByRole("dialog")
+        .getByText("Police PDF : Arial.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Importer la famille Arial",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
 test("EC2 column calculates offline, matches the original Python engine and hides stale results", async ({
   page,
 }, info) => {

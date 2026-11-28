@@ -1,10 +1,16 @@
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
+import type {
+  Content,
+  ContentText,
+  ContentSvg,
+  TDocumentDefinitions,
+} from "pdfmake/interfaces";
 import { mathjax } from "mathjax-full/js/mathjax.js";
 import { TeX } from "mathjax-full/js/input/tex.js";
 import { SVG } from "mathjax-full/js/output/svg.js";
 import { liteAdaptor } from "mathjax-full/js/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "mathjax-full/js/handlers/html.js";
 import "mathjax-full/js/input/tex/ams/AmsConfiguration.js";
+import { typography } from "@/domain/report-typography";
 import type { CalculationReport, ReportBlock } from "@/domain/report";
 
 const adaptor = liteAdaptor();
@@ -18,7 +24,7 @@ const mathDocument = mathjax.document("", {
   }),
   OutputJax: new SVG({ fontCache: "none" }),
 });
-export function latexSvg(latex: string) {
+export function latexSvg(latex: string, fontSize = 10, maxWidth = 490) {
   const node = mathDocument.convert(latex, { display: true }),
     rendered = adaptor.outerHTML(node),
     svg = rendered.match(/<svg[\s\S]*<\/svg>/)?.[0];
@@ -30,7 +36,7 @@ export function latexSvg(latex: string) {
     .map(Number);
   if (!box || box.length !== 4 || !box.every(Number.isFinite))
     throw Error("Dimensions de la formule invalides.");
-  const width = Math.max(1, Math.min(490, (box[2] / 1000) * 10)),
+  const width = Math.max(1, Math.min(maxWidth, (box[2] / 1000) * fontSize)),
     height = (width * box[3]) / box[2];
   return {
     svg: svg
@@ -41,33 +47,30 @@ export function latexSvg(latex: string) {
     height,
   };
 }
-// Mathematical expressions use MathJax. Plain-text labels use the existing
-// text fonts, which do not contain all Unicode Greek/subscript glyphs.
-const plainSymbols: Record<string, string> = {
-  ν: "nu",
-  γ: "gamma",
-  θ: "theta",
-  κ: "kappa",
-  α: "alpha",
-  Σ: "Somme ",
-  ψ: "psi",
-  φ: "phi",
-  σ: "sigma",
-  "₁": "1",
-  "₂": "2",
-  ₓ: "x",
-  ᵧ: "y",
-  "→": " -> ",
-  "≈": "~",
-};
+// Arial is reserved for text, including correctly positioned scripts in mixed labels.
 const wrap = (s: string) =>
-  s
-    .replace(/[νγθκαΣψφσ₁₂ₓᵧ→≈]/g, (c) => plainSymbols[c])
-    .replace(/[\u202f\u00a0]/g, " ")
-    .replace(/\S{24}/g, "$&\u200b");
+  s.replace(/[\u202f\u00a0]/g, " ").replace(/\S{24}/g, "$&\u200b");
+export function pdfText(
+  s: string,
+  fontSize = 9,
+  maxWidth = 490,
+): ContentText | ContentSvg {
+  const style = typography(s);
+  if (style.kind === "latex") {
+    const math = latexSvg(style.latex, fontSize, maxWidth);
+    return { svg: math.svg, width: math.width, height: math.height };
+  }
+  return {
+    text: style.runs.map((r) => ({
+      text: wrap(r.text),
+      ...(r.script ? { [r.script]: true } : {}),
+      font: "Arial",
+    })),
+  };
+}
 function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
   if (block.kind === "text")
-    return { text: wrap(block.text), margin: [0, 4, 0, 8] };
+    return { ...pdfText(block.text), margin: [0, 4, 0, 8] } as Content;
   if (block.kind === "formula") {
     const math = latexSvg(block.latex);
     return {
@@ -97,15 +100,22 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
       widths: block.headers.map(() => "*"),
       body: [
         block.headers.map((text) => ({
-          text: wrap(text),
+          ...pdfText(
+            text,
+            block.headers.length >= 7 ? 7 : 8,
+            511 / block.headers.length - 9,
+          ),
           bold: true,
           fillColor: "#e8edf5",
           color: "#17243f",
         })),
         ...block.rows.map((row) =>
           row.map((text) => ({
-            text: wrap(text),
-            font: /^[\d\s.,+−×%Ee-]+$/.test(text) ? "JetBrains" : "DMSans",
+            ...pdfText(
+              text,
+              block.headers.length >= 7 ? 7 : 8,
+              511 / block.headers.length - 9,
+            ),
           })),
         ),
       ],
@@ -215,7 +225,7 @@ export function reportDocument(
       creationDate: new Date(report.generatedAt),
     },
     defaultStyle: {
-      font: "DMSans",
+      font: "Arial",
       fontSize: 9,
       lineHeight: 1.2,
       color: "#26354e",
@@ -248,30 +258,15 @@ export function reportDocument(
     content,
   };
 }
-let fontsPromise: Promise<Record<string, string>> | undefined;
 async function fontVfs() {
-  return (fontsPromise ??= (async () => {
-    const entries = await Promise.all(
-      [
-        ["DMSans", "/fonts/DMSans-Variable.ttf"],
-        ["DMSansItalic", "/fonts/DMSans-Italic-Variable.ttf"],
-        ["JetBrains", "/fonts/JetBrainsMono-Variable.ttf"],
-      ].map(async ([name, path]) => {
-        const response = await fetch(path);
-        if (!response.ok)
-          throw Error("Chargement des polices du PDF impossible.");
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        let binary = "";
-        for (let i = 0; i < bytes.length; i += 8192)
-          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        return [`${name}.ttf`, btoa(binary)];
-      }),
-    );
-    return Object.fromEntries(entries);
-  })().catch((error) => {
-    fontsPromise = undefined;
-    throw error;
-  }));
+  const { arialFonts, base64, arialStyles } = await import("./arial-fonts");
+  const faces = await arialFonts();
+  return Object.fromEntries(
+    arialStyles.map((style) => [
+      `Arial-${style}.ttf`,
+      base64(faces[style].bytes),
+    ]),
+  );
 }
 export async function generateReportPdf(
   report: CalculationReport,
@@ -283,17 +278,11 @@ export async function generateReportPdf(
   ]);
   const pdfMake = module.default;
   const fonts = {
-    DMSans: {
-      normal: "DMSans.ttf",
-      bold: "DMSans.ttf",
-      italics: "DMSansItalic.ttf",
-      bolditalics: "DMSansItalic.ttf",
-    },
-    JetBrains: {
-      normal: "JetBrains.ttf",
-      bold: "JetBrains.ttf",
-      italics: "JetBrains.ttf",
-      bolditalics: "JetBrains.ttf",
+    Arial: {
+      normal: "Arial-normal.ttf",
+      bold: "Arial-bold.ttf",
+      italics: "Arial-italics.ttf",
+      bolditalics: "Arial-bolditalics.ttf",
     },
   };
   const plans = new Map<ReportBlock, string>();
@@ -301,21 +290,28 @@ export async function generateReportPdf(
     .flatMap((s) => s.blocks)
     .filter((b) => b.kind === "plan");
   if (planBlocks.length) {
-    const [{ renderTikz }, { planTikz }] = await Promise.all([
-      import("./tikz"),
-      import("@/domain/rc/plans"),
-    ]);
+    const { renderRcPlan } = await import("./plan-typography");
     for (const block of planBlocks)
       if (block.kind === "plan")
-        plans.set(block, await renderTikz(planTikz(block.plan)));
+        plans.set(block, await renderRcPlan(block.plan));
   }
-  const definition = reportDocument(report, plans);
+  const prepared = structuredClone(report);
+  const { renderReportDrawing } = await import("./report-drawing-fonts");
+  for (let i = 0; i < prepared.sections.length; i++)
+    for (let j = 0; j < prepared.sections[i].blocks.length; j++) {
+      const block = prepared.sections[i].blocks[j];
+      if (block.kind === "svg")
+        block.svg = await renderReportDrawing(block.svg);
+      if (block.kind === "plan")
+        plans.set(block, plans.get(report.sections[i].blocks[j])!);
+    }
+  const definition = reportDocument(prepared, plans);
   if (onlyPlans) {
     definition.pageOrientation = "landscape";
     definition.pageMargins = 0;
     definition.footer = undefined;
-    definition.content = [...plans.values()].map((svg, i) => ({
-      svg,
+    definition.content = planBlocks.map((block, i) => ({
+      svg: plans.get(block)!,
       width: 841.89,
       height: 595.28,
       absolutePosition: { x: 0, y: 0 },
