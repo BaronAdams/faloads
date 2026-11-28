@@ -1,0 +1,915 @@
+import type { RCModel } from "./model";
+import type { RCResult } from "@/lib/rc-engine";
+import { columnStirrups } from "./visual-data";
+import {
+  PLAN_COLORS,
+  steelSegments,
+  stirrupRows,
+  type StirrupRow,
+} from "./plan-data";
+import { typography, escapeTextTex } from "../report-typography";
+export type PlanPrimitive =
+  | { kind: "line"; points: [number, number][]; layer: string; dash?: boolean }
+  | { kind: "circle"; x: number; y: number; r: number; layer: string }
+  | {
+      kind: "text";
+      x: number;
+      y: number;
+      text: string;
+      latex?: string;
+      size: number;
+      bold?: boolean;
+      anchor?: "left" | "center" | "right";
+      layer: string;
+    };
+export type RCPlan = {
+  title: string;
+  number: string;
+  scale: string;
+  items: PlanPrimitive[];
+  width: 297;
+  height: 210;
+};
+export type PlanMetadata = {
+  project: string;
+  author: string;
+  date: string;
+  revision?: string;
+};
+const n = (x: number, d = 2) => Number(x.toFixed(d)).toString();
+const weights: Record<string, number> = {
+  CONCRETE: 0.2,
+  STEEL: 0.28,
+  TENSION: 0.28,
+  COMPRESSION: 0.28,
+  STIRRUPS: 0.16,
+  DIMENSIONS: 0.13,
+  TEXT: 0.13,
+  FRAME: 0.25,
+  DEMAND: 0.2,
+  CAPACITY: 0.25,
+};
+function drawing(
+  title: string,
+  number: string,
+  scale: string,
+  meta: PlanMetadata,
+) {
+  const items: PlanPrimitive[] = [];
+  const line = (points: [number, number][], layer = "CONCRETE", dash = false) =>
+    items.push({ kind: "line", points, layer, dash });
+  const rect = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    layer = "CONCRETE",
+  ) =>
+    line(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+        [x, y],
+      ],
+      layer,
+    );
+  const text = (
+    x: number,
+    y: number,
+    text: string,
+    size = 2.5,
+    latex?: string,
+    anchor: "left" | "center" | "right" = "left",
+    layer = "TEXT",
+  ) =>
+    items.push({
+      kind: "text",
+      x,
+      y,
+      text,
+      size,
+      bold: size >= 3,
+      latex,
+      anchor,
+      layer,
+    });
+  const dim = (
+    x1: number,
+    x2: number,
+    y: number,
+    label: string,
+    latex?: string,
+  ) => {
+    line(
+      [
+        [x1, y - 2],
+        [x1, y + 2],
+      ],
+      "DIMENSIONS",
+    );
+    line(
+      [
+        [x2, y - 2],
+        [x2, y + 2],
+      ],
+      "DIMENSIONS",
+    );
+    line(
+      [
+        [x1, y],
+        [x2, y],
+      ],
+      "DIMENSIONS",
+    );
+    text((x1 + x2) / 2, y - 3, label, 2.2, latex, "center");
+  };
+  const circle = (x: number, y: number, r: number, layer = "STEEL") =>
+    items.push({ kind: "circle", x, y, r, layer });
+  rect(5, 5, 287, 200, "FRAME");
+  text(12, 14, title, 4);
+  text(12, 20, "DIMENSIONS EN mm — PLAN DE PRINCIPE", 2.2);
+  line(
+    [
+      [5, 174],
+      [292, 174],
+    ],
+    "FRAME",
+  );
+  text(
+    12,
+    180,
+    "Dispositions à confirmer avant exécution : ancrages, recouvrements, interfaces et contrôles non couverts.",
+    2.1,
+  );
+  rect(5, 184, 287, 21, "FRAME");
+  line(
+    [
+      [174, 184],
+      [174, 205],
+    ],
+    "FRAME",
+  );
+  line(
+    [
+      [232, 184],
+      [232, 205],
+    ],
+    "FRAME",
+  );
+  line(
+    [
+      [174, 195],
+      [292, 195],
+    ],
+    "FRAME",
+  );
+  text(9, 190, "CaliSigma Structural", 3.1);
+  text(9, 196, meta.project.slice(0, 76), 2.8);
+  text(
+    9,
+    201.5,
+    `Auteur : ${meta.author.trim() || "Non renseigné"}`.slice(0, 90),
+    2.1,
+  );
+  text(178, 189, "FORMAT / ÉCHELLES", 1.9);
+  text(178, 193, `A4 paysage · ${scale}`, 2.3);
+  text(236, 189, "PLAN / INDICE", 1.9);
+  text(236, 193, `${number} / ${meta.revision || "A"}`, 2.3);
+  text(178, 199, "ÉTABLI LE", 1.9);
+  text(178, 203, meta.date, 2.1);
+  text(236, 200, "297 × 210 mm", 2.4);
+  return {
+    plan: {
+      title,
+      number,
+      scale,
+      items,
+      width: 297 as const,
+      height: 210 as const,
+    },
+    line,
+    rect,
+    text,
+    dim,
+    circle,
+  };
+}
+function scaleFor(mm: number, max: number) {
+  return (
+    [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => mm / s <= max) ??
+    Math.ceil(mm / max / 100) * 100
+  );
+}
+function section(
+  d: ReturnType<typeof drawing>,
+  m: RCModel,
+  r: RCResult,
+  design: any,
+  cx: number,
+  cy: number,
+) {
+  const col = m.kind === "rc-column",
+    circ = col && m.section.type === "circ",
+    t = !col && m.section.type === "t";
+  const b =
+      (col ? (circ ? m.section.a_cm : m.section.b_cm) : m.section.bw_cm) * 10,
+    h = (col ? (circ ? m.section.a_cm : m.section.h_cm) : m.section.h_cm) * 10,
+    bf = t ? m.section.beff_cm * 10 : b,
+    hf = t ? m.section.hf_cm * 10 : 0;
+  const s = scaleFor(Math.max(bf, h), 52),
+    x = cx - bf / s / 2,
+    y = cy - h / s / 2,
+    web = cx - b / s / 2,
+    c = m.detailing.cnom_mm,
+    pt = m.detailing.phi_t_mm;
+  if (circ) d.circle(cx, cy, b / s / 2, "CONCRETE");
+  else if (t)
+    d.line(
+      [
+        [x, y],
+        [x + bf / s, y],
+        [x + bf / s, y + hf / s],
+        [web + b / s, y + hf / s],
+        [web + b / s, y + h / s],
+        [web, y + h / s],
+        [web, y + hf / s],
+        [x, y + hf / s],
+        [x, y],
+      ],
+      "CONCRETE",
+    );
+  else d.rect(web, y, b / s, h / s);
+  if (circ) d.circle(cx, cy, (b / 2 - c - pt / 2) / s, "STIRRUPS");
+  else
+    d.rect(
+      web + (c + pt / 2) / s,
+      y + (c + pt / 2) / s,
+      (b - 2 * c - pt) / s,
+      (h - 2 * c - pt) / s,
+      "STIRRUPS",
+    );
+  if (col) {
+    const lay = r.reinforcement.layout,
+      e = lay.e_mm;
+    if (circ)
+      for (let j = 0; j < lay.n; j++)
+        d.circle(
+          cx + ((b / 2 - e) / s) * Math.cos((j * 2 * Math.PI) / lay.n),
+          cy + ((h / 2 - e) / s) * Math.sin((j * 2 * Math.PI) / lay.n),
+          Math.max(0.35, lay.phi / 2 / s),
+        );
+    else {
+      for (let j = 0; j < lay.k; j++)
+        for (const yy of [e, h - e])
+          d.circle(
+            web + (e + ((b - 2 * e) * j) / (lay.k - 1)) / s,
+            y + yy / s,
+            Math.max(
+              0.35,
+              (j === 0 || j === lay.k - 1 ? lay.phi : lay.phi_i) / 2 / s,
+            ),
+          );
+      for (let j = 1; j <= lay.m; j++)
+        for (const xx of [e, b - e])
+          d.circle(
+            web + xx / s,
+            y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s,
+            Math.max(0.35, lay.phi_i / 2 / s),
+          );
+      for (const j of lay.pins_b ?? []) {
+        const xx = web + (e + ((b - 2 * e) * j) / (lay.k - 1)) / s;
+        d.line(
+          [
+            [xx, y + e / s],
+            [xx, y + (h - e) / s],
+          ],
+          "STIRRUPS",
+        );
+      }
+      for (const j of lay.pins_h ?? []) {
+        const yy = y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s;
+        d.line(
+          [
+            [web + e / s, yy],
+            [web + (b - e) / s, yy],
+          ],
+          "STIRRUPS",
+        );
+      }
+    }
+  } else {
+    for (const [steel, bottom] of [
+      [design.tension, !design.negative],
+      [design.compression, design.negative],
+    ] as const)
+      for (const row of steel.rows)
+        for (const xx of row.xs_mm)
+          d.circle(
+            web + xx / s,
+            y + (bottom ? h - row.offset_mm : row.offset_mm) / s,
+            Math.max(0.3, row.phi_mm / 2 / s),
+            steel === design.tension ? "TENSION" : "COMPRESSION",
+          );
+  }
+  d.dim(x, x + bf / s, y + h / s + 7, `${circ ? "D" : "b"} = ${n(bf, 0)}`);
+  d.text(
+    x + bf / s + 3,
+    cy,
+    `h = ${n(h, 0)}`,
+    2.2,
+    `$h=${n(h, 0)}\\,\\mathrm{mm}$`,
+  );
+  d.text(cx, y - 7, `COUPE · 1:${s}`, 2.4, undefined, "center");
+  d.text(
+    cx,
+    y + h / s + 15,
+    `Cadre HA${pt} · cnom ${c}`,
+    2.2,
+    `$\\phi_t=${pt}\\,\\mathrm{mm},\\quad c_{nom}=${c}\\,\\mathrm{mm}$`,
+    "center",
+  );
+  return s;
+}
+type Drawing = ReturnType<typeof drawing>;
+function legend(d: Drawing, column: boolean) {
+  const y = 168;
+  for (const [x, layer, label] of (column
+    ? [
+        [12, "STEEL", "Longitudinaux"],
+        [72, "STIRRUPS", "Cadres / épingles"],
+      ]
+    : [
+        [202, "TENSION", "Traction"],
+        [235, "COMPRESSION", "Compression / montage"],
+      ]) as [number, string, string][]) {
+    d.line(
+      [
+        [x, y],
+        [x + 6, y],
+      ],
+      layer,
+    );
+    d.text(x + 8, y, label, 2.1);
+  }
+  if (!column) d.text(202, 160, "Couleurs selon les besoins ELU.", 2);
+}
+function transverseTable(
+  d: Drawing,
+  rows: StirrupRow[],
+  x: number,
+  y: number,
+  width: number,
+  limit: number,
+) {
+  d.text(
+    x,
+    y,
+    `ACIERS TRANSVERSAUX${rows.length > limit ? " · suite en annexe" : ""}`,
+    2.8,
+  );
+  const cols = [0, 0.2, 0.32, 0.46, 0.65, 0.83].map((v) => x + v * width);
+  ["Repère", "HA", "Cadres*", "Pas", "Début", "Fin"].forEach((v, i) =>
+    d.text(cols[i], y + 6, v, 2.1),
+  );
+  d.line(
+    [
+      [x, y + 9],
+      [x + width, y + 9],
+    ],
+    "DIMENSIONS",
+  );
+  rows
+    .slice(0, limit)
+    .forEach((r, j) =>
+      [
+        r.id,
+        String(r.phi),
+        String(r.count),
+        n(r.spacing, 1),
+        n(r.start, 0),
+        n(r.end, 0),
+      ].forEach((v, i) => d.text(cols[i], y + 14 + j * 5, v, 2.1)),
+    );
+  return rows.length > limit;
+}
+function transverseAnnotations(
+  d: Drawing,
+  rows: StirrupRow[],
+  map: (x: number) => number,
+  y: number,
+) {
+  // Ordered leaders remain legible in short zones; every zone is tabulated.
+  const shown =
+    rows.length <= 6 ? rows : [...rows.slice(0, 3), ...rows.slice(-3)];
+  shown.forEach((row, i) => {
+    const x = map((row.start + row.end) / 2000),
+      tx = 14 + ((i + 0.5) * 266) / shown.length;
+    d.line(
+      [
+        [x, y],
+        [x, y + 3],
+        [tx, y + 8],
+      ],
+      "DIMENSIONS",
+    );
+    d.text(
+      tx,
+      y + 11,
+      `${row.id} : ${row.count} cadres / ${n(row.spacing, 1)} mm`,
+      2,
+      undefined,
+      "center",
+    );
+  });
+}
+function scheduleContinuation(
+  plans: RCPlan[],
+  long: { id: string; bars: string; a: string; b: string; length: string }[],
+  transverse: StirrupRow[],
+  meta: PlanMetadata,
+  number: string,
+) {
+  for (let i = 0; i < long.length; i += 22) {
+    const d = drawing(
+      "Aciers longitudinaux — suite",
+      `${number}-L${1 + Math.floor(i / 22)}`,
+      "dimensions en mm",
+      meta,
+    );
+    const cols = [12, 65, 110, 155, 200];
+    ["Repère", "Barres", "Début", "Fin", "Longueur / hauteur"].forEach((v, j) =>
+      d.text(cols[j], 38, v, 2.4),
+    );
+    long
+      .slice(i, i + 22)
+      .forEach((r, j) =>
+        [r.id, r.bars, r.a, r.b, r.length].forEach((v, k) =>
+          d.text(cols[k], 46 + j * 5, v, 2.3),
+        ),
+      );
+    plans.push(d.plan);
+  }
+  for (let i = 0; i < transverse.length; i += 22) {
+    const d = drawing(
+      "Aciers transversaux — suite",
+      `${number}-T${1 + Math.floor(i / 22)}`,
+      "dimensions en mm",
+      meta,
+    );
+    transverseTable(d, transverse.slice(i, i + 22), 12, 35, 270, 22);
+    d.text(
+      12,
+      164,
+      "* Un cadre à une limite commune est compté une seule fois.",
+      2.3,
+    );
+    plans.push(d.plan);
+  }
+}
+export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+  const plans: RCPlan[] = [];
+  if (m.kind === "rc-column") {
+    const H = m.geometry.l_m * 1000,
+      s = scaleFor(H, 120),
+      b = (m.section.type === "circ" ? m.section.a_cm : m.section.b_cm) * 10,
+      d = drawing(
+        "Poteau — plan de ferraillage",
+        "BA-P01",
+        `élévation 1:${s}`,
+        meta,
+      ),
+      x = 38,
+      y = 32,
+      w = b / s,
+      eh = H / s,
+      e = r.reinforcement.layout.e_mm;
+    d.rect(x, y, w, eh);
+    for (const xx of [x + e / s, x + w - e / s])
+      d.line(
+        [
+          [xx, y],
+          [xx, y + eh],
+        ],
+        "STEEL",
+      );
+    const positions = columnStirrups(m, r),
+      trans = stirrupRows(positions, m.detailing.phi_t_mm);
+    for (const z of positions)
+      d.line(
+        [
+          [x + m.detailing.cnom_mm / s, y + eh - (z * 1000) / s],
+          [x + w - m.detailing.cnom_mm / s, y + eh - (z * 1000) / s],
+        ],
+        "STIRRUPS",
+      );
+    d.line(
+      [
+        [x - 8, y],
+        [x - 8, y + eh],
+      ],
+      "DIMENSIONS",
+    );
+    d.text(
+      x - 11,
+      y + eh / 2,
+      `L = ${n(H, 0)}`,
+      2.5,
+      `$L=${n(H, 0)}\\,\\mathrm{mm}$`,
+      "right",
+    );
+    const lap = r.reinforcement.lap;
+    if (lap) {
+      const l = Math.min(H, lap.l0_cm * 10) / s;
+      d.line(
+        [
+          [x - 4, y + eh - l],
+          [x - 6, y + eh - l],
+          [x - 6, y + eh],
+        ],
+        "DIMENSIONS",
+      );
+      d.text(
+        12,
+        y + eh - l - 3,
+        `l0 = ${n(lap.l0_cm * 10, 0)} mm`,
+        2.2,
+        `$l_0=${n(lap.l0_cm * 10, 0)}\\,\\mathrm{mm}$`,
+      );
+    }
+    const lay = r.reinforcement.layout,
+      cs = section(d, m, r, null, 191, 58);
+    d.plan.scale += ` · coupe 1:${cs}`;
+    const rods = [
+      { id: "L1", count: lay.mixed ? 4 : lay.n, phi: lay.phi },
+      ...(lay.mixed && lay.n > 4
+        ? [{ id: "L2", count: lay.n - 4, phi: lay.phi_i }]
+        : []),
+    ];
+    rods.forEach((v, j) => {
+      const yy = y + 10 + j * 8;
+      d.line(
+        [
+          [x + e / s, yy],
+          [x - 5, yy - 5],
+          [12, yy - 5],
+        ],
+        "STEEL",
+      );
+      d.text(
+        12,
+        yy - 8,
+        `${v.id} : ${v.count} HA${v.phi}`,
+        2.3,
+        undefined,
+        "left",
+        "STEEL",
+      );
+    });
+    const shown =
+      trans.length <= 6 ? trans : [...trans.slice(0, 3), ...trans.slice(-3)];
+    [...shown].reverse().forEach((v, j) => {
+      const yy = y + eh - (v.start + v.end) / 2 / s,
+        ty =
+          y + 10 + j * Math.min(17, (eh - 15) / Math.max(1, shown.length - 1));
+      d.line(
+        [
+          [x + w, yy],
+          [x + w + 4, yy],
+          [77, ty],
+        ],
+        "DIMENSIONS",
+      );
+      d.text(78, ty, `${v.id} : ${v.count} / ${n(v.spacing, 1)} mm`, 2.1);
+    });
+    d.text(126, 100, "ACIERS LONGITUDINAUX", 2.8);
+    [
+      [126, "Repère"],
+      [154, "Barres"],
+      [197, "H libre (mm)"],
+    ].forEach(([xx, v]) => d.text(Number(xx), 106, String(v), 2.2));
+    d.line(
+      [
+        [126, 109],
+        [282, 109],
+      ],
+      "DIMENSIONS",
+    );
+    rods.forEach((v, j) => {
+      d.text(126, 115 + j * 5, v.id, 2.3);
+      d.text(154, 115 + j * 5, `${v.count} HA${v.phi}`, 2.3);
+      d.text(197, 115 + j * 5, n(H, 0), 2.3);
+    });
+    transverseTable(d, trans, 126, 128, 156, 5);
+    legend(d, true);
+    d.text(126, 170, "* Cadres comptés une fois aux limites de zones.", 2);
+    for (const p of d.plan.items)
+      if (p.kind === "text" && p.text.startsWith("A4 paysage"))
+        p.text = `A4 paysage · ${d.plan.scale}`;
+    plans.push(d.plan);
+    if (trans.length > 5) {
+      scheduleContinuation(plans, [], trans.slice(5), meta, "BA-P01-N");
+    }
+    return plans;
+  }
+  m.spans.forEach((span, i) => {
+    const L = r.effective_lengths_m[i],
+      groups = r.bars[i],
+      all = [...groups.top.groups, ...groups.bottom.groups],
+      minX = Math.min(
+        -m.supports[i].width_m / 2,
+        ...all.map((g: any) => g.start_m),
+      ),
+      maxX = Math.max(
+        L + m.supports[i + 1].width_m / 2,
+        ...all.map((g: any) => g.end_m),
+      ),
+      s = Math.max(
+        scaleFor((maxX - minX) * 1000, 240),
+        scaleFor(m.section.h_cm * 10, 24),
+      ),
+      x = 14 - (minX * 1000) / s,
+      y = 42,
+      h = (m.section.h_cm * 10) / s,
+      w = (L * 1000) / s;
+    const d = drawing(
+        `${span.name} — plan de ferraillage`,
+        `BA-B${String(i + 1).padStart(2, "0")}`,
+        `profil 1:${s}`,
+        meta,
+      ),
+      rows: {
+        id: string;
+        bars: string;
+        a: string;
+        b: string;
+        length: string;
+      }[] = [];
+    d.rect(x, y, w, h);
+    for (const [j, xx] of [
+      [i, x],
+      [i + 1, x + w],
+    ]) {
+      const sw = (m.supports[j].width_m * 1000) / s;
+      d.rect(xx - sw / 2, y - 3, sw, h + 6);
+    }
+    for (const z of r.shear[i].positions_m)
+      d.line(
+        [
+          [x + (z * 1000) / s, y + m.detailing.cnom_mm / s],
+          [x + (z * 1000) / s, y + h - m.detailing.cnom_mm / s],
+        ],
+        "STIRRUPS",
+      );
+    for (const [nappe, bottom] of [
+      ["bottom", true],
+      ["top", false],
+    ] as const)
+      groups[nappe].groups.forEach((g: any, j: number) => {
+        const yy =
+            y +
+            (bottom
+              ? h - m.detailing.cnom_mm / s - j * 0.9
+              : m.detailing.cnom_mm / s + j * 0.9),
+          id = `${bottom ? "B" : "H"}${j + 1}`;
+        for (const seg of steelSegments(r, i, nappe, g.start_m, g.end_m))
+          d.line(
+            [
+              [x + (seg.a * 1000) / s, yy],
+              [x + (seg.b * 1000) / s, yy],
+            ],
+            seg.layer,
+          );
+        rows.push({
+          id,
+          bars: `${g.count} HA${g.phi_mm}`,
+          a: n(g.start_m * 1000, 0),
+          b: n(g.end_m * 1000, 0),
+          length: n(g.length_m * 1000, 0),
+        });
+        const tx =
+            x + ((Math.max(0, g.start_m) + Math.min(L, g.end_m)) * 500) / s,
+          labelX = 14 + ((j + 0.5) * 266) / groups[nappe].groups.length,
+          ty = bottom ? y + h + 8 : 31;
+        d.line(
+          [
+            [tx, yy],
+            [labelX, ty + (bottom ? -3 : 3)],
+          ],
+          "DIMENSIONS",
+        );
+        d.text(
+          labelX,
+          ty,
+          `${id} : ${g.count} HA${g.phi_mm}`,
+          2.3,
+          undefined,
+          "center",
+        );
+      });
+    const trans = stirrupRows(r.shear[i].positions_m, m.detailing.phi_t_mm);
+    transverseAnnotations(d, trans, (t) => x + (t * 1000) / s, y + h + 4);
+    d.dim(
+      x,
+      x + w,
+      y + h + 27,
+      `leff = ${n(L * 1000, 0)} · ln = ${n(span.ln_m * 1000, 0)}`,
+      `$l_{eff}=${n(L * 1000, 0)}\\,\\mathrm{mm}\\quad l_n=${n(span.ln_m * 1000, 0)}\\,\\mathrm{mm}$`,
+    );
+    const cs = section(d, m, r, r.spans[i], 249, 117);
+    d.plan.scale += ` · coupe 1:${cs}`;
+    d.text(
+      12,
+      97,
+      `ACIERS LONGITUDINAUX${rows.length > 4 ? " · suite en annexe" : ""}`,
+      2.8,
+    );
+    const cols = [12, 52, 91, 126, 161];
+    ["Repère", "Barres", "Début", "Fin", "Longueur"].forEach((v, j) =>
+      d.text(cols[j], 104, v, 2.2),
+    );
+    d.line(
+      [
+        [12, 107],
+        [190, 107],
+      ],
+      "DIMENSIONS",
+    );
+    rows
+      .slice(0, 4)
+      .forEach((v, j) =>
+        [v.id, v.bars, v.a, v.b, v.length].forEach((t, k) =>
+          d.text(cols[k], 113 + j * 5, t, 2.2),
+        ),
+      );
+    transverseTable(d, trans, 12, 135, 178, 3);
+    d.text(
+      202,
+      148,
+      `Cadres HA${m.detailing.phi_t_mm} · ${m.detailing.branches} branches`,
+      2.1,
+    );
+    legend(d, false);
+    d.text(
+      12,
+      171,
+      "* Un cadre à une limite commune est compté une seule fois.",
+      1.9,
+    );
+    for (const p of d.plan.items)
+      if (p.kind === "text" && p.text.startsWith("A4 paysage"))
+        p.text = `A4 paysage · ${d.plan.scale}`;
+    plans.push(d.plan);
+    if (rows.length > 4 || trans.length > 3) {
+      d.text(202, 154, "Nomenclature complète : plan N.", 2);
+      scheduleContinuation(
+        plans,
+        rows.slice(4),
+        trans.slice(3),
+        meta,
+        `BA-N${i + 1}`,
+      );
+    }
+    const ep = drawing(
+      `${span.name} — épure d’arrêt des barres`,
+      `BA-E${String(i + 1).padStart(2, "0")}`,
+      `abscisses 1:${s}`,
+      meta,
+    );
+    for (const [nappe, top, baseline] of [
+      ["bottom", false, 76],
+      ["top", true, 140],
+    ] as const) {
+      const data = groups[nappe].epure,
+        max = Math.max(
+          1,
+          ...data.flatMap((p: any) => [p.capacity_kNm, p.demand_kNm]),
+        );
+      ep.text(
+        12,
+        baseline - 38,
+        `${top ? "Nappe supérieure" : "Nappe inférieure"} · a1 = ${n(groups[nappe].shift_m * 1000, 0)} mm · marge ${n(groups[nappe].margin_kNm)} kN.m`,
+        2.6,
+      );
+      ep.line(
+        [
+          [x, baseline],
+          [x + w, baseline],
+        ],
+        "DIMENSIONS",
+      );
+      for (const [key, layer] of [
+        ["demand_kNm", "DEMAND"],
+        ["capacity_kNm", "CAPACITY"],
+      ] as const)
+        ep.line(
+          data.map(
+            (p: any) =>
+              [x + (p.x_m * 1000) / s, baseline - (p[key] / max) * 30] as [
+                number,
+                number,
+              ],
+          ),
+          layer,
+          key === "demand_kNm",
+        );
+      groups[nappe].groups.forEach((g: any, j: number) => {
+        const yy = baseline + 5 + j * 4;
+        for (const seg of steelSegments(r, i, nappe, g.start_m, g.end_m))
+          ep.line(
+            [
+              [x + (seg.a * 1000) / s, yy],
+              [x + (seg.b * 1000) / s, yy],
+            ],
+            seg.layer,
+          );
+        ep.text(x + w + 4, yy, `${g.count} HA${g.phi_mm} · ${g.diagram}`, 2);
+      });
+    }
+    ep.text(
+      12,
+      163,
+      "Pointillés : enveloppe décalée MEd · trait continu : résistance MRd avec rampes d’ancrage.",
+      2.4,
+    );
+    ep.text(
+      12,
+      169,
+      "Contrôle entre nus d’appuis ; ancrages vérifiés séparément.",
+      2.1,
+    );
+    plans.push(ep.plan);
+  });
+  return plans;
+}
+const accents: Record<string, string> = {
+  é: "\\'{e}",
+  è: "\\`{e}",
+  ê: "\\^{e}",
+  à: "\\`{a}",
+  â: "\\^{a}",
+  ô: "\\^{o}",
+  î: "\\^{i}",
+  ï: '\\"{i}',
+  ù: "\\`{u}",
+  û: "\\^{u}",
+  ç: "\\c{c}",
+  É: "\\'{E}",
+  È: "\\`{E}",
+  À: "\\`{A}",
+  œ: "\\oe{}",
+  "’": "'",
+  "—": "---",
+  "–": "--",
+  "·": "$\\cdot$",
+  "×": "$\\times$",
+  "²": "$^2$",
+  "³": "$^3$",
+  "≤": "$\\leq$",
+  "≥": "$\\geq$",
+};
+export function escapePlanTex(value: string) {
+  return value.replace(
+    /[\\{}%$#&_~^éèêàâôîïùûçÉÈÀœ’—–·×²³≤≥]/g,
+    (c) =>
+      accents[c] ??
+      {
+        "\\": "\\textbackslash{}",
+        "~": "\\textasciitilde{}",
+        "^": "\\textasciicircum{}",
+      }[c] ??
+      "\\" + c,
+  );
+}
+export function planTikz(
+  plan: RCPlan,
+  standalone = false,
+  renderText?: (item: Extract<PlanPrimitive, { kind: "text" }>) => string,
+): string {
+  const body = plan.items
+    .map((p) => {
+      const color = PLAN_COLORS[p.layer] ?? "#111111";
+      const ink = `{rgb,255:red,${parseInt(color.slice(1, 3), 16)};green,${parseInt(color.slice(3, 5), 16)};blue,${parseInt(color.slice(5, 7), 16)}}`;
+      const style = `draw=${ink},line width=${weights[p.layer] ?? 0.18}mm${p.kind === "line" && p.dash ? ",dashed" : ""}`;
+      if (p.kind === "line")
+        return `\\draw[${style}] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")};`;
+      if (p.kind === "circle")
+        return `\\draw[${style}${["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
+      const type = typography(p.text, { latex: p.latex });
+      const content = renderText
+        ? renderText(p)
+        : type.kind === "latex"
+          ? (p.latex ?? `$${type.latex}$`)
+          : type.runs
+              .map((r) =>
+                r.script
+                  ? `\\text${r.script === "sub" ? "sub" : "super"}script{${escapeTextTex(r.text)}}`
+                  : escapeTextTex(r.text),
+              )
+              .join("");
+      return `\\node[text=${ink},anchor=${p.anchor === "center" ? "center" : p.anchor === "right" ? "east" : "west"},inner sep=0pt,font=\\fontsize{${n((p.size * 72) / 25.4, 3)}}{${n((p.size * 1.2 * 72) / 25.4, 3)}}\\selectfont${p.bold ? "\\bfseries" : ""}] at (${n(p.x, 4)},${n(p.y, 4)}) {${content}};`;
+    })
+    .join("\n");
+  return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (297,210);\n${body}\n\\end{tikzpicture}\n\\end{document}`;
+}

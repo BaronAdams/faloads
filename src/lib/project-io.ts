@@ -1,3 +1,4 @@
+import { isRCModel, rcColumnSchema, rcBeamSchema } from "@/domain/rc/model";
 import { z } from "zod";
 import {
   projectSchema,
@@ -7,22 +8,26 @@ import {
   type Workspace,
 } from "./storage";
 import { beamSchema, frameSchema } from "@/domain/analysis";
-import { predimSchema } from "@/pages/predim-page";
-import { descentSchema } from "@/pages/descent-page";
+import { predimSchema } from "@/domain/predim";
+import { descentSchema } from "@/domain/descent";
 import { buildingSchema } from "@/domain/building";
 import { uid } from "./utils";
 export function validateProject(p: unknown): Project {
   const project = projectSchema.parse(p);
   const schema =
-    project.type === "beam"
-      ? beamSchema
-      : project.type === "frame"
-        ? frameSchema
-        : project.type === "building"
-          ? buildingSchema
-          : project.type === "column-load" || project.type === "wall-load"
-            ? descentSchema
-            : predimSchema;
+    project.type === "column" && isRCModel(project.data)
+      ? rcColumnSchema
+      : project.type === "beam-size" && isRCModel(project.data)
+        ? rcBeamSchema
+        : project.type === "beam"
+          ? beamSchema
+          : project.type === "frame"
+            ? frameSchema
+            : project.type === "building"
+              ? buildingSchema
+              : project.type === "column-load" || project.type === "wall-load"
+                ? descentSchema
+                : predimSchema;
   schema.parse(project.data);
   if (!Number.isFinite(Date.parse(project.updatedAt)))
     throw Error("Date du projet invalide.");
@@ -52,7 +57,7 @@ export async function importProjects(
     const parsed = workspaceSchema.safeParse(source);
     if (!parsed.success)
       throw Error(
-        "Choisissez un fichier de projet ou une sauvegarde KaliSigma 0.2.",
+        "Choisissez un fichier de projet ou une sauvegarde CaliSigma Structural 0.2.",
       );
     incoming = parsed.data.projects.map(validateProject);
   } else incoming = [validateProject(source)];

@@ -104,7 +104,7 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
     expect(await page.evaluate(() => Boolean(window.__TAURI_INTERNALS__))).toBe(
       true,
     );
-    await expect(page).toHaveTitle("KaliSigma");
+    await expect(page).toHaveTitle("CaliSigma Structural");
     expect(
       await page.evaluate(() =>
         window.__TAURI_INTERNALS__.invoke("desktop_menu_ready"),
@@ -118,6 +118,26 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
       );
     }
     if (mode === "default") {
+      const arial = await page.evaluate(async () => {
+        const faces = [];
+        for (const style of ["normal", "bold", "italics", "bolditalics"]) {
+          const bytes = await window.__TAURI_INTERNALS__.invoke(
+            "read_pdf_arial_font",
+            { style },
+          );
+          const data = new Uint8Array(bytes);
+          faces.push({
+            style,
+            size: data.byteLength,
+            signature: Array.from(data.slice(0, 4)),
+          });
+        }
+        return faces;
+      });
+      for (const face of arial) {
+        expect(face.size).toBeGreaterThan(10000);
+        expect(face.signature).toEqual([0, 1, 0, 0]);
+      }
       await page
         .getByRole("button", { name: "Passer la présentation" })
         .click();
@@ -198,7 +218,10 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
         (await page.getByRole("dialog").boundingBox()).width,
       ).toBeLessThanOrEqual(600);
       await page
-        .getByRole("button", { name: "Revenir au schéma", exact: true })
+        .getByRole("button", {
+          name: /^(Revenir au schéma|Valider les paramètres|Valider la grille)$/,
+          exact: true,
+        })
         .click();
       await expect(page.locator(".canvas-result-status")).toContainText(
         "Calcul actualisé",
@@ -290,9 +313,10 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
         .getByRole("button", { name: "Annuler", exact: true })
         .click();
       await expect(page.locator('[data-element^="load:"]')).toHaveCount(2);
-      await page
-        .getByRole("button", { name: "Enregistrer", exact: true })
-        .click();
+      await expect(page.locator("[data-autosave-status]")).toHaveAttribute(
+        "data-autosave-status",
+        "saved",
+      );
       await expect(page).toHaveURL(/project\//);
       savedId = page.url().split("/project/")[1];
       await page.screenshot({
@@ -309,6 +333,13 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
       await page
         .getByRole("button", { name: "Explorer librement", exact: true })
         .click();
+      const storedProjects = await page.evaluate(() =>
+        window.__TAURI_INTERNALS__.invoke("read_workspace"),
+      );
+      expect(storedProjects.projects).toHaveLength(2);
+      expect(storedProjects.projects.find((p) => p.id === savedId)?.name).toBe(
+        "Verification native Windows",
+      );
       const header = page.getByTestId("project-workbench-header");
       await expect(
         page.getByRole("navigation", { name: "Niveaux du bâtiment" }),
@@ -358,7 +389,10 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
         grid.getByLabel("X · travée 3", { exact: true }),
       ).toBeVisible();
       await grid
-        .getByRole("button", { name: "Revenir au schéma", exact: true })
+        .getByRole("button", {
+          name: /^(Revenir au schéma|Valider les paramètres|Valider la grille)$/,
+          exact: true,
+        })
         .click();
       // Closing Radix overlays still intercept pointers during their exit animation.
       // Wait for removal before sending the real mouse gesture to WebView2.
@@ -455,6 +489,15 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
         fullPage: true,
       });
     } else {
+      const restored = await page.evaluate(() =>
+        window.__TAURI_INTERNALS__.invoke("read_workspace"),
+      );
+      expect(restored.projects).toHaveLength(2);
+      expect(
+        restored.projects.some(
+          (p) => p.name === "Bâtiment enregistré à la fermeture",
+        ),
+      ).toBe(true);
       await page.evaluate((id) => (location.hash = `/project/${id}`), savedId);
       await expect(
         page.getByRole("heading", {
@@ -485,6 +528,74 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
         fullPage: true,
       });
     }
+    if (mode === "compatibility") {
+      await page
+        .getByRole("button", { name: "Fermer le panneau", exact: true })
+        .click();
+      for (const type of ["column", "beam-size"]) {
+        await page.evaluate((type) => (location.hash = `/new/${type}`), type);
+        await page
+          .getByLabel("Nom du projet", { exact: true })
+          .fill(`EC2 native ${type}`);
+        await page
+          .getByRole("button", { name: "Créer l’étude", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "Explorer librement", exact: true })
+          .click();
+        if (type === "beam-size") {
+          await page
+            .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
+            .click();
+          const form = page.getByRole("dialog");
+          await form
+            .getByRole("button", { name: "Méthode", exact: true })
+            .click();
+          await form
+            .getByRole("combobox", {
+              name: "Liaison de la poutre aux appuis",
+              exact: true,
+            })
+            .click();
+          await page
+            .getByRole("option", { name: "Poutre posée", exact: true })
+            .click();
+          await form
+            .getByRole("button", {
+              name: "Appliquer les paramètres",
+              exact: true,
+            })
+            .click();
+        }
+        await page
+          .getByRole("button", {
+            name: "Calculer le dimensionnement",
+            exact: true,
+          })
+          .click();
+        await expect(page.locator(".rc-workspace-status")).toContainText(
+          "Calcul actualisé",
+          { timeout: 120000 },
+        );
+        await page
+          .getByRole("button", { name: "Ouvrir les résultats", exact: true })
+          .click();
+        await expect(page.getByTestId("rc-results")).toContainText(
+          type === "column" ? "4 HA12" : "2 HA16",
+        );
+        await expect(page.getByTestId("rc-results")).toContainText(
+          "Contrôles calculés satisfaits",
+        );
+        await page.screenshot({
+          path: `native-test-results/windows-ec2-${type}.png`,
+          fullPage: true,
+        });
+        await page
+          .getByRole("button", { name: "Revenir au schéma", exact: true })
+          .click();
+        await checkWorkbenchLayout(page);
+      }
+    }
     await page.evaluate(() => document.fonts.ready);
     if (errors.length) throw Error(errors.join("\n"));
     writeFileSync(
@@ -505,6 +616,30 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
     console.log(
       `PASS ${mode}: native Tauri window, WebView2 content, working solver and Rust persistence.`,
     );
+    if (mode === "default") {
+      await page
+        .getByRole("button", { name: "Autres actions du projet", exact: true })
+        .click();
+      await page
+        .getByRole("menuitem", { name: "Renommer le projet", exact: true })
+        .click();
+      await page
+        .getByLabel("Nom du projet", { exact: true })
+        .fill("Bâtiment enregistré à la fermeture");
+      await page
+        .getByRole("button", { name: "Enregistrer le nom", exact: true })
+        .click();
+    }
+    // Close through Tauri immediately after the rename, before the autosave
+    // debounce. The next process must recover that last edit from Rust storage.
+    await page.evaluate(() => {
+      void window.__TAURI_INTERNALS__.invoke("desktop_window_action", {
+        action: "close",
+      });
+    });
+    await expect
+      .poll(() => processHandle.exitCode, { timeout: 15000 })
+      .not.toBeNull();
   } catch (error) {
     writeFileSync(
       `native-test-results/${mode}-error.txt`,
@@ -517,7 +652,7 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
           "-NoProfile",
           "-NonInteractive",
           "-Command",
-          "Get-Process KaliSigma,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,MainWindowTitle | ConvertTo-Json",
+          "Get-Process 'CaliSigma-Structural',msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,MainWindowTitle | ConvertTo-Json",
         ],
         { encoding: "utf8", timeout: 10000 },
       );

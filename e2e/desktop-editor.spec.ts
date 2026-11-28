@@ -80,7 +80,7 @@ test("asks for a name before navigation and preserves editable text controls", a
   await page
     .getByRole("button", { name: "Explorer librement", exact: true })
     .click();
-  await expect(page).toHaveURL(/new\/beam/);
+  await expect(page).toHaveURL(/project\//);
   expect(
     await page.locator("h1").evaluate((e) => getComputedStyle(e).userSelect),
   ).toBe("none");
@@ -239,7 +239,10 @@ test("cumulates from roof to ground, displays 3D load cases and selects the crit
   await expect(rows.last()).toContainText("RDC");
   await expect(rows.last()).toContainText("1 499,55");
   await page
-    .getByRole("button", { name: "Revenir au schéma", exact: true })
+    .getByRole("button", {
+      name: /^(Revenir au schéma|Valider les paramètres|Valider la grille)$/,
+      exact: true,
+    })
     .click();
   await page
     .getByRole("button", { name: "Poteau le plus chargé", exact: true })
@@ -271,7 +274,9 @@ test("keeps section libraries inside each study and supports point forces on fra
   await page
     .getByRole("button", { name: "Ajouter une dimension type" })
     .click();
-  await page.getByLabel("Nom 1", { exact: true }).fill("Poutre 25 × 40");
+  await page
+    .locator('.section-type-row input[id^="section-name-"]')
+    .fill("Section privée 25 × 40");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await page
@@ -319,13 +324,17 @@ test("keeps section libraries inside each study and supports point forces on fra
   );
   const model = await saved(page);
   expect(model.pl[0].t).toBeCloseTo(moved / 100, 3);
-  expect(model.sectionTypes[0].name).toBe("Poutre 25 × 40");
+  expect(model.sectionTypes.at(-1).name).toBe("Section privée 25 × 40");
   await page.goto("/#/new/beam");
   await createStudy(page, "Autre étude", true);
   await page
     .getByRole("button", { name: "Dimensions types du projet" })
     .click();
-  await expect(page.locator(".section-type-row")).toHaveCount(0);
+  await expect(page.locator(".section-type-row")).toHaveCount(1);
+  await page.getByLabel("Dimension à modifier", { exact: true }).click();
+  await expect(
+    page.getByRole("option", { name: "Section privée 25 × 40", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("changes slab thickness in bulk without overwriting individual live loads", async ({

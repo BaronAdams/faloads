@@ -1,5 +1,6 @@
 #[cfg(all(feature = "app", desktop))]
 mod desktop_menu;
+pub mod pdf_fonts;
 pub mod windows_launch;
 pub mod workspace;
 
@@ -32,6 +33,11 @@ mod application {
             .lock()
             .map_err(|_| "Stockage occupé".to_string())?
             .write(&value)
+    }
+
+    #[tauri::command]
+    pub async fn read_pdf_arial_font(style: String) -> Result<tauri::ipc::Response, String> {
+        crate::pdf_fonts::read_arial(&style).map(tauri::ipc::Response::new)
     }
 
     #[tauri::command]
@@ -148,6 +154,7 @@ mod application {
                 Ok(())
             })
             .invoke_handler(tauri::generate_handler![
+                read_pdf_arial_font,
                 read_workspace,
                 write_workspace,
                 diagnostic,
@@ -156,7 +163,7 @@ mod application {
                 set_menu_context
             ])
             .run(tauri::generate_context!())
-            .expect("KaliSigma could not initialize the native runtime");
+            .expect("CaliSigma Structural could not initialize the native runtime");
     }
 }
 
