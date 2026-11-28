@@ -96,6 +96,7 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
   return {
     table: {
       headerRows: 1,
+      keepWithHeaderRows: 1,
       dontBreakRows: true,
       widths: block.headers.map(() => "*"),
       body: [
