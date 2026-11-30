@@ -185,9 +185,10 @@ export function StructureProbe({
       </g>
     );
   };
-  // Keep the two readouts apart when the diagram crosses its reference axis.
+  // Also separate readouts on vertical members: the force point can be far
+  // along the horizontal guide while both label boxes still share a row.
   const valueAnchor =
-    value && Math.hypot(value.x - point.x, value.y - point.y) < 38 * size
+    value && Math.abs(value.y - point.y) < 38 * size
       ? { x: value.x, y: value.y + 64 * size }
       : value;
   return (

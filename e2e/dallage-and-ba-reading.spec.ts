@@ -105,6 +105,20 @@ for (const type of ["column", "beam-size"])
     await page.getByLabel("Position · m", { exact: true }).fill("1,2");
     await page.getByLabel("Position · m", { exact: true }).press("Enter");
     await expect(probe).toHaveAttribute("data-station", "1.2");
+    // Position and force labels must remain separately readable on a column.
+    const labels = await probe.locator("rect").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      }),
+    );
+    expect(labels.length).toBeGreaterThanOrEqual(2);
+    expect(
+      labels[0].right <= labels[1].left ||
+        labels[1].right <= labels[0].left ||
+        labels[0].bottom <= labels[1].top ||
+        labels[1].bottom <= labels[0].top,
+    ).toBe(true);
     if (info.project.name === "mobile")
       await page
         .getByRole("button", { name: "Modifier la position", exact: true })
