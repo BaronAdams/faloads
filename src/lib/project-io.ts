@@ -9,6 +9,7 @@ import {
 } from "./storage";
 import { beamSchema, frameSchema } from "@/domain/analysis";
 import { predimSchema } from "@/domain/predim";
+import { groundSlabSchema } from "@/domain/ground-slab";
 import { descentSchema } from "@/domain/descent";
 import { buildingSchema } from "@/domain/building";
 import { uid } from "./utils";
@@ -25,9 +26,11 @@ export function validateProject(p: unknown): Project {
             ? frameSchema
             : project.type === "building"
               ? buildingSchema
-              : project.type === "column-load" || project.type === "wall-load"
-                ? descentSchema
-                : predimSchema;
+              : project.type === "ground-slab"
+                ? groundSlabSchema
+                : project.type === "column-load" || project.type === "wall-load"
+                  ? descentSchema
+                  : predimSchema;
   schema.parse(project.data);
   if (!Number.isFinite(Date.parse(project.updatedAt)))
     throw Error("Date du projet invalide.");

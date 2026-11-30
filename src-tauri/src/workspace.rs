@@ -65,6 +65,7 @@ impl Workspace {
                     "wall",
                     "stairs",
                     "balcony",
+                    "ground-slab",
                     "slab",
                     "retaining",
                     "footing",
@@ -222,5 +223,20 @@ mod tests {
         };
         w.projects = vec![p.clone(), p];
         assert!(w.validate().is_err());
+    }
+
+    #[test]
+    fn ground_slab_and_legacy_balcony_survive_native_validation() {
+        let mut w = value();
+        for kind in ["ground-slab", "balcony"] {
+            w.projects = vec![Project {
+                id: "slab-or-legacy".into(),
+                name: "Étude".into(),
+                kind: kind.into(),
+                updated_at: "2026-11-30".into(),
+                data: Value::Null,
+            }];
+            assert!(w.validate().is_ok());
+        }
     }
 }

@@ -15,6 +15,8 @@ export type ReadingMember = {
   b: Point;
   length: number;
   points?: ReadingPoint[];
+  valueLabel?: string;
+  series?: { id: string; label: string; points: ReadingPoint[] }[];
 };
 /** Right-hand value at a discontinuity, never interpolate across coincident samples. */
 export function interpolateReading(

@@ -3,10 +3,20 @@ import type { RCResult } from "@/lib/rc-engine";
 import { useCanvasGeometry } from "@/components/playground";
 import { useCompactViewport } from "@/lib/runtime";
 import { fmt } from "@/lib/utils";
-import { beamEnvelope, columnStirrups } from "@/domain/rc/visual-data";
+import { columnStirrups } from "@/domain/rc/visual-data";
 import { SpacingProbe } from "./spacing-probe";
+import { rcBeamGeometry } from "@/domain/rc/diagram-reading";
+import { RCColumnDiagram } from "./diagram-probe";
 export type RCView =
-  "structure" | "steel" | "M" | "V" | "redistributed" | "cutoff";
+  | "structure"
+  | "steel"
+  | "M"
+  | "V"
+  | "redistributed"
+  | "cutoff"
+  | "N"
+  | "My"
+  | "Mz";
 const blue = "#638deb",
   orange = "#df843e",
   green = "#65b69b";
@@ -240,17 +250,21 @@ export function RCScene({
   view,
   selection,
   annotations = true,
+  combo = 0,
 }: {
   model: RCModel;
   result?: RCResult;
   view: RCView;
   selection: string | null;
   annotations?: boolean;
+  combo?: number;
 }) {
   const { height: H, units: u } = useCanvasGeometry(),
     compact = useCompactViewport();
   const text = 12 * u;
   if (m.kind === "rc-column") {
+    if (r && ["N", "My", "Mz"].includes(view))
+      return <RCColumnDiagram model={m} result={r} view={view} combo={combo} />;
     const lay = r?.reinforcement?.layout,
       t = r?.reinforcement?.transverse,
       lap = r?.reinforcement?.lap;
@@ -405,42 +419,14 @@ export function RCScene({
       </g>
     );
   }
-  const lens = m.spans.map((s) => s.ln_m),
-    total = lens.reduce((a, b) => a + b, 0),
-    xs = [80];
-  for (const l of lens) xs.push(xs.at(-1)! + (840 * l) / total);
-  const isDiagram = ["M", "V", "redistributed", "cutoff"].includes(view),
-    y = compact ? H * (isDiagram ? 0.5 : 0.35) : Math.min(240, H * 0.44),
-    depth = Math.min(44 * u, 38);
-  const traces = r
-    ? beamEnvelope(
-        r,
-        view === "redistributed"
-          ? "redistributed"
-          : view === "M"
-            ? "elastic"
-            : "design",
-      )
-    : [];
-  const all =
-      view === "cutoff"
-        ? (r?.bars.flatMap((b: any) =>
-            [...b.bottom.epure, ...b.top.epure].map((p: any) => ({
-              ...p,
-              Mmax_kNm: Math.max(p.demand_kNm, p.capacity_kNm),
-              Mmin_kNm: 0,
-            })),
-          ) ?? [])
-        : traces.flat(),
-    max = Math.max(
-      1,
-      ...all.flatMap((p: any) =>
-        view === "V"
-          ? [Math.abs(p.Vmax_kN), Math.abs(p.Vmin_kN)]
-          : [Math.abs(p.Mmax_kNm), Math.abs(p.Mmin_kNm)],
-      ),
-    );
-  const amp = (compact ? 110 * u : Math.min(100, H * 0.2)) / max;
+  const { xs, isDiagram, y, depth, traces, amp } = rcBeamGeometry(
+    m,
+    r,
+    view,
+    H,
+    u,
+    compact,
+  );
   const detailScale = Math.max(
     0.2 * u,
     Math.min(0.85, (H - y - 217 * u) / 230),

@@ -13,7 +13,7 @@ Les calculs sont en TypeScript/JavaScript pour que navigateur et application nat
 
 ## Préservation des icônes et polices
 
-Les associations restent : **01C 02B 03C 04B 05B 06C 07B 08C 09A 10C 11C 12B 13C**. `public/project-icons` contient 26 PNG transparents de 352 × 352 pixels, exportés à partir du `CustomPainter` original sans changer sa géométrie. `provenance.json` donne la révision source et les empreintes SHA-256. Le test d’export se trouve dans l’archive Flutter. L’icône d’application sigma et les icônes Lucide sont indépendantes des icônes de projets.
+Les associations d'origine sont : **01C 02B 03C 04B 05B 06C 07B 08C 09A 10C 11C 12B 13C**. Leurs 26 PNG transparents de 352 × 352 pixels, exportés à partir du `CustomPainter` original, sont conservés ; `provenance.json` donne la révision source et leurs empreintes SHA-256. Depuis le remplacement de Balcon par Dallage dans le catalogue, **10D** fournit un nouveau dessin de dallage sur terre-plein en variantes claire/sombre (SVG et PNG), tandis que 10C reste associé aux anciennes études de balcon. Voir [Dallage et lectures BA](dallage-and-ba-readings.md). L’icône d’application sigma et les icônes Lucide sont indépendantes des icônes de projets.
 
 Les trois fichiers de polices sont copiés à l’identique depuis `legacy/flutter/assets/fonts` vers `public/fonts`.
 

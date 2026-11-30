@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     throw e;
   });
 });
-test("the original 13 icons, typography, theme and project search are retained", async ({
+test("the 13 project icons, typography, theme and project search are retained", async ({
   page,
 }) => {
   await ready(page);
@@ -204,7 +204,7 @@ test("the six remaining estimate projects expose editable inputs and computed re
   for (const type of [
     "wall",
     "stairs",
-    "balcony",
+    "ground-slab",
     "slab",
     "retaining",
     "footing",

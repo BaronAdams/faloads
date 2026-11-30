@@ -26,11 +26,13 @@ export function StructureProbe({
   field,
   unit = "m",
   resultant = false,
+  coordinate = "x",
 }: {
   members: ReadingMember[];
   field?: DiagramField;
   unit?: "m" | "cm" | "mm";
   resultant?: boolean;
+  coordinate?: "x" | "z";
 }) {
   const {
     pointer,
@@ -152,12 +154,12 @@ export function StructureProbe({
     field && member.points
       ? interpolateReading(member.points, station)
       : undefined;
-  const position = `${member.label} · x = ${draft ?? fmt(station * lengthFactor(unit), 3)} ${unit}${draft !== null ? " · Entrée" : ""}`;
+  const position = `${member.label} · ${coordinate} = ${draft ?? fmt(station * lengthFactor(unit), 3)} ${unit}${draft !== null ? " · Entrée" : ""}`;
   const symbol =
     field === "theta" ? "θ" : field === "v" && resultant ? "|u|" : field;
   const valueText =
     value && field
-      ? `${symbol} = ${fmt(value.value * diagramFactor(field), 3)} ${diagramUnit(field)}`
+      ? `${member.valueLabel ?? symbol} = ${fmt(value.value * diagramFactor(field), 3)} ${diagramUnit(field)}`
       : undefined;
   const label = (
     anchor: { x: number; y: number },
@@ -223,6 +225,30 @@ export function StructureProbe({
           />
         )}
         {valueText && valueAnchor && label(valueAnchor, valueText, "value")}
+        {field &&
+          member.series?.map((series) => {
+            const extra = interpolateReading(series.points, station);
+            if (!extra) return null;
+            return (
+              <g key={series.id}>
+                <circle
+                  data-testid="probe-extra-point"
+                  cx={extra.x}
+                  cy={extra.y}
+                  r={4 * size}
+                  fill="#171b22"
+                  stroke="white"
+                  strokeWidth={1.2}
+                  vectorEffect="non-scaling-stroke"
+                />
+                {label(
+                  { x: extra.x, y: extra.y + 65 * size },
+                  `${series.label} = ${fmt(extra.value * diagramFactor(field), 3)} ${diagramUnit(field)}`,
+                  series.id,
+                )}
+              </g>
+            );
+          })}
       </g>
       {portal &&
         (inspecting || locked || draft !== null) &&

@@ -63,10 +63,10 @@ export const projectTypes = [
     family: "Dimensionnement Béton Armé",
   },
   {
-    id: "balcony",
-    icon: "10C",
-    label: "Balcon",
-    description: "Épaisseur du balcon et moment de la console",
+    id: "ground-slab",
+    icon: "10D",
+    label: "Dallage",
+    description: "Terre-plein, épaisseur, charges et quantités de béton",
     family: "Dimensionnement Béton Armé",
   },
   {
@@ -91,6 +91,13 @@ export const projectTypes = [
     family: "Dimensionnement Béton Armé",
   },
 ] as const;
-export type ProjectType = (typeof projectTypes)[number]["id"];
+export type ProjectType = (typeof projectTypes)[number]["id"] | "balcony";
+export const legacyBalcony = {
+  id: "balcony",
+  icon: "10C",
+  label: "Balcon (archive)",
+  description: "Ancienne étude de console, conservée pour réouverture",
+  family: "Dimensionnement Béton Armé",
+} as const;
 export const typeInfo = (id: ProjectType) =>
-  projectTypes.find((t) => t.id === id)!;
+  id === "balcony" ? legacyBalcony : projectTypes.find((t) => t.id === id)!;

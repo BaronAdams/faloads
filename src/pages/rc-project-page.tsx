@@ -16,6 +16,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RCForceProbe } from "@/components/rc/diagram-probe";
 import { RCScene, type RCView } from "@/components/rc/scene";
 import { RCParameters, rcTabs, type RCTab } from "@/components/rc/parameters";
 import { RCPlanExport } from "@/components/rc/plan-export";
@@ -92,6 +93,7 @@ export function RCProjectPage({
     [tab, setTab] = useState<RCTab>("geometry"),
     [results, setResults] = useState(false),
     [view, setView] = useState<RCView>("structure"),
+    [diagramCombo, setDiagramCombo] = useState(0),
     [annotations, setAnnotations] = useState(true),
     [selected, setSelected] = useState<string[]>([]),
     [point, setPoint] = useState<MenuPoint>(null),
@@ -486,6 +488,47 @@ export function RCProjectPage({
                   <DropdownMenuItem onSelect={() => display("steel")}>
                     Ferraillage calculé
                   </DropdownMenuItem>
+                  {model.kind === "rc-column" && (
+                    <>
+                      {(["N", "My", "Mz"] as const).map((v) => (
+                        <Button
+                          key={v}
+                          size="sm"
+                          variant={view === v ? "secondary" : "ghost"}
+                          aria-pressed={view === v}
+                          title={
+                            v === "N"
+                              ? "Effort normal de dimensionnement au pied"
+                              : "Moment du premier ordre — plan " + v.slice(1)
+                          }
+                          onClick={() => display(v)}
+                        >
+                          {v}
+                        </Button>
+                      ))}
+                      {result &&
+                        ["N", "My", "Mz"].includes(view) &&
+                        result.diagrams?.length > 1 && (
+                          <select
+                            aria-label="Combinaison du diagramme"
+                            value={Math.min(
+                              diagramCombo,
+                              result.diagrams.length - 1,
+                            )}
+                            onChange={(e) =>
+                              setDiagramCombo(Number(e.target.value))
+                            }
+                            style={{ maxWidth: 240 }}
+                          >
+                            {result.diagrams.map((d: any, i: number) => (
+                              <option key={i} value={i}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                    </>
+                  )}
                   {model.kind === "rc-beam" && (
                     <>
                       <DropdownMenuItem onSelect={() => display("M")}>
@@ -603,6 +646,10 @@ export function RCProjectPage({
       >
         <Playground
           immersive
+          probe={
+            !!result &&
+            ["M", "V", "redistributed", "N", "My", "Mz"].includes(view)
+          }
           height={650}
           label={
             model.kind === "rc-column"
@@ -646,6 +693,47 @@ export function RCProjectPage({
                 >
                   Armatures
                 </Button>
+                {model.kind === "rc-column" && (
+                  <>
+                    {(["N", "My", "Mz"] as const).map((v) => (
+                      <Button
+                        key={v}
+                        size="sm"
+                        variant={view === v ? "secondary" : "ghost"}
+                        aria-pressed={view === v}
+                        title={
+                          v === "N"
+                            ? "Effort normal de dimensionnement au pied"
+                            : "Moment du premier ordre — plan " + v.slice(1)
+                        }
+                        onClick={() => display(v)}
+                      >
+                        {v}
+                      </Button>
+                    ))}
+                    {result &&
+                      ["N", "My", "Mz"].includes(view) &&
+                      result.diagrams?.length > 1 && (
+                        <select
+                          aria-label="Combinaison du diagramme"
+                          value={Math.min(
+                            diagramCombo,
+                            result.diagrams.length - 1,
+                          )}
+                          onChange={(e) =>
+                            setDiagramCombo(Number(e.target.value))
+                          }
+                          style={{ maxWidth: 240 }}
+                        >
+                          {result.diagrams.map((d: any, i: number) => (
+                            <option key={i} value={i}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                  </>
+                )}
                 {model.kind === "rc-beam" && (
                   <>
                     <Button
@@ -723,7 +811,17 @@ export function RCProjectPage({
             view={result ? view : "structure"}
             selection={first ?? null}
             annotations={annotations}
+            combo={diagramCombo}
           />
+          {result &&
+            ["M", "V", "redistributed", "N", "My", "Mz"].includes(view) && (
+              <RCForceProbe
+                model={model}
+                result={result}
+                view={view}
+                combo={diagramCombo}
+              />
+            )}
         </Playground>
         <CalculationOverlay
           busy={calculation.busy}

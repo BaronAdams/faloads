@@ -1,4 +1,5 @@
 import { isRCModel } from "./rc/model";
+import { groundSlabSteps, buildGroundSlabReport } from "./ground-slab-report";
 import { rcReportSteps } from "./rc/report";
 import {
   beamSchema,
@@ -61,6 +62,7 @@ export type CalculationReport = {
 const steps = (entries: [string, string, string][]): ReportStep[] =>
   entries.map(([id, title, description]) => ({ id, title, description }));
 export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
+  if (type === "ground-slab") return groundSlabSteps;
   if (isRCModel(data)) return rcReportSteps(data.kind === "rc-column");
   if (type === "beam" || type === "frame")
     return steps([
@@ -332,6 +334,8 @@ export function buildCalculationReport(
   author = "",
   generatedAt = new Date().toISOString(),
 ): CalculationReport {
+  if (project.type === "ground-slab")
+    return buildGroundSlabReport(project, selection, author, generatedAt);
   if (isRCModel(project.data))
     throw Error(
       "Le dimensionnement EC2 doit être recalculé avec le moteur local avant de préparer sa note.",

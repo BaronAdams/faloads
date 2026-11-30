@@ -2,9 +2,9 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { z } from "zod";
 import { projectTypes, type ProjectType } from "@/domain/projects";
 import { downloadFile } from "./utils";
-const projectKinds = projectTypes.map((p) => p.id) as [
-  ProjectType,
-  ...ProjectType[],
+const projectKinds: [ProjectType, ...ProjectType[]] = [
+  "balcony",
+  ...projectTypes.map((p) => p.id),
 ];
 export const projectSchema = z.object({
   id: z.string().min(1).max(100),

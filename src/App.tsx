@@ -35,6 +35,7 @@ import { Onboarding } from "@/pages/onboarding";
 import { AnalysisPage } from "@/pages/analysis-page";
 import { DescentPage } from "@/pages/descent-page";
 import { PredimPage } from "@/pages/predim-page";
+import { GroundSlabPage } from "@/pages/ground-slab-page";
 import { BuildingPage } from "@/pages/building-page";
 import { runtime } from "@/lib/runtime";
 const navigation = [
@@ -217,7 +218,11 @@ function ProjectRoute() {
     { workspace } = useWorkspace(),
     project = id ? workspace.projects.find((p) => p.id === id) : undefined;
   const actual = (project?.type ?? type) as ProjectType;
-  if ((id && !project) || !projectTypes.some((t) => t.id === actual))
+  if (
+    (id && !project) ||
+    (!projectTypes.some((t) => t.id === actual) &&
+      !(project && actual === "balcony"))
+  )
     return (
       <div className="page-content">
         <h1>Projet introuvable</h1>
@@ -257,6 +262,8 @@ function ProjectRoute() {
       <AnalysisPage kind={actual} project={project} />
     ) : actual === "column-load" || actual === "wall-load" ? (
       <DescentPage kind={actual} project={project} />
+    ) : actual === "ground-slab" ? (
+      <GroundSlabPage project={project} />
     ) : actual === "building" ? (
       <BuildingPage project={project} />
     ) : (actual === "column" || actual === "beam-size") &&

@@ -39,6 +39,24 @@ def column_input(m):
     return dict(section=m['section'],geometry=geo,materials=m['materials'],detailing=det,loads=loads,
                 options={**m['options'],'min_eccentricity_check':True,'strict_level1_entry':True})
 
+def column_diagrams(m, inp):
+    """Expose the original skill's first-order moment profiles, not M2 checks.
+    N remains the conservative base force used to design every section.
+    """
+    sec = m['section']
+    area = math.pi * sec['a_cm'] ** 2 / 4 if sec['type'] == 'circ' else sec['b_cm'] * sec['h_cm']
+    length = m['geometry']['l_m']
+    combos, _ = COL.build_combinations(inp['loads'], area, length, [], [])
+    scheme = m['geometry'].get('static_scheme') or ('simple' if m['geometry']['braced'] else 'console')
+    out = []
+    for combo in combos:
+        row = dict(name=combo['name'], N_design_kN=combo['eff']['N_base'])
+        for plane in ['y', 'z']:
+            stations, values = COL.moment_profile(combo['eff'][plane], length, scheme, n=161)
+            row[plane] = [dict(z_m=z, M_kNm=M) for z, M in zip(stations, values)]
+        out.append(row)
+    return out
+
 def run_column(m):
     inp=column_input(m)
     if m['section']['type']=='circ':
@@ -86,6 +104,7 @@ def run_column(m):
         minimum=max(phi,m['detailing']['dg_mm']+5,20)
         r['checks'].append(dict(name='Espacement libre réel sur la corde',value=clear,limit=minimum,unit='mm',ok=clear>=minimum))
         r['all_ok']=all(c['ok'] for c in r['checks'])
+        r['diagrams'] = column_diagrams(m, inp)
         return r
     inp['section']=dict(inp['section'])
     inp['section']['dp_cm']=(m['detailing']['cnom_mm']+m['detailing']['phi_t_mm']+m['detailing']['phi_l_min_mm']/2)/10
@@ -126,6 +145,7 @@ def run_column(m):
     r['limits']=['Les combinaisons automatiques retiennent les actions simultanées avec une action variable dominante ; actions favorables, omissions, alternances de vent et situations accidentelles à envelopper dans l’analyse et à saisir en efforts directs.',
                  'Vérifications séparées dans les deux plans ; la flexion déviée EC2 5.8.9 n’est pas vérifiée.','ELS, feu, séisme et formule particulière de l’annexe nationale française non calculés.','Ferraillage symétrique ; les barres intermédiaires ne contribuent pas à MRd et à Is.','Durabilité de l’enrobage à confirmer : le tableau des cmin,dur n’est pas embarqué.']
     if biaxial:r['warnings'].append('Des moments sont présents dans les deux plans : une vérification complémentaire de flexion déviée est nécessaire avant de conclure.')
+    r['diagrams'] = column_diagrams(m, inp)
     return r
 
 def compute(m):

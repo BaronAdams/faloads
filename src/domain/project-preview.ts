@@ -1,4 +1,5 @@
 import { isRCModel, rcModelSchema } from "./rc/model";
+import { groundSlabSchema, groundSlabDrawing } from "./ground-slab";
 import { rcDrawing } from "./rc/drawing";
 import type { Project } from "@/lib/storage";
 import { beamSchema, frameSchema } from "./analysis";
@@ -33,6 +34,8 @@ const num = (n: number) =>
 export function projectDrawing(
   project: Pick<Project, "type" | "data">,
 ): string {
+  if (project.type === "ground-slab")
+    return groundSlabDrawing(groundSlabSchema.parse(project.data));
   if (isRCModel(project.data)) {
     const parsed = rcModelSchema.safeParse(project.data);
     if (parsed.success) return rcDrawing(parsed.data);
