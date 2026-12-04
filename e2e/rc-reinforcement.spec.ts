@@ -27,7 +27,7 @@ test("beam bar preferences generate real mixed reinforcement and metric units on
       name: "Diamètre des aciers de montage",
       exact: true,
     }),
-  ).toContainText("HA12");
+  ).toContainText("Automatique");
   await dialog
     .getByRole("combobox", { name: "Choix des diamètres", exact: true })
     .click();

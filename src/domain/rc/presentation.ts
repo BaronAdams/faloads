@@ -40,7 +40,9 @@ export function visibleCheck(check: any) {
     unit === "mm" &&
     !/diam[èe]tre|enrobage|granulat/i.test(check.name)
   ) {
-    const spacing = /espacement|séparation|écart|pas\b/i.test(check.name);
+    const spacing = /espacement|séparation|écart|crochet|retour|pas\b/i.test(
+      check.name,
+    );
     factor = spacing ? 0.1 : 0.001;
     unit = spacing ? "cm" : "m";
   }

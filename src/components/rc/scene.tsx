@@ -7,6 +7,7 @@ import { columnStirrups } from "@/domain/rc/visual-data";
 import { SpacingProbe } from "./spacing-probe";
 import { rcBeamGeometry } from "@/domain/rc/diagram-reading";
 import { RCColumnDiagram } from "./diagram-probe";
+import { beamBarSegments, linkPaths } from "@/domain/rc/bending";
 import {
   steelName,
   columnSteelName,
@@ -34,6 +35,7 @@ export function ReinforcedSection({
   scale = 1,
   labels = true,
   labelScale = scale,
+  compactLabels = false,
 }: {
   model: RCModel;
   result?: RCResult;
@@ -43,9 +45,12 @@ export function ReinforcedSection({
   scale?: number;
   labelScale?: number;
   labels?: boolean;
+  compactLabels?: boolean;
 }) {
   const column = m.kind === "rc-column",
     circ = column && m.section.type === "circ";
+  const labelOffset = (value: number) =>
+    value * labelScale * (compactLabels ? 0.78 : 1);
   const b = column
       ? (circ ? m.section.a_cm : m.section.b_cm) * 10
       : m.section.bw_cm * 10,
@@ -143,6 +148,31 @@ export function ReinforcedSection({
             stroke={green}
             strokeWidth={1.25 * scale}
           />
+        ) : !column && r.stirrup_detail ? (
+          <g
+            data-testid="rc-link-hooks"
+            fill="none"
+            stroke={green}
+            strokeWidth={1.25 * scale}
+          >
+            {linkPaths(
+              b,
+              h,
+              det.cnom_mm,
+              det.phi_t_mm,
+              r.stirrup_detail.mandrel_mm,
+              r.stirrup_detail.tail_mm,
+              r.stirrup_detail.angle_deg,
+            ).map((path, j) => (
+              <polyline
+                key={j}
+                points={path
+                  .map(([xx, yy]) => `${webx + xx * k},${top + yy * k}`)
+                  .join(" ")}
+              />
+            ))}
+            <title>{`Crochets ${r.stirrup_detail.angle_deg}° · retours ${fmt(r.stirrup_detail.tail_mm / 10, 1)} cm · mandrin ${r.stirrup_detail.mandrel_mm} mm`}</title>
+          </g>
         ) : (
           <rect
             x={webx + cover + phit / 2}
@@ -196,11 +226,11 @@ export function ReinforcedSection({
           textAnchor="middle"
         >
           <path
-            d={`M${left},${top + H + 8 * labelScale}v${18 * labelScale}m${w},${-18 * labelScale}v${18 * labelScale}M${left},${top + H + 22 * labelScale}h${w}`}
+            d={`M${left},${top + H + labelOffset(8)}v${labelOffset(18)}m${w},${-labelOffset(18)}v${labelOffset(18)}M${left},${top + H + labelOffset(22)}h${w}`}
             fill="none"
             stroke="var(--muted-foreground)"
           />
-          <text x={x} y={top + H + 42 * labelScale}>
+          <text x={x} y={top + H + labelOffset(42)}>
             {circ ? "Ø " : table ? "beff = " : "b = "}
             {fmt(bf / 10, 0)} cm
           </text>
@@ -213,7 +243,7 @@ export function ReinforcedSection({
           </text>
           {r && (
             <>
-              <text x={x} y={top - 18 * labelScale}>
+              <text x={x} y={top - (compactLabels ? 10 : 18) * labelScale}>
                 {column
                   ? columnSteelName(lay)
                   : design
@@ -221,7 +251,7 @@ export function ReinforcedSection({
                     : ""}
               </text>
               {!column && design && (
-                <text x={x} y={top + H + 62 * labelScale} fill={orange}>
+                <text x={x} y={top + H + labelOffset(62)} fill={orange}>
                   {steelName(
                     design.negative ? design.compression : design.tension,
                   )}{" "}
@@ -230,7 +260,7 @@ export function ReinforcedSection({
               )}
               <text
                 x={x}
-                y={top + H + (column ? 65 : 85) * labelScale}
+                y={top + H + labelOffset(column ? 65 : 85)}
                 fill={green}
               >
                 Cadre HA{det.phi_t_mm} · cnom {det.cnom_mm} mm
@@ -522,39 +552,38 @@ export function RCScene({
                     />
                   ))}
                 </g>
-                <g stroke={orange} strokeWidth={1.4 * u}>
-                  {r.bars[i].bottom.groups.map((b: any, j: number) => (
-                    <line
-                      key={`b${j}`}
-                      x1={
-                        x1 +
-                        (w * Math.max(0, b.start_m)) / r.effective_lengths_m[i]
-                      }
-                      x2={
-                        x1 +
-                        (w * Math.min(r.effective_lengths_m[i], b.end_m)) /
-                          r.effective_lengths_m[i]
-                      }
-                      y1={y + depth * 0.33 - j * 4 * u}
-                      y2={y + depth * 0.33 - j * 4 * u}
-                    />
-                  ))}
-                  {r.bars[i].top.groups.map((b: any, j: number) => (
-                    <line
-                      key={`t${j}`}
-                      x1={
-                        x1 +
-                        (w * Math.max(0, b.start_m)) / r.effective_lengths_m[i]
-                      }
-                      x2={
-                        x1 +
-                        (w * Math.min(r.effective_lengths_m[i], b.end_m)) /
-                          r.effective_lengths_m[i]
-                      }
-                      y1={y - depth * 0.33 + j * 4 * u}
-                      y2={y - depth * 0.33 + j * 4 * u}
-                    />
-                  ))}
+                <g
+                  strokeWidth={1.4 * u}
+                  fill="none"
+                  data-testid="rc-longitudinal-anchors"
+                >
+                  {(["bottom", "top"] as const).flatMap((nappe) =>
+                    r.bars[i][nappe].groups.flatMap((g: any, j: number) =>
+                      beamBarSegments(
+                        r,
+                        i,
+                        nappe,
+                        g,
+                        m.section.h_cm * 10,
+                        m.detailing.cnom_mm +
+                          m.detailing.phi_t_mm +
+                          g.phi_mm / 2,
+                      ).map((seg, k) => (
+                        <polyline
+                          key={`${nappe}-${j}-${k}`}
+                          stroke={seg.layer === "TENSION" ? orange : blue}
+                          points={seg.points
+                            .map(
+                              ([xx, yy]) =>
+                                `${x1 + (w * xx) / r.effective_lengths_m[i]},${y - depth / 2 + (depth * yy) / (m.section.h_cm * 10)}`,
+                            )
+                            .join(" ")}
+                        >
+                          <title>{`${g.count} HA${g.phi_mm} · longueur développée ${fmt(g.length_m, 3)} m`}</title>
+                        </polyline>
+                      )),
+                    ),
+                  )}
                 </g>
                 <SpacingProbe
                   positions={r.shear[i].positions_m}
@@ -755,9 +784,10 @@ export function RCScene({
           result={r}
           design={selected ?? r?.spans?.[0]}
           x={500}
-          y={compact ? y + 185 * u : y + 112 * u + 115 * detailScale}
+          y={compact ? y + 165 * u : y + 112 * u + 115 * detailScale}
           scale={compact ? u * 0.55 : detailScale}
           labelScale={u}
+          compactLabels={compact}
           labels={annotations}
         />
       )}

@@ -1,7 +1,7 @@
 """Discrete bar choice and real geometry; section resistance stays in beam_sections.
 
 Montage is an application detailing convention, not an EC2 percentage:
-HA12 by default, HA8..HA16, at least as many bars as occupied tension columns
+Automatic HA8/10/12 by longitudinal diameter, or manual HA8..HA16, at least as many bars as occupied tension columns
 and stirrup legs. Structural compression is always sized from the calculation.
 """
 import copy
@@ -58,12 +58,15 @@ def _symmetric_row(counts, phis):
 
 
 @lru_cache(maxsize=20000)
-def _pack(counts, phis, width, height, cover, stirrup, aggregate, layers, limit):
+def _pack(counts, phis, width, height, cover, stirrup, aggregate, layers, limit, mandrel):
     """Every upper row uses a symmetric subset of the first row's columns."""
     available = width-2*(cover+stirrup)
     max_cols = min(limit or 1000, int((available+max(20,aggregate+5))/(min(phis)+max(20,aggregate+5))))
     if max_cols<2:
         return None
+    radius=(mandrel+stirrup)/2
+    def inset(p):
+        return max(cover+stirrup+p/2,cover+stirrup/2+radius-max(0,(mandrel-p)/2)/math.sqrt(2))
     options=[]
     for a in range(counts[0]+1):
         for b in range((counts[1] if len(counts)>1 else 0)+1):
@@ -74,15 +77,16 @@ def _pack(counts, phis, width, height, cover, stirrup, aggregate, layers, limit)
             if seq:
                 gaps=[max(20,aggregate+5,seq[i],seq[i+1]) for i in range(len(seq)-1)]
                 used=sum(seq)+sum(gaps)
-                if used<=available+1e-8:
-                    options.append((sum(cs),sum(c*area(p) for c,p in zip(cs,phis)),cs,seq,gaps,used))
+                usable=width-2*(inset(seq[0])-seq[0]/2)
+                if used<=usable+1e-8:
+                    options.append((sum(cs),sum(c*area(p) for c,p in zip(cs,phis)),cs,seq,gaps,used,usable))
     options.sort(key=lambda v:(-v[0],-v[1]))
-    for _,_,cs,seq,gaps,used in options:
-        extra=(available-used)/(len(seq)-1)
-        xs=[cover+stirrup+seq[0]/2]
+    for _,_,cs,seq,gaps,used,usable in options:
+        extra=(usable-used)/(len(seq)-1)
+        xs=[inset(seq[0])]
         for i in range(1,len(seq)):
             xs.append(xs[-1]+(seq[i-1]+seq[i])/2+gaps[i-1]+extra)
-        first_offset=cover+stirrup+max(seq)/2
+        first_offset=inset(max(seq))
         if first_offset+max(seq)/2>height-cover-stirrup+1e-8:
             continue
         bars=[dict(row=0,x_mm=x,offset_mm=first_offset,phi_mm=p) for x,p in zip(xs,seq)]
@@ -131,7 +135,7 @@ def _pack(counts, phis, width, height, cover, stirrup, aggregate, layers, limit)
 def arrangement(counts, phis, section, det, required=0, mounting=False, layers=None):
     phis=tuple(phis);counts=tuple(counts)
     bars=_pack(counts,phis,section['bw_cm']*10,section['h_cm']*10,
-               det['cnom_mm'],det['phi_t_mm'],det['dg_mm'],layers or det.get('max_layers',2),det.get('max_bars_per_layer',0))
+               det['cnom_mm'],det['phi_t_mm'],det['dg_mm'],layers or det.get('max_layers',2),det.get('max_bars_per_layer',0),max((4 if det['phi_t_mm']<=16 else 7)*det['phi_t_mm'],det.get('stirrup_mandrel_mm',0)))
     if bars is None:
         return None
     out=summarize(bars,required,mounting)
@@ -149,10 +153,16 @@ def allowed_diameters(det):
     return choices
 
 
+def mounting_diameter(tension,det):
+    if det.get('montage_mode','auto')=='manual':return det.get('montage_phi_mm',12)
+    phi=tension['phi_mm']
+    return 12 if phi>=20 else 10 if phi>=12 else 8
+
+
 def mounting_layout(tension,section,det,required=0):
-    phi=det.get('montage_phi_mm',12)
-    if phi not in (8,10,12,14,16) or phi<det['phi_t_mm']:
-        raise ValueError('Montage : choisissez HA8 à HA16, avec un diamètre au moins égal à celui des cadres.')
+    phi=mounting_diameter(tension,det)
+    if phi not in (8,10,12,14,16):
+        raise ValueError('Montage : choisissez HA8 à HA16.')
     if phi+det.get('coverDev_mm',10)>det['cnom_mm']+1e-8:
         raise ValueError('L’enrobage est insuffisant pour le diamètre de montage choisi.')
     count=max(2, tension['max_per_row'],det['branches'],math.ceil((required-1e-6)/area(phi)))
@@ -163,9 +173,9 @@ def mounting_layout(tension,section,det,required=0):
 
 
 @lru_cache(maxsize=3000)
-def _candidates(required,phis,width,height,cover,stirrup,aggregate,layers,limit,min_count,mount_cost,mount_phi,branches,cover_dev):
+def _candidates(required,phis,width,height,cover,stirrup,aggregate,layers,limit,min_count,mount_cost,mount_phi,branches,cover_dev,mount_mode,stirrup_mandrel):
     sec=dict(bw_cm=width/10,h_cm=height/10)
-    det=dict(cnom_mm=cover,phi_t_mm=stirrup,dg_mm=aggregate,max_layers=layers,max_bars_per_layer=limit,branches=branches,montage_phi_mm=mount_phi,coverDev_mm=cover_dev)
+    det=dict(cnom_mm=cover,phi_t_mm=stirrup,dg_mm=aggregate,max_layers=layers,max_bars_per_layer=limit,branches=branches,montage_phi_mm=mount_phi,coverDev_mm=cover_dev,montage_mode=mount_mode,stirrup_mandrel_mm=stirrup_mandrel)
     max_count=layers*max(0,min(limit or 1000,int((width-2*(cover+stirrup)+max(20,aggregate+5))/(min(phis)+max(20,aggregate+5)))))
     choices={}
     def add(cs,ps):
@@ -210,7 +220,7 @@ def choose_layout(required,section,det,mount_cost=False):
     phis=allowed_diameters(det)
     out=_candidates(round(required,7),phis,section['bw_cm']*10,section['h_cm']*10,
                     det['cnom_mm'],det['phi_t_mm'],det['dg_mm'],det.get('max_layers',2),
-                    det.get('max_bars_per_layer',0),2,mount_cost,det.get('montage_phi_mm',12),det['branches'],det.get('coverDev_mm',10))
+                    det.get('max_bars_per_layer',0),2,mount_cost,det.get('montage_phi_mm',12),det['branches'],det.get('coverDev_mm',10),det.get('montage_mode','auto'),det.get('stirrup_mandrel_mm',0))
     if out is None:
         raise ValueError('Aucune nomenclature ne satisfait la section d’acier et la place disponible. Adaptez les diamètres autorisés, les lits, les barres par lit ou la section de béton.')
     return copy.deepcopy(out)

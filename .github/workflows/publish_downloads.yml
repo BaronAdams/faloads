@@ -1,0 +1,97 @@
+name: Publish application downloads
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact tested commit SHA
+        required: true
+      desktop_run:
+        description: Successful desktop build run ID
+        required: true
+      mobile_run:
+        description: Successful mobile build run ID
+        required: true
+      tag:
+        description: Release tag
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_REVISION: ${{ inputs.revision }}
+      DESKTOP_RUN: ${{ inputs.desktop_run }}
+      MOBILE_RUN: ${{ inputs.mobile_run }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision }}
+      - name: Verify successful builds belong to this exact revision
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_REVISION"
+          gh run list --workflow check.yml --commit "$RELEASE_REVISION" --limit 10 --json conclusion --jq 'any(.[]; .conclusion == "success")' | grep -qx true
+          for run in "$DESKTOP_RUN" "$MOBILE_RUN"; do
+            gh run view "$run" --json headSha,conclusion,event --jq '[.headSha,.conclusion,.event] | @tsv' > run.tsv
+            read -r sha conclusion event < run.tsv
+            test "$sha" = "$RELEASE_REVISION"
+            test "$conclusion" = 'success'
+            test "$event" = 'push' -o "$event" = 'workflow_dispatch'
+          done
+      - name: Download the five native packages
+        run: |
+          gh run download "$DESKTOP_RUN" --name calisigma-tauri-windows --dir packages/windows
+          gh run download "$DESKTOP_RUN" --name calisigma-tauri-macos-universal --dir packages/macos
+          gh run download "$DESKTOP_RUN" --name calisigma-tauri-linux --dir packages/linux
+          gh run download "$MOBILE_RUN" --name calisigma-tauri-android-arm64 --dir packages/android
+          gh run download "$MOBILE_RUN" --name calisigma-tauri-ios-simulator-x86_64 --dir packages/ios
+      - name: Give downloads stable understandable names
+        run: |
+          mkdir -p downloads
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil, zipfile
+          root=Path('packages'); dest=Path('downloads')
+          def copy(folder, pattern, name):
+              files=list((root/folder).rglob(pattern))
+              if len(files)!=1: raise RuntimeError(f'Expected exactly one {folder}/{pattern}: {files}')
+              shutil.copyfile(files[0],dest/name)
+          copy('windows','*-setup.exe','CaliSigma-Structural-Windows-setup.exe')
+          with zipfile.ZipFile(dest/'CaliSigma-Structural-Windows-portable.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for p in (root/'windows').rglob('*'):
+                  if p.is_file() and not p.name.endswith('-setup.exe'):z.write(p,p.relative_to(root/'windows'))
+          copy('macos','*.dmg','CaliSigma-Structural-macOS-universal.dmg')
+          copy('linux','*.deb','CaliSigma-Structural-Linux-amd64.deb')
+          copy('linux','*.AppImage','CaliSigma-Structural-Linux-x86_64.AppImage')
+          copy('android','*.apk','CaliSigma-Structural-Android-arm64.apk')
+          copy('android','SIGNATURE.txt','Android-signature.txt')
+          copy('ios','*.zip','CaliSigma-Structural-iOS-simulator-Intel.zip')
+          PY
+          cd downloads
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish permanent download links
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path('release-notes.md').write_text('CaliSigma Structural — version de prévisualisation.\n\n'
+              '- Montage automatique HA8 / HA10 / HA12 suivant les longitudinaux.\n'
+              '- Ancrages droits et coudes à 90°, crochets de cadres à 90° ou 135°.\n'
+              '- Plans PDF/LaTeX et DXF cotés, avec longueurs développées et mandrins.\n\n'
+              'Windows : installateur ou archive portable. Android : APK ARM64. '
+              'macOS : DMG universel. Linux : DEB ou AppImage. '
+              '**iOS : simulateur Intel uniquement, pas une application installable sur iPhone.**\n\n'
+              'Révision : '+os.environ['RELEASE_REVISION']+'\n',encoding='utf-8')
+          PY
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            git fetch --tags origin
+            test "$(git rev-list -n 1 "$RELEASE_TAG")" = "$RELEASE_REVISION"
+          else
+            gh release create "$RELEASE_TAG" --target "$RELEASE_REVISION" --prerelease --title 'CaliSigma Structural — ancrages et crochets' --notes-file release-notes.md
+          fi
+          gh release upload "$RELEASE_TAG" downloads/* --clobber

@@ -24,11 +24,14 @@ ELU/ELS. Les cages de chaque travée sont aussi vérifiées de chaque côté des
 
 ## Montage
 
-HA12 par défaut, modifiable parmi HA8, HA10, HA12, HA14 et HA16 en l’absence
-d’aciers comprimés requis. Son nombre vaut au moins 2 et couvre le nombre de
+Le montage automatique prend HA8 pour des longitudinaux HA8/HA10, HA10 pour
+HA12/HA14/HA16, et HA12 à partir de HA20. Le plus grand diamètre sert de
+référence pour une composition. Le choix manuel HA8, HA10, HA12, HA14 ou HA16
+reste disponible en l’absence d’aciers comprimés requis. Son nombre vaut au moins 2 et couvre le nombre de
 colonnes de la nappe tendue ainsi que les brins des cadres. Il tient en un seul
 lit ; une impossibilité de placement est signalée. Le diamètre doit être
-compatible avec l’enrobage et au moins égal à celui des cadres.
+compatible avec l’enrobage. Le placement tient compte du mandrin des cadres,
+afin de garder les barres à l’intérieur des angles arrondis.
 
 Cette règle pratique ne remplace pas une armature comprimée calculée ni les
 aciers supérieurs nécessaires sur appui d’une poutre continue. Les minima de
@@ -36,6 +39,8 @@ construction des appuis monolithiques restent pris en compte. Exemples :
 
 - 2 HA20 + 1 HA25 → 3 HA12 de montage ;
 - 2 HA25 → 2 HA12 de montage.
+- 2 HA16 → 2 HA10 de montage ;
+- 2 HA10 → 2 HA8 de montage.
 
 Avec 11 cm² requis et HA20/HA25 autorisés, la proposition est 2 HA20 + 1 HA25,
 soit 11,19 cm². Les résultats distinguent As calculé, As réel et nomenclature.
@@ -54,3 +59,6 @@ jusqu’à modification de leurs paramètres d’armatures. Les scripts originau
 des skills restent inchangés. Les tests couvrent les exemples ci-dessus, les
 contraintes géométriques, les sous-ensembles de diamètres, les compositions
 réelles dans les exports et les interactions desktop/mobile.
+
+Les ancrages et les crochets sont décrits dans
+[Ancrages et façonnage EC2](beam-anchorage.md).

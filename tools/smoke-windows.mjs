@@ -561,6 +561,20 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
             .getByRole("option", { name: "Poutre posée", exact: true })
             .click();
           await form
+            .getByRole("button", { name: "Armatures", exact: true })
+            .click();
+          for (const side of ["gauche", "droit"]) {
+            await form
+              .getByRole("combobox", { name: `Ancrage ${side}`, exact: true })
+              .click();
+            await page
+              .getByRole("option", { name: "Coude à 90°", exact: true })
+              .click();
+          }
+          await page.screenshot({
+            path: "native-test-results/windows-ec2-anchorage-parameters.png",
+          });
+          await form
             .getByRole("button", {
               name: "Appliquer les paramètres",
               exact: true,
@@ -594,6 +608,20 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
           .getByRole("button", { name: "Revenir au schéma", exact: true })
           .click();
         await checkWorkbenchLayout(page);
+        if (type === "beam-size") {
+          await page
+            .getByRole("group", { name: "Affichage du modèle" })
+            .getByRole("button", { name: "Armatures", exact: true })
+            .click();
+          await expect(page.getByTestId("rc-link-hooks")).toBeVisible();
+          await expect(
+            page.getByTestId("rc-longitudinal-anchors"),
+          ).toBeVisible();
+          await page.screenshot({
+            path: "native-test-results/windows-ec2-anchorage-steel.png",
+            fullPage: true,
+          });
+        }
       }
     }
     await page.evaluate(() => document.fonts.ready);

@@ -2,6 +2,7 @@ import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { columnStirrups } from "./visual-data";
 import { steelBars } from "./presentation";
+import { beamBarPath, beamBarSegments, linkPaths } from "./bending";
 import {
   PLAN_COLORS,
   steelSegments,
@@ -248,7 +249,22 @@ function section(
     );
   else d.rect(web, y, b / s, h / s);
   if (circ) d.circle(cx, cy, (b / 2 - c - pt / 2) / s, "STIRRUPS");
-  else
+  else if (!col && r.stirrup_detail) {
+    const link = r.stirrup_detail;
+    for (const path of linkPaths(
+      b,
+      h,
+      c,
+      pt,
+      link.mandrel_mm,
+      link.tail_mm,
+      link.angle_deg,
+    ))
+      d.line(
+        path.map(([xx, yy]) => [web + xx / s, y + yy / s]),
+        "STIRRUPS",
+      );
+  } else
     d.rect(
       web + (c + pt / 2) / s,
       y + (c + pt / 2) / s,
@@ -330,7 +346,7 @@ function section(
   d.text(
     cx,
     y + h / s + 15,
-    `Cadre HA${pt} · cnom ${c}`,
+    `Cadre HA${pt} · cnom ${c} mm`,
     2.2,
     `$\\phi_t=${pt}\\,\\mathrm{mm},\\quad c_{nom}=${c}\\,\\mathrm{mm}$`,
     "center",
@@ -624,11 +640,25 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       all = [...groups.top.groups, ...groups.bottom.groups],
       minX = Math.min(
         -m.supports[i].width_m / 2,
-        ...all.map((g: any) => g.start_m),
+        ...all.flatMap((g: any) =>
+          beamBarPath(
+            g,
+            groups.bottom.groups.includes(g),
+            m.section.h_cm * 10,
+            m.detailing.cnom_mm + m.detailing.phi_t_mm + g.phi_mm / 2,
+          ).map((p) => p[0]),
+        ),
       ),
       maxX = Math.max(
         L + m.supports[i + 1].width_m / 2,
-        ...all.map((g: any) => g.end_m),
+        ...all.flatMap((g: any) =>
+          beamBarPath(
+            g,
+            groups.bottom.groups.includes(g),
+            m.section.h_cm * 10,
+            m.detailing.cnom_mm + m.detailing.phi_t_mm + g.phi_mm / 2,
+          ).map((p) => p[0]),
+        ),
       ),
       s = Math.max(
         scaleFor((maxX - minX) * 1000, 240),
@@ -672,18 +702,21 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       ["top", false],
     ] as const)
       groups[nappe].groups.forEach((g: any, j: number) => {
-        const yy =
-            y +
-            (bottom
-              ? h - m.detailing.cnom_mm / s - j * 0.9
-              : m.detailing.cnom_mm / s + j * 0.9),
+        const offset =
+            g.bars?.[0]?.offset_mm ??
+            m.detailing.cnom_mm + m.detailing.phi_t_mm + g.phi_mm / 2,
+          yy = y + (bottom ? m.section.h_cm * 10 - offset : offset) / s,
           id = `${bottom ? "B" : "H"}${j + 1}`;
-        for (const seg of steelSegments(r, i, nappe, g.start_m, g.end_m))
+        for (const seg of beamBarSegments(
+          r,
+          i,
+          nappe,
+          g,
+          m.section.h_cm * 10,
+          offset,
+        ))
           d.line(
-            [
-              [x + (seg.a * 1000) / s, yy],
-              [x + (seg.b * 1000) / s, yy],
-            ],
+            seg.points.map(([xx, yy]) => [x + (xx * 1000) / s, y + yy / s]),
             seg.layer,
           );
         rows.push({
@@ -755,6 +788,16 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       `Cadres HA${m.detailing.phi_t_mm} · ${m.detailing.branches} branches`,
       2.1,
     );
+    if (r.stirrup_detail) {
+      const link = r.stirrup_detail;
+      d.text(
+        202,
+        153,
+        `Crochets ${link.angle_deg}° · retours ${n(link.tail_mm / 10, 1)} cm`,
+        2.1,
+      );
+      d.text(202, 158, `Mandrin des cadres : ${n(link.mandrel_mm)} mm`, 2.1);
+    }
     legend(d, false);
     d.text(
       12,
@@ -766,6 +809,155 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       if (p.kind === "text" && p.text.startsWith("A4 paysage"))
         p.text = `A4 paysage · ${d.plan.scale}`;
     plans.push(d.plan);
+    if (
+      all.some((g: any) =>
+        Object.values(g.end_details ?? {}).some(
+          (e: any) => e.shape === "bend90",
+        ),
+      )
+    ) {
+      const detail = drawing(
+        `${span.name} — ancrages et crochets`,
+        `BA-A${String(i + 1).padStart(2, "0")}`,
+        "détails cotés",
+        meta,
+      );
+      section(detail, m, r, r.spans[i], 248, 63);
+      const link = r.stirrup_detail;
+      if (link) {
+        detail.text(
+          211,
+          109,
+          `Cadres HA${link.phi_mm} · ${link.angle_deg}°`,
+          2.5,
+        );
+        detail.text(
+          211,
+          115,
+          `Retour ${n(link.tail_mm / 10, 1)} cm · Dm ${n(link.mandrel_mm)} mm`,
+          2.1,
+        );
+      }
+      const entries = (["bottom", "top"] as const).flatMap((nappe) =>
+        groups[nappe].groups.flatMap((g: any, j: number) =>
+          Object.entries(g.end_details ?? {}).map(
+            ([side, e]: [string, any]) => ({
+              g,
+              e,
+              label: `${nappe === "bottom" ? "B" : "H"}${j + 1} ${side === "left" ? "gauche" : "droit"}`,
+            }),
+          ),
+        ),
+      );
+      const chosen = entries.find((v) => v.e.shape === "bend90")!;
+      const e = chosen.e,
+        ds = scaleFor(
+          Math.max(e.extension_mm, e.rise_mm, 2 * e.mandrel_mm),
+          66,
+        );
+      const ox = 25,
+        oy = 40;
+      detail.line(
+        e.points_mm.map(([xx, yy]: [number, number]) => [
+          ox + xx / ds,
+          oy + yy / ds,
+        ]),
+        "TENSION",
+      );
+      detail.dim(
+        ox,
+        ox + e.extension_mm / ds,
+        oy - 6,
+        `Projection ${n(e.extension_mm / 1000, 3)} m`,
+      );
+      detail.circle(
+        ox + e.straight_mm / ds,
+        oy + e.radius_mm / ds,
+        e.mandrel_mm / 2 / ds,
+        "DIMENSIONS",
+      );
+      detail.line(
+        [
+          [ox + (e.straight_mm + e.mandrel_mm / 2) / ds, oy + e.radius_mm / ds],
+          [100, 56],
+        ],
+        "DIMENSIONS",
+      );
+      detail.text(
+        12,
+        29,
+        `${chosen.label} · ${chosen.g.count} HA${chosen.g.phi_mm} · 1:${ds}`,
+        2.8,
+      );
+      detail.text(
+        106,
+        42,
+        `Longueur d’ancrage : ${n(e.lbd_mm / 1000, 3)} m`,
+        2.4,
+      );
+      detail.text(
+        106,
+        49,
+        `Longueur développée : ${n(e.length_mm / 1000, 3)} m`,
+        2.4,
+      );
+      detail.text(106, 56, `Mandrin intérieur Dm : ${n(e.mandrel_mm)} mm`, 2.4);
+      detail.text(106, 63, `Retour droit : ${n(e.tail_mm / 10, 1)} cm`, 2.4);
+      detail.text(
+        106,
+        70,
+        `Projection dans l’appui : ${n(e.extension_mm / 1000, 3)} m`,
+        2.4,
+      );
+      detail.text(
+        12,
+        122,
+        "Repère · forme · lbd / développé (m) · mandrin (mm) · retour (cm)",
+        2.4,
+      );
+      entries
+        .slice(0, 6)
+        .forEach(({ g, e, label }, j) =>
+          detail.text(
+            12,
+            129 + j * 6,
+            `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+            2.2,
+          ),
+        );
+      detail.text(
+        12,
+        168,
+        "Ancrages comprimés droits. Cintrages contrôlés selon EC2 8.3 ; aucune réduction favorable liée à la forme.",
+        2,
+      );
+      plans.push(detail.plan);
+      for (let start = 6; start < entries.length; start += 22) {
+        const continuation = drawing(
+          `${span.name} — nomenclature des ancrages`,
+          `BA-A${String(i + 1).padStart(2, "0")}-${2 + Math.floor((start - 6) / 22)}`,
+          "développés en m",
+          meta,
+        );
+        continuation.text(
+          12,
+          30,
+          "Repère · forme · lbd / développé (m) · mandrin (mm) · retour (cm)",
+          2.4,
+        );
+        entries
+          .slice(start, start + 22)
+          .forEach(({ g, e, label }, j) =>
+            continuation.text(
+              12,
+              38 + j * 5.5,
+              `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+              2.2,
+            ),
+          );
+        plans.push(continuation.plan);
+      }
+    }
     if (rows.length > 4 || trans.length > 3) {
       d.text(202, 154, "Nomenclature complète : plan N.", 2);
       scheduleContinuation(

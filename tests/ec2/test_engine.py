@@ -10,7 +10,8 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'public/ec2-engine'))
 from beam_sections import materials,flexure,shear,anchorage,area,design_section
-from beam_reinforcement import choose_layout,mounting_layout,arrangement,physical_bars
+from beam_reinforcement import choose_layout,mounting_layout,arrangement,physical_bars,mounting_diameter
+from beam_anchorage import end_anchorage,stirrup_detail,mandrel_min
 from beam_design import moments,reactions,peak,value,elastic_cases,plastic_case,demand_minimum_margin,run
 from bridge import compute,load
 
@@ -195,7 +196,7 @@ class EconomicalBars(unittest.TestCase):
         first=[b['x_mm'] for b in bars if b['row']==0]
         for row in layout['rows']:
             xs=sorted(b['x_mm'] for b in row['bars'])
-            self.assertEqual(xs,sorted(w-x for x in xs))
+            for a,b in zip(xs,sorted(w-x for x in xs)):self.assertAlmostEqual(a,b,places=8)
             for b in row['bars']:
                 self.assertGreaterEqual(b['x_mm']-b['phi_mm']/2,c-1e-8)
                 self.assertLessEqual(b['x_mm']+b['phi_mm']/2,w-c+1e-8)
@@ -245,7 +246,7 @@ class EconomicalBars(unittest.TestCase):
     def test_mounting_adjustment_and_cover_tolerance(self):
         self.det.update(bar_selection='selected',allowed_diameters=[20,25],coverDev_mm=15,cnom_mm=40)
         lay=choose_layout(1100,self.sec,self.det,True)
-        self.det['montage_phi_mm']=10
+        self.det['montage_mode']='manual';self.det['montage_phi_mm']=10
         self.assertEqual(mounting_layout(lay,self.sec,self.det)['designation'],'3 HA10')
         self.det.update(coverDev_mm=0,cnom_mm=15,montage_phi_mm=16,allowed_diameters=[12])
         with self.assertRaises(ValueError):choose_layout(300,self.sec,self.det,True)
@@ -280,5 +281,62 @@ class EconomicalBars(unittest.TestCase):
         for section in result['spans']:
             self.assertGreaterEqual(section['actual_d_mm'],section['d_mm']-1e-8)
         self.assertEqual(result['supports'][0]['As1_req_mm2'],0)
+
+
+class BendingDetails(unittest.TestCase):
+    def setUp(self):
+        self.model=json.loads((ROOT/'tests/ec2/default-beam.json').read_text())
+        self.det=self.model['detailing'];self.det.update(bar_selection='auto',montage_mode='auto',max_layers=2)
+        self.sec=self.model['section'];self.mat=materials(self.model['materials'])
+
+    def test_mounting_thresholds_and_manual_override(self):
+        for phi,expected in [(8,8),(10,8),(12,10),(14,10),(16,10),(20,12),(25,12),(32,12)]:
+            self.assertEqual(mounting_diameter(dict(phi_mm=phi),self.det),expected)
+        self.assertEqual(mounting_diameter(dict(phi_mm=25),{**self.det,'montage_mode':'manual','montage_phi_mm':16}),16)
+        r=run(self.model)
+        self.assertEqual(r['spans'][0]['tension']['designation'],'2 HA16')
+        self.assertEqual(r['spans'][0]['compression']['designation'],'2 HA10')
+        self.assertTrue(r['all_ok'])
+
+    def test_links_hooks_returns_mandrels_and_impossible_fit(self):
+        for phi in [6,8,10,16,20]:
+            for angle in [90,135]:
+                r=stirrup_detail(self.sec,{**self.det,'phi_t_mm':phi,'stirrup_hook_deg':angle})
+                self.assertEqual(r['minimum_tail_mm'],max((5 if angle==135 else 10)*phi,50 if angle==135 else 70))
+                self.assertEqual(r['mandrel_mm'],(4 if phi<=16 else 7)*phi)
+        r=stirrup_detail(self.sec,{**self.det,'stirrup_hook_deg':90,'stirrup_tail_cm':12})
+        self.assertEqual(r['tail_mm'],120)
+        self.assertFalse(stirrup_detail(dict(bw_cm=12,h_cm=15),self.det)['fits'])
+
+    def test_actual_bends_satisfy_development_concrete_and_cover(self):
+        self.det['anchorage']=dict(left='bend90',right='bend90')
+        r=run(self.model);self.assertTrue(r['all_ok'])
+        for nappe in ['bottom','top']:
+            for group in r['bars'][0][nappe]['groups']:
+                for side,e in group['end_details'].items():
+                    self.assertEqual(e['shape'],'bend90');self.assertTrue(e['fits'])
+                    self.assertGreaterEqual(e['mandrel_mm'],mandrel_min(group['phi_mm']))
+                    self.assertGreaterEqual(e['mandrel_mm'],e['concrete_mandrel_mm']-1e-8)
+                    self.assertGreaterEqual(e['tail_mm'],5*group['phi_mm'])
+                    self.assertGreaterEqual(e['length_mm'],e['lbd_mm']-1e-8)
+                    self.assertAlmostEqual(e['length_mm'],e['straight_mm']+math.pi*e['radius_mm']/2+e['tail_mm'])
+                    self.assertLessEqual(e['extension_mm'],e['available_mm']+1e-8)
+                    offset=max(b['offset_mm'] for b in group['bars'])
+                    self.assertLessEqual(offset+e['rise_mm']+self.det['cnom_mm']+self.det['phi_t_mm']+group['phi_mm']/2,self.sec['h_cm']*10+1e-8)
+                    # Independent residual-force equilibrium at start of bend.
+                    force=math.pi*group['phi_mm']**2/4*e['sigma_sd_MPa']
+                    residual=max(0,force-math.pi*group['phi_mm']*e['fbd_MPa']*e['straight_mm'])
+                    self.assertAlmostEqual(residual/1000,e['Fbt_kN'])
+        self.assertGreaterEqual(r['bars'][0]['bottom']['margin_kNm'],-1e-5)
+
+    def test_compression_never_credits_hooks_and_failed_bends_never_validate(self):
+        det={**self.det,'anchorage':dict(left='bend90',right='bend90')}
+        comp=end_anchorage(self.mat,20,400,35,30,200,550,60,det,'left',compression=True)
+        self.assertEqual(comp['shape'],'straight')
+        self.assertFalse(comp['fits'])
+        narrow=end_anchorage(self.mat,25,435,35,25,120,150,60,det,'left')
+        self.assertFalse(narrow['fits']);self.assertTrue(narrow['bend_unavailable'])
+        auto=end_anchorage(self.mat,16,100,35,70,80,550,54,{**self.det,'anchorage':dict(left='auto')},'left')
+        self.assertFalse(auto['fits'])
 
 if __name__=='__main__':unittest.main(verbosity=2)

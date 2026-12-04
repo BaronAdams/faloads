@@ -122,7 +122,7 @@ export function buildRCReport(
     if (!column && m.detailing.bar_selection) {
       text(
         b,
-        `Nomenclature ${m.detailing.bar_selection === "auto" ? "automatique économique" : `limitée à ${(m.detailing.allowed_diameters ?? [m.detailing.phi_l_mm]).map((p) => `HA${p}`).join(", ")}`} : au plus deux diamètres proches, rapport maximal 1,35. Montage HA${m.detailing.montage_phi_mm ?? 12}, au moins deux barres, selon les colonnes occupées et les brins des cadres ; les aciers comprimés éventuellement requis restent dimensionnés. Cette règle de montage est une convention de l’application.`,
+        `Nomenclature ${m.detailing.bar_selection === "auto" ? "automatique économique" : `limitée à ${(m.detailing.allowed_diameters ?? [m.detailing.phi_l_mm]).map((p) => `HA${p}`).join(", ")}`} : au plus deux diamètres proches, rapport maximal 1,35. ${m.detailing.montage_mode === "manual" ? `Montage imposé HA${m.detailing.montage_phi_mm ?? 12}` : "Montage automatique : HA8 pour HA8–HA10 longitudinaux, HA10 pour HA12–HA16, HA12 à partir de HA20 ; référence au plus grand diamètre de la composition"}. Au moins deux barres, selon les colonnes occupées et les brins des cadres ; les aciers comprimés restent dimensionnés. Cette règle de montage est une convention de l’application.`,
       );
     }
     if (full) {
@@ -532,6 +532,54 @@ export function buildRCReport(
           );
       }
     } else {
+      if (r.stirrup_detail) {
+        const t = r.stirrup_detail;
+        text(
+          b,
+          `Cadres : crochets ${t.angle_deg}°, retours ${f(t.tail_mm / 10)} cm (minimum ${f(t.minimum_tail_mm / 10)} cm), mandrin intérieur ${f(t.mandrel_mm)} mm. EC2 8.3 et 8.5.`,
+        );
+        table(
+          b,
+          [
+            "Travée / groupe / côté",
+            "Forme",
+            "Développé (m)",
+            "Dm (mm)",
+            "Retour (cm)",
+            "État",
+          ],
+          r.bars.flatMap((s: any, i: number) =>
+            ["bottom", "top"].flatMap((nappe) =>
+              s[nappe].groups.flatMap((g: any) =>
+                Object.entries(g.end_details ?? {}).map(
+                  ([side, e]: [string, any]) => [
+                    `${i + 1} / ${nappe === "bottom" ? "bas" : "haut"} ${g.id} / ${side === "left" ? "g" : "d"}`,
+                    e.shape === "bend90"
+                      ? "Coude 90°"
+                      : e.compression
+                        ? "Droit comprimé"
+                        : "Droit",
+                    e.length_mm / 1000,
+                    e.mandrel_mm ?? "—",
+                    e.tail_mm ? e.tail_mm / 10 : "—",
+                    e.fits ? "Satisfait" : "À corriger",
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        if (full) {
+          formula(
+            b,
+            "\\phi_{m,min}=4\\phi\\ (\\phi\\le16\\,\\mathrm{mm}),\\quad7\\phi\\ (\\phi>16\\,\\mathrm{mm}),\\quad\\phi_m\\ge\\frac{F_{bt}}{f_{cd}}\\left(\\frac1{a_b}+\\frac1{2\\phi}\\right)",
+          );
+          text(
+            b,
+            "Les longueurs des coudes sont mesurées sur leur ligne moyenne. Aucun coefficient favorable lié à la forme n’est retenu ; la pression dans le béton au départ du cintrage est contrôlée sans dispense par barre transversale. Les ancrages comprimés restent droits.",
+          );
+        }
+      }
       table(
         b,
         ["Travée / côté", "VEd (kN)", "VRd,max (kN)", "cot θ", "Cadres"],

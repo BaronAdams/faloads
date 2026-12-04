@@ -187,6 +187,15 @@ export function RCResults({
                 unit="cm²"
               />
               <Metric
+                label={
+                  r.spans[0].compression.mounting
+                    ? "Montage · travée 1"
+                    : "Nappe haute · travée 1"
+                }
+                value={steelName(r.spans[0].compression)}
+                unit=""
+              />
+              <Metric
                 label="Cadres"
                 value={`HA${m.detailing.phi_t_mm}`}
                 unit=""
@@ -483,6 +492,13 @@ export function RCResults({
               ))}
             </Section>
             <Section title="Effort tranchant et cadres" category="transverse">
+              {r.stirrup_detail && (
+                <p data-testid="rc-link-detail">
+                  Crochets {r.stirrup_detail.angle_deg}° · retours{" "}
+                  {fmt(r.stirrup_detail.tail_mm / 10, 1)} cm · mandrin{" "}
+                  {r.stirrup_detail.mandrel_mm} mm
+                </p>
+              )}
               <Table
                 headers={[
                   "Travée / côté",
@@ -563,6 +579,46 @@ export function RCResults({
                     sur le plan d’exécution, notamment les barres communes sur
                     appuis.
                   </p>
+                  {m.detailing.bar_selection && (
+                    <>
+                      <Table
+                        headers={[
+                          "Groupe / côté",
+                          "Forme",
+                          "Développé (m)",
+                          "Mandrin (mm)",
+                          "Retour (cm)",
+                          "État",
+                        ]}
+                        rows={["bottom", "top"].flatMap((nappe) =>
+                          s[nappe].groups.flatMap((g: any) =>
+                            Object.entries(g.end_details ?? {}).map(
+                              ([side, e]: [string, any]) => [
+                                `${nappe === "bottom" ? "Bas" : "Haut"} ${g.id} / ${side === "left" ? "gauche" : "droit"}`,
+                                e.shape === "bend90"
+                                  ? "Coude 90°"
+                                  : e.compression
+                                    ? "Droit · comprimé"
+                                    : "Droit",
+                                e.length_mm / 1000,
+                                e.mandrel_mm ?? "—",
+                                e.tail_mm ? e.tail_mm / 10 : "—",
+                                e.fits
+                                  ? "Satisfait"
+                                  : (e.reason ?? "À corriger"),
+                              ],
+                            ),
+                          ),
+                        )}
+                      />
+                      <p className="hint">
+                        Les crochets ne contribuent pas aux ancrages comprimés.
+                        Les développés incluent les cintrages et retours ; les
+                        abscisses de l’épure restent des coordonnées
+                        équivalentes pour le calcul des capacités.
+                      </p>
+                    </>
+                  )}
                   {["bottom", "top"].flatMap((nappe) =>
                     ["left_end", "right_end"].map(
                       (k) =>

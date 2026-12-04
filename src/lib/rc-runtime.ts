@@ -4,6 +4,7 @@ const files = [
   "bridge.py",
   "beam_sections.py",
   "beam_reinforcement.py",
+  "beam_anchorage.py",
   "beam_design.py",
   "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py",
   "skills/ec2-flexion-composee/scripts/flexion_composee_ec2.py",

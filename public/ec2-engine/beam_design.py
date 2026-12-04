@@ -6,6 +6,7 @@ import itertools
 import math
 from beam_sections import materials, design_section, shear, anchorage, area, check, CAQUOT_MM, bar_layout, service
 from beam_reinforcement import physical_bars, summarize
+from beam_anchorage import end_anchorage, stirrup_detail
 
 def gauss(A,b):
     a=[list(row)+[float(v)] for row,v in zip(A,b)];n=len(b)
@@ -424,6 +425,8 @@ def run(model):
                     if 0<j<n:des=max(des,.65*pmax*spans[k]['ln_m']**2/12)
                     else:des=max(des,.15*max(c['maxima'][k] for c in cases))
         support_design.append(des);support_clipping.append(theory-max(values))
+    link=stirrup_detail(sec,det) if modern else None
+    if link:checks.append(check('Crochets et cintrage des cadres constructibles',link['tail_mm'],link['minimum_tail_mm'],link['fits'],'mm'))
     flex_spans=[];flex_supports=[];shears=[];bars=[]
     for i,l in enumerate(L):
         M=max(0,max(c['maxima'][i] for c in cases))
@@ -509,19 +512,30 @@ def run(model):
                 compressed_end=flex_supports[j]['As2_req_mm2']>0
                 if compressed_end:sigma=max(sigma,mat['fyd'])
                 a=anchorage(mat,design['tension']['phi_mm'],sigma,det['cnom_mm'],design['tension']['clear_min_mm'],compression=compressed_end)
-                a['available_mm']=supports[j]['width_m']*1000-det['cnom_mm']
-                a['fits']=a['available_mm']>=a['lbd_mm']
-                sn=1/(1+(a['lbd_mm']/sh['critical'][side]['z_mm'])**2)
-                stress=V/(a['lbd_mm']*bw*1000*sn) if V>0 else 0
+                if modern:
+                    a=end_anchorage(mat,design['tension']['phi_mm'],sigma,det['cnom_mm'],design['tension']['clear_min_mm'],supports[j]['width_m']*1000,sec['h_cm']*10,
+                                    max(b['offset_mm'] for b in physical_bars(design['tension'])),det,'left' if side==0 else 'right',compression=compressed_end)
+                else:
+                    a['available_mm']=supports[j]['width_m']*1000-det['cnom_mm']
+                    a['fits']=a['available_mm']>=a['lbd_mm']
+                bearing=a.get('extension_mm',a['lbd_mm'])
+                sn=1/(1+(bearing/sh['critical'][side]['z_mm'])**2)
+                stress=V/(max(1,bearing)*bw*1000*sn) if V>0 else 0
                 cap=.85*(1-mat['fck']/250)*mat['fcd']
                 a['strut_MPa']=stress;a['strut_limit_MPa']=cap
                 # Physical extension from the clear face; the development ramp
                 # still uses the full-stress anchorage length.
                 face=min(supports[j]['width_m']/2,h/2)
                 for group in lower['groups']:
-                    if side==0:group['start_m']=face-a['lbd_mm']/1000
-                    else:group['end_m']=l-face+a['lbd_mm']/1000
-                checks.append(check('Ancrage droit disponible — appui '+str(j+1),a['lbd_mm'],a['available_mm'],a['fits'],'mm'))
+                    detail=end_anchorage(mat,group['phi_mm'],sigma,det['cnom_mm'],design['tension']['clear_min_mm'],supports[j]['width_m']*1000,sec['h_cm']*10,
+                                         max(b['offset_mm'] for b in group['bars']),det,'left' if side==0 else 'right',compression=compressed_end) if modern else a
+                    if modern:
+                        detail['face_m']=face if side==0 else l-face
+                        group.setdefault('end_details',{})['left' if side==0 else 'right']=detail
+                        checks.append(check('Ancrage réel '+group['id']+' — appui '+str(j+1),detail['length_mm'],detail['lbd_mm'],detail['fits'],'mm'))
+                    if side==0:group['start_m']=face-detail['lbd_mm']/1000
+                    else:group['end_m']=l-face+detail['lbd_mm']/1000
+                checks.append(check(('Ancrage longitudinal disponible — appui ' if modern else 'Ancrage droit disponible — appui ')+str(j+1),a['lbd_mm'],a['available_mm'],a['fits'],'mm'))
                 checks.append(check('Bielle d’about — appui '+str(j+1),stress,cap,stress<=cap,'MPa'))
                 lower['left_end' if side==0 else 'right_end']=a
         for side in range(2):
@@ -536,15 +550,25 @@ def run(model):
             if flex_supports[j]['service']:sigma=max(sigma,flex_supports[j]['service']['sigma_s_MPa'])
             checks.append(check('Acier supérieur réellement ancré — appui '+str(j+1),As,flex_supports[j]['As1_req_mm2'],As>=flex_supports[j]['As1_req_mm2']-1e-8,'mm²'))
             a=anchorage(mat,top_layout['phi_mm'],sigma,det['cnom_mm'],top_layout['clear_min_mm'],good_bond=False)
-            a['available_mm']=supports[j]['width_m']*1000-det['cnom_mm'];a['fits']=a['available_mm']>=a['lbd_mm']
+            if modern:
+                a=end_anchorage(mat,top_layout['phi_mm'],sigma,det['cnom_mm'],top_layout['clear_min_mm'],supports[j]['width_m']*1000,sec['h_cm']*10,
+                                max(b['offset_mm'] for b in physical_bars(top_layout)),det,'left' if side==0 else 'right',good_bond=False,compression=design['As2_req_mm2']>0)
+            else:
+                a['available_mm']=supports[j]['width_m']*1000-det['cnom_mm'];a['fits']=a['available_mm']>=a['lbd_mm']
             a['anchored_mm2']=As
             upper['left_end' if side==0 else 'right_end']=a
-            checks.append(check('Ancrage droit supérieur disponible — appui '+str(j+1),a['lbd_mm'],a['available_mm'],a['fits'],'mm'))
+            checks.append(check(('Ancrage supérieur disponible — appui ' if modern else 'Ancrage droit supérieur disponible — appui ')+str(j+1),a['lbd_mm'],a['available_mm'],a['fits'],'mm'))
             for group in anchored:
-                if side==0:group['start_m']=face-a['lbd_mm']/1000
-                else:group['end_m']=l-face+a['lbd_mm']/1000
+                detail=end_anchorage(mat,group['phi_mm'],sigma,det['cnom_mm'],top_layout['clear_min_mm'],supports[j]['width_m']*1000,sec['h_cm']*10,
+                                     max(b['offset_mm'] for b in group['bars']),det,'left' if side==0 else 'right',good_bond=False,compression=design['As2_req_mm2']>0) if modern else a
+                if modern:
+                    detail['face_m']=face if side==0 else l-face
+                    group.setdefault('end_details',{})['left' if side==0 else 'right']=detail
+                    checks.append(check('Ancrage supérieur réel '+group['id']+' — appui '+str(j+1),detail['length_mm'],detail['lbd_mm'],detail['fits'],'mm'))
+                if side==0:group['start_m']=face-detail['lbd_mm']/1000
+                else:group['end_m']=l-face+detail['lbd_mm']/1000
         for group in lower['groups']+upper['groups']:
-            group['length_m']=group['end_m']-group['start_m']
+            group['length_m']=group['end_m']-group['start_m']+sum((d['length_mm']-d['lbd_mm'])/1000 for d in group.get('end_details',{}).values())
         upper['margin_kNm']=demand_minimum_margin(upper['groups'],cases,i,l,shift,-1,top_lev,mat['fyd'],max(support_design[i],support_design[i+1]),domain=(min(supports[i]['width_m']/2,h/2),l-min(supports[i+1]['width_m']/2,h/2)))
         upper['optimised']=upper['optimised'] and upper['margin_kNm']>=-1e-5
         lower['margin_kNm']=demand_minimum_margin(lower['groups'],cases,i,l,shift,1,design['z_mm'],mat['fyd'],domain=(min(supports[i]['width_m']/2,h/2),l-min(supports[i+1]['width_m']/2,h/2)))
@@ -672,5 +696,5 @@ def run(model):
                 permanent_kN_m=g,variable_kN_m=q,method=active,cases=cases,elastic_cases=U,service_cases=S,
                 redistribution=redtrace,redistributed_cases=elastic if redtrace else [],plastic_case=plastic,plastic_checks=plastic_checks,comparison=comparison,
                 spans=flex_spans,supports=flex_supports,shear=shears,flange=flange_checks,bars=bars,traces=traces,
-                checks=checks,warnings=warnings,notes=notes,limits=limits,
+                checks=checks,warnings=warnings,notes=notes,limits=limits,stirrup_detail=link,
                 all_ok=all(c['ok'] for c in checks),scope_complete=True)

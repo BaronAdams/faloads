@@ -77,7 +77,11 @@ export function RCParameters({
     }
     const keys = path.split(".");
     let obj = next;
-    for (const k of keys.slice(0, -1)) obj = obj[k];
+    for (const k of keys.slice(0, -1)) {
+      if (k === "anchorage" && !obj[k])
+        obj[k] = { left: "auto", right: "auto", mandrel_mm: 0, tail_cm: 0 };
+      obj = obj[k];
+    }
     obj[keys.at(-1)!] = value;
     onChange(next);
   };
@@ -862,18 +866,42 @@ export function RCParameters({
             <Group title="Aciers de montage">
               <Choice
                 label="Diamètre des aciers de montage"
-                value={String(m.detailing.montage_phi_mm ?? 12)}
+                value={
+                  m.detailing.montage_mode === "manual"
+                    ? String(m.detailing.montage_phi_mm ?? 12)
+                    : "auto"
+                }
                 disabled={compressionRequired}
-                options={[8, 10, 12, 14, 16].map((n) => ({
-                  value: String(n),
-                  label: `HA${n}`,
-                }))}
-                onChange={(v) => set("detailing.montage_phi_mm", Number(v))}
+                options={[
+                  {
+                    value: "auto",
+                    label: "Automatique — selon les longitudinaux",
+                  },
+                  ...[8, 10, 12, 14, 16].map((n) => ({
+                    value: String(n),
+                    label: `HA${n}`,
+                  })),
+                ]}
+                onChange={(v) => {
+                  const next = structuredClone(m);
+                  next.detailing.montage_mode =
+                    v === "auto" ? "auto" : "manual";
+                  if (v !== "auto")
+                    next.detailing.montage_phi_mm = Number(v) as
+                      8 | 10 | 12 | 14 | 16;
+                  if (!next.detailing.bar_selection) {
+                    next.detailing.bar_selection = "selected";
+                    next.detailing.allowed_diameters = [
+                      next.detailing.phi_l_mm,
+                    ];
+                  }
+                  onChange(next);
+                }}
               />
               <p className="hint">
                 {compressionRequired
                   ? "Des aciers comprimés sont nécessaires : leur section et leurs diamètres sont déterminés par le calcul."
-                  : "HA12 par défaut. Le nombre de barres suit les colonnes de la nappe tendue et la disposition des cadres. Ce choix s’applique uniquement au montage, sans acier comprimé requis."}
+                  : "Auto : HA8 pour les longitudinaux HA8–HA10, HA10 pour HA12–HA16, HA12 à partir de HA20. Pour une composition, le plus grand diamètre sert de référence. Le choix manuel reste possible sans acier comprimé requis."}
               </p>
             </Group>
             <Group title="Cadres et étriers">
@@ -894,6 +922,82 @@ export function RCParameters({
                   90,
                 )}
               </FormGrid>
+              <Choice
+                label="Crochets des cadres"
+                value={String(m.detailing.stirrup_hook_deg ?? 135)}
+                options={[
+                  { value: "135", label: "135° — retours intérieurs" },
+                  { value: "90", label: "90° — retours droits" },
+                ]}
+                onChange={(v) => set("detailing.stirrup_hook_deg", Number(v))}
+              />
+              <p className="hint">
+                Retours minimaux : 5 diamètres et 5 cm à 135° ; 10 diamètres et
+                7 cm à 90°. Les barres longitudinales sont placées à l’intérieur
+                des cintrages.
+              </p>
+            </Group>
+            <Group title="Ancrages longitudinaux">
+              <FormGrid>
+                {(["left", "right"] as const).map((side) => (
+                  <Choice
+                    key={side}
+                    label={`Ancrage ${side === "left" ? "gauche" : "droit"}`}
+                    value={m.detailing.anchorage?.[side] ?? "auto"}
+                    options={[
+                      { value: "auto", label: "Auto — droit ou coude 90°" },
+                      { value: "straight", label: "Droit" },
+                      { value: "bend90", label: "Coude à 90°" },
+                    ]}
+                    onChange={(v) => set(`detailing.anchorage.${side}`, v)}
+                  />
+                ))}
+              </FormGrid>
+              <p className="hint">
+                La longueur développée, le mandrin et la place dans l’appui sont
+                vérifiés. Les ancrages comprimés restent droits ; un crochet ne
+                réduit pas leur longueur.
+              </p>
+              <Disclosure title="Détails de façonnage">
+                <FormGrid>
+                  <Numeric
+                    label="Mandrin longitudinal minimal"
+                    unit="mm"
+                    value={m.detailing.anchorage?.mandrel_mm ?? 0}
+                    min={0}
+                    max={1000}
+                    onChange={(v) => set("detailing.anchorage.mandrel_mm", v)}
+                  />
+                  <Numeric
+                    label="Retour longitudinal minimal"
+                    unit="cm"
+                    value={m.detailing.anchorage?.tail_cm ?? 0}
+                    min={0}
+                    max={100}
+                    onChange={(v) => set("detailing.anchorage.tail_cm", v)}
+                  />
+                  <Numeric
+                    label="Mandrin des cadres"
+                    unit="mm"
+                    value={m.detailing.stirrup_mandrel_mm ?? 0}
+                    min={0}
+                    max={500}
+                    onChange={(v) => set("detailing.stirrup_mandrel_mm", v)}
+                  />
+                  <Numeric
+                    label="Retour des cadres"
+                    unit="cm"
+                    value={m.detailing.stirrup_tail_cm ?? 0}
+                    min={0}
+                    max={50}
+                    onChange={(v) => set("detailing.stirrup_tail_cm", v)}
+                  />
+                </FormGrid>
+                <p className="hint">
+                  0 : valeur calculée. Une valeur imposée ne permet pas de
+                  descendre sous les minima EC2.
+                </p>
+              </Disclosure>
             </Group>
             <Group title="Répartition transversale">
               {choice("shear.method", "Bielles", [
