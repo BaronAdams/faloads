@@ -205,6 +205,28 @@ export const rcBeamSchema = z
       cnom_mm: f.min(10).max(150),
       coverDev_mm: f.min(0).max(20),
       phi_l_mm: barDiameter,
+      bar_selection: z.enum(["auto", "selected"]).optional(),
+      allowed_diameters: z.array(barDiameter).min(1).max(8).optional(),
+      montage_phi_mm: z
+        .union([
+          z.literal(8),
+          z.literal(10),
+          z.literal(12),
+          z.literal(14),
+          z.literal(16),
+        ])
+        .optional(),
+      max_layers: z.number().int().min(1).max(3).optional(),
+      max_bars_per_layer: z
+        .number()
+        .int()
+        .min(0)
+        .max(24)
+        .refine(
+          (n) => n !== 1,
+          "Indiquez 0 pour automatique ou au moins 2 barres par lit.",
+        )
+        .optional(),
       phi_t_mm: transverseDiameter,
       dg_mm: f.min(5).max(60),
       branches: z.union([
@@ -390,6 +412,11 @@ export function rcBeamDefaults(fck = 25): RCBeamModel {
       cnom_mm: 35,
       coverDev_mm: 10,
       phi_l_mm: 16,
+      bar_selection: "auto",
+      allowed_diameters: [8, 10, 12, 14, 16, 20, 25, 32],
+      montage_phi_mm: 12,
+      max_layers: 2,
+      max_bars_per_layer: 0,
       phi_t_mm: 8,
       dg_mm: 20,
       branches: 2,

@@ -175,8 +175,9 @@ export function RCPlanExport({
             ))}
           </fieldset>
           <p className="hint">
-            {plan?.scale}. Dimensions et longueurs en mm. Les plans restent des
-            plans de principe ; les détails d’exécution sont à confirmer.
+            {plan?.scale}. Longueurs en m, sections et espacements en cm,
+            diamètres et enrobage en mm. Les plans restent des plans de principe
+            ; les détails d’exécution sont à confirmer.
           </p>
           {error && (
             <p role="alert" className="error">

@@ -12,6 +12,11 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  steelName,
+  columnSteelName,
+  visibleCheck,
+} from "@/domain/rc/presentation";
 type ResultCategory =
   "summary" | "analysis" | "longitudinal" | "transverse" | "checks";
 const ResultContext = createContext<ResultCategory>("summary");
@@ -26,7 +31,7 @@ function Category({
 }
 export const rcValue = (v: unknown): string =>
   typeof v === "number"
-    ? fmt(v, 2)
+    ? fmt(v, Math.abs(v) < 1 && v !== 0 ? 5 : 2)
     : Array.isArray(v)
       ? v.map(rcValue).join(" – ")
       : v == null
@@ -168,8 +173,18 @@ export function RCResults({
               />
               <Metric
                 label="Acier inférieur · travée 1"
-                value={`${r.spans[0].tension.count} HA${r.spans[0].tension.phi_mm}`}
+                value={steelName(r.spans[0].tension)}
                 unit=""
+              />
+              <Metric
+                label="As calculé · travée 1"
+                value={r.spans[0].As1_req_mm2 / 100}
+                unit="cm²"
+              />
+              <Metric
+                label="As réel · travée 1"
+                value={r.spans[0].tension.area_mm2 / 100}
+                unit="cm²"
               />
               <Metric
                 label="Cadres"
@@ -189,12 +204,12 @@ export function RCResults({
               <div className="metrics-grid">
                 <Metric
                   label="Acier longitudinal"
-                  value={`${lay.n} HA${lay.phi}${lay.mixed ? ` / HA${lay.phi_i}` : ""}`}
+                  value={columnSteelName(lay)}
                   unit=""
                 />
-                <Metric label="As fourni" value={lay.As_prov} unit="cm²" />
+                <Metric label="As réel" value={lay.As_prov} unit="cm²" />
                 <Metric
-                  label="As requis"
+                  label="As calculé"
                   value={r.reinforcement.As_req_tot_cm2}
                   unit="cm²"
                 />
@@ -215,7 +230,7 @@ export function RCResults({
                 />
               </div>
               <p className="hint">
-                Ferraillage symétrique · d’ réel {fmt(lay.e_mm, 1)} mm
+                Ferraillage symétrique · d’ réel {fmt(lay.e_mm / 1000, 3)} m
               </p>
             </Section>
             <Section title="Combinaisons dimensionnantes" category="analysis">
@@ -303,7 +318,7 @@ export function RCResults({
                         "Combinaison / plan",
                         "M0Ed (kN·m)",
                         "φef",
-                        "e2 (mm) / EI (MN·m²)",
+                        "e2 (m) / EI (MN·m²)",
                         "MEd (kN·m)",
                       ]}
                       rows={r.verification.sections.flatMap((v: any) =>
@@ -316,7 +331,7 @@ export function RCResults({
                               t.M0Ed_kNm,
                               t.phi_ef_used,
                               t.method === "courbure"
-                                ? t.e2_m * 1000
+                                ? fmt(t.e2_m, 5)
                                 : t.EI_MNm2,
                               t.MEd_kNm,
                             ];
@@ -348,7 +363,7 @@ export function RCResults({
             </Section>
             <Section title="Armatures longitudinales" category="longitudinal">
               <p>
-                {lay.n} HA{lay.phi} · As fourni {fmt(lay.As_prov, 2)} cm² · As
+                {columnSteelName(lay)} · As réel {fmt(lay.As_prov, 2)} cm² · As
                 requis {fmt(r.reinforcement.As_req_tot_cm2, 2)} cm²
               </p>
             </Section>
@@ -365,8 +380,7 @@ export function RCResults({
                       key={i}
                       onClick={() => onAlternative?.(a)}
                     >
-                      {a.n} barres · HA{a.phi}
-                      {a.mixed ? ` / HA${a.phi_i}` : ""}
+                      {columnSteelName(a)}
                       <span>{fmt(a.As_prov, 2)} cm² →</span>
                     </button>
                   ))}
@@ -397,16 +411,16 @@ export function RCResults({
                 headers={[
                   "Section",
                   "MEd (kN·m)",
-                  "As requis (cm²)",
-                  "As fourni (cm²)",
-                  "Barres",
+                  "As calculé (cm²)",
+                  "As réel (cm²)",
+                  "Nomenclature",
                 ]}
                 rows={[...r.spans, ...r.supports].map((s: any) => [
                   s.label,
                   s.MEd_kNm,
                   s.As1_req_mm2 / 100,
                   s.tension.area_mm2 / 100,
-                  `${s.tension.count} HA${s.tension.phi_mm}`,
+                  steelName(s.tension),
                 ])}
               />
               {[...r.spans, ...r.supports].map((s: any) => (
@@ -415,16 +429,26 @@ export function RCResults({
                     headers={["Grandeur", "Valeur"]}
                     rows={[
                       [
-                        "d retenu / réel (mm)",
-                        `${fmt(s.d_mm, 1)} / ${fmt(s.actual_d_mm, 1)}`,
+                        "d retenu / réel (m)",
+                        `${fmt(s.d_mm / 1000, 3)} / ${fmt(s.actual_d_mm / 1000, 3)}`,
                       ],
                       ["μ / μlim", `${fmt(s.mu, 4)} / ${fmt(s.mu_limit, 4)}`],
                       ["x/d", s.alpha],
-                      ["Bras de levier z (mm)", s.z_mm],
+                      ["Bras de levier z (m)", fmt(s.z_mm / 1000, 3)],
                       ["As comprimé requis (cm²)", s.As2_req_mm2 / 100],
                       [
-                        "As supérieur / montage (cm²)",
+                        "As réel de la nappe opposée (cm²)",
                         s.compression.area_mm2 / 100,
+                      ],
+                      [
+                        s.compression.mounting
+                          ? "Nomenclature du montage"
+                          : "Nomenclature de la nappe opposée",
+                        steelName(s.compression),
+                      ],
+                      [
+                        "Disposition de la nappe tendue",
+                        `${s.tension.rows.length} lit(s) · ${s.tension.rows.map((row: any) => row.count).join(" + ")} barres`,
                       ],
                     ]}
                   />
@@ -466,7 +490,7 @@ export function RCResults({
                   "VRdc (kN)",
                   "VRd,max (kN)",
                   "cot θ",
-                  "Pas (mm)",
+                  "Pas (cm)",
                 ]}
                 rows={r.shear.flatMap((s: any, i: number) =>
                   s.critical.map((c: any) => [
@@ -475,7 +499,7 @@ export function RCResults({
                     c.VRdc_kN,
                     c.VRdmax_kN,
                     c.cot_theta,
-                    c.spacing_mm,
+                    c.spacing_mm / 10,
                   ]),
                 )}
               />
@@ -489,7 +513,7 @@ export function RCResults({
                       "Côté",
                       "Depuis (m)",
                       "Jusqu’à (m)",
-                      "Pas (mm)",
+                      "Pas (cm)",
                       "Nombre",
                     ]}
                     rows={s.zones.map((z: any) => [
@@ -500,7 +524,7 @@ export function RCResults({
                           : "Complément",
                       z.start_m,
                       z.end_m,
-                      z.spacing_mm,
+                      z.spacing_mm / 10,
                       z.count,
                     ])}
                   />
@@ -547,8 +571,8 @@ export function RCResults({
                             Ancrage{" "}
                             {nappe === "bottom" ? "inférieur" : "supérieur"}{" "}
                             {k === "left_end" ? "gauche" : "droit"} :{" "}
-                            {s[nappe][k].lbd_mm} mm / disponible{" "}
-                            {fmt(s[nappe][k].available_mm, 0)} mm
+                            {fmt(s[nappe][k].lbd_mm / 1000, 3)} m / disponible{" "}
+                            {fmt(s[nappe][k].available_mm / 1000, 3)} m
                           </p>
                         ),
                     ),
@@ -569,7 +593,7 @@ export function RCResults({
                     String(i + 1),
                     f.vEd_MPa,
                     f.VRdmax_MPa,
-                    `HA${f.phi_mm} / ${f.spacing_mm} mm`,
+                    `HA${f.phi_mm} / ${fmt(f.spacing_mm / 10, 1)} cm`,
                   ])}
                 />
               </Section>
@@ -628,22 +652,28 @@ export function RCResults({
         )}
         <Section title="Contrôles" category="checks">
           <ul className="rc-check-list">
-            {[...failed, ...r.checks.filter((c) => c.ok)].map((c, i) => (
-              <li key={i} className={c.ok ? "" : "failed"}>
-                {c.ok ? <CircleCheck size={15} /> : <TriangleAlert size={15} />}
-                <div>
-                  {c.name}
-                  {c.value != null && (
-                    <small>
-                      {rcValue(c.value)} {c.unit ?? ""}
-                      {c.limit != null
-                        ? ` · référence ${rcValue(c.limit)} ${c.unit ?? ""}`
-                        : ""}
-                    </small>
+            {[...failed, ...r.checks.filter((c) => c.ok)]
+              .map(visibleCheck)
+              .map((c, i) => (
+                <li key={i} className={c.ok ? "" : "failed"}>
+                  {c.ok ? (
+                    <CircleCheck size={15} />
+                  ) : (
+                    <TriangleAlert size={15} />
                   )}
-                </div>
-              </li>
-            ))}
+                  <div>
+                    {c.name}
+                    {c.value != null && (
+                      <small>
+                        {rcValue(c.value)} {c.unit ?? ""}
+                        {c.limit != null
+                          ? ` · référence ${rcValue(c.limit)} ${c.unit ?? ""}`
+                          : ""}
+                      </small>
+                    )}
+                  </div>
+                </li>
+              ))}
           </ul>
         </Section>
         {r.warnings.length > 0 && (

@@ -310,7 +310,17 @@ export function RCProjectPage({
         className="rc-parameter-body"
         data-tour="parameters-inputs"
       >
-        <RCParameters model={editor} onChange={setEditor} tab={tab} />
+        <RCParameters
+          model={editor}
+          onChange={setEditor}
+          tab={tab}
+          compressionRequired={
+            result?.kind === "rc-beam" &&
+            [...result.spans, ...result.supports].some(
+              (s: any) => s.As2_req_mm2 > 1e-8,
+            )
+          }
+        />
       </div>
       <div className="rc-form-footer" data-tour="parameters-done">
         <Button type="button" variant="outline" onClick={closeEditor}>

@@ -8,10 +8,13 @@ import type { Project } from "@/lib/storage";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { rcPlans } from "./plans";
+import { steelName, columnSteelName, visibleCheck } from "./presentation";
 const f = (v: unknown): string =>
   typeof v === "number"
     ? Number.isFinite(v)
-      ? v.toLocaleString("fr-FR", { maximumFractionDigits: 3 })
+      ? v.toLocaleString("fr-FR", {
+          maximumFractionDigits: Math.abs(v) < 1 ? 5 : 3,
+        })
       : "—"
     : Array.isArray(v)
       ? v.map(f).join(" à ")
@@ -116,6 +119,12 @@ export function buildRCReport(
         ["Granulat maximal (mm)", m.detailing.dg_mm],
       ],
     );
+    if (!column && m.detailing.bar_selection) {
+      text(
+        b,
+        `Nomenclature ${m.detailing.bar_selection === "auto" ? "automatique économique" : `limitée à ${(m.detailing.allowed_diameters ?? [m.detailing.phi_l_mm]).map((p) => `HA${p}`).join(", ")}`} : au plus deux diamètres proches, rapport maximal 1,35. Montage HA${m.detailing.montage_phi_mm ?? 12}, au moins deux barres, selon les colonnes occupées et les brins des cadres ; les aciers comprimés éventuellement requis restent dimensionnés. Cette règle de montage est une convention de l’application.`,
+      );
+    }
     if (full) {
       formula(
         b,
@@ -256,7 +265,7 @@ export function buildRCReport(
           );
           formula(
             b,
-            "e_{0,min}=\\max(20\\,\\mathrm{mm};h/30),\\quad M_{Ed}=M_{0Ed}+N_{Ed}e_2",
+            "e_{0,min}=\\max(0.020\\,\\mathrm{m};h/30),\\quad M_{Ed}=M_{0Ed}+N_{Ed}e_2",
           );
           formula(
             b,
@@ -286,14 +295,14 @@ export function buildRCReport(
                 "Combinaison / plan",
                 "M0Ed (kN·m)",
                 "φef",
-                "e2 (mm) ou EI (MN·m²)",
+                "e2 (m) ou EI (MN·m²)",
                 "MEd (kN·m)",
               ],
               second.map(([v, s]: any[]) => [
                 `${v.combo} / ${v.plane}`,
                 s.M0Ed_kNm,
                 s.phi_ef_used,
-                s.method === "courbure" ? s.e2_m * 1000 : s.EI_MNm2,
+                s.method === "courbure" ? s.e2_m : s.EI_MNm2,
                 s.MEd_kNm,
               ]),
             );
@@ -385,14 +394,11 @@ export function buildRCReport(
         b,
         ["Grandeur", "Valeur"],
         [
-          [
-            "Armatures retenues",
-            `${l.n} barres HA${l.phi}${l.mixed ? ` / HA${l.phi_i}` : ""}`,
-          ],
-          ["As requis (cm²)", q.As_req_tot_cm2],
-          ["As fourni (cm²)", l.As_prov],
+          ["Armatures retenues", columnSteelName(l)],
+          ["As calculé (cm²)", q.As_req_tot_cm2],
+          ["As réel (cm²)", l.As_prov],
           ["As minimal (cm²)", q.As_min_tot_cm2],
-          ["d’ réel (mm)", l.e_mm],
+          ["d’ réel (m)", l.e_mm / 1000],
         ],
       );
       if (full) {
@@ -430,17 +436,30 @@ export function buildRCReport(
         b,
         [
           "Section",
-          "As requis (cm²)",
-          "As fourni (cm²)",
-          "Nappe tendue",
-          "Nappe opposée",
+          "Nappe",
+          "As calculé (cm²)",
+          "As réel (cm²)",
+          "Nomenclature",
         ],
-        [...r.spans, ...r.supports].map((s: any) => [
-          s.label,
-          s.As1_req_mm2 / 100,
-          s.tension.area_mm2 / 100,
-          `${s.tension.count} HA${s.tension.phi_mm}`,
-          `${s.compression.count} HA${s.compression.phi_mm}`,
+        [...r.spans, ...r.supports].flatMap((s: any) => [
+          [
+            s.label,
+            s.tension.mounting ? "Montage" : "Tendue",
+            s.As1_req_mm2 / 100,
+            s.tension.area_mm2 / 100,
+            steelName(s.tension),
+          ],
+          [
+            s.label,
+            s.compression.mounting
+              ? "Montage"
+              : s.As2_req_mm2 > 0
+                ? "Comprimée"
+                : "Opposée",
+            s.As2_req_mm2 / 100,
+            s.compression.area_mm2 / 100,
+            steelName(s.compression),
+          ],
         ]),
       );
       if (full) {
@@ -456,16 +475,18 @@ export function buildRCReport(
           b,
           [
             "Section",
-            "d (mm)",
-            "d réel (mm)",
+            "d (m)",
+            "d réel (m)",
+            "z (m)",
             "μ / μlim",
             "As comprimé requis (cm²)",
             "σs ELS (MPa)",
           ],
           [...r.spans, ...r.supports].map((s: any) => [
             s.label,
-            s.d_mm,
-            s.actual_d_mm,
+            s.d_mm / 1000,
+            s.actual_d_mm / 1000,
+            s.z_mm / 1000,
             `${f(s.mu)} / ${f(s.mu_limit)}`,
             s.As2_req_mm2 / 100,
             s.service?.sigma_s_MPa ?? "Non vérifié",
@@ -497,11 +518,11 @@ export function buildRCReport(
       if (full) {
         formula(
           b,
-          "s_{cl,t,max}=\\min(20\\phi_{l,min};b;400\\,\\mathrm{mm}),\\quad s_{noeud}\\le0.6s_{cl,t,max}",
+          "s_{cl,t,max}=\\min(20\\phi_{l,min};b;0.40\\,\\mathrm{m}),\\quad s_{noeud}\\le0.6s_{cl,t,max}",
         );
         formula(
           b,
-          "f_{bd}=2.25\\eta_1\\eta_2f_{ctd},\\quad l_{b,rqd}=\\frac{\\phi}{4}\\frac{\\sigma_{sd}}{f_{bd}},\\quad l_0=\\max(\\alpha_4\\alpha_6l_{b,rqd};15\\phi;200\\,\\mathrm{mm})",
+          "f_{bd}=2.25\\eta_1\\eta_2f_{ctd},\\quad l_{b,rqd}=\\frac{\\phi}{4}\\frac{\\sigma_{sd}}{f_{bd}},\\quad l_0=\\max(\\alpha_4\\alpha_6l_{b,rqd};15\\phi;0.20\\,\\mathrm{m})",
         );
         if (q.lap)
           text(
@@ -520,7 +541,7 @@ export function buildRCReport(
             c.VEd_kN,
             c.VRdmax_kN,
             c.cot_theta,
-            `${m.detailing.branches} brins HA${m.detailing.phi_t_mm} / ${c.spacing_mm} mm`,
+            `${m.detailing.branches} brins HA${m.detailing.phi_t_mm} / ${f(c.spacing_mm / 10)} cm`,
           ]),
         ),
       );
@@ -539,12 +560,12 @@ export function buildRCReport(
         );
         table(
           b,
-          ["Travée", "Côté", "Pas (mm)", "Nombre", "Début / fin (m)"],
+          ["Travée", "Côté", "Pas (cm)", "Nombre", "Début / fin (m)"],
           r.shear.flatMap((s: any, i: number) =>
             s.zones.map((z: any) => [
               i + 1,
               z.side === 0 ? "Gauche" : z.side === 1 ? "Droite" : "Complément",
-              z.spacing_mm,
+              z.spacing_mm / 10,
               z.count,
               `${f(z.start_m)} / ${f(z.end_m)}`,
             ]),
@@ -567,15 +588,15 @@ export function buildRCReport(
         );
         table(
           b,
-          ["Appui", "lbd (mm)", "Disponible (mm)", "État"],
+          ["Appui", "lbd (m)", "Disponible (m)", "État"],
           r.bars.flatMap((s: any, i: number) =>
             ["bottom", "top"].flatMap((nappe) =>
               ["left_end", "right_end"]
                 .filter((k) => s[nappe][k])
                 .map((k) => [
                   `${i + 1} / ${nappe === "bottom" ? "bas" : "haut"} / ${k === "left_end" ? "gauche" : "droite"}`,
-                  s[nappe][k].lbd_mm,
-                  s[nappe][k].available_mm,
+                  s[nappe][k].lbd_mm / 1000,
+                  s[nappe][k].available_mm / 1000,
                   s[nappe][k].fits ? "Satisfait" : "À corriger",
                 ]),
             ),
@@ -593,7 +614,7 @@ export function buildRCReport(
               i + 1,
               s.vEd_MPa,
               s.VRdmax_MPa,
-              `HA${s.phi_mm} / ${s.spacing_mm} mm`,
+              `HA${s.phi_mm} / ${f(s.spacing_mm / 10)} cm`,
             ]),
           );
         }
@@ -628,12 +649,14 @@ export function buildRCReport(
     table(
       b,
       ["Contrôle", "Valeur", "Référence", "État"],
-      (full ? r.checks : failed).map((c) => [
-        c.name,
-        c.value,
-        c.limit,
-        c.ok ? "Satisfait" : "À corriger",
-      ]),
+      (full ? r.checks : failed)
+        .map(visibleCheck)
+        .map((c) => [
+          c.name,
+          c.value == null ? "—" : `${f(c.value)} ${c.unit}`,
+          c.limit == null ? "—" : `${f(c.limit)} ${c.unit}`,
+          c.ok ? "Satisfait" : "À corriger",
+        ]),
     );
     if (full) for (const n of r.notes) text(b, n);
   });

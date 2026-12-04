@@ -56,7 +56,7 @@ test("BA categories reveal distinct results and parameter pages always start at 
   await gap.scrollIntoViewIfNeeded();
   if (test.info().project.name === "mobile") await gap.tap();
   else await gap.hover();
-  await expect(page.getByTestId("rc-spacing-label")).toContainText("mm · HA8");
+  await expect(page.getByTestId("rc-spacing-label")).toContainText("cm · HA8");
 });
 test("continuous beams show both envelopes, cutoff curves and actual spacing, and export an A4 CAD plan", async ({
   page,
@@ -103,7 +103,7 @@ test("continuous beams show both envelopes, cutoff curves and actual spacing, an
       position: { x: bounds!.width / 2, y: bounds!.height - 1 },
     });
   }
-  await expect(page.getByTestId("rc-spacing-label")).toContainText("mm · HA8");
+  await expect(page.getByTestId("rc-spacing-label")).toContainText("cm · HA8");
   if (test.info().project.name !== "mobile") await gap.click();
   await expect(
     page.getByLabel("Portée de la sélection", { exact: true }),

@@ -58,13 +58,23 @@ export function RCParameters({
   model: m,
   onChange,
   tab,
+  compressionRequired = false,
 }: {
   model: RCModel;
   onChange: (m: RCModel) => void;
   tab: RCTab;
+  compressionRequired?: boolean;
 }) {
   const set = (path: string, value: unknown) => {
     const next = structuredClone(m) as any;
+    if (
+      next.kind === "rc-beam" &&
+      path.startsWith("detailing.") &&
+      !next.detailing.bar_selection
+    ) {
+      next.detailing.bar_selection = "selected";
+      next.detailing.allowed_diameters = [next.detailing.phi_l_mm];
+    }
     const keys = path.split(".");
     let obj = next;
     for (const k of keys.slice(0, -1)) obj = obj[k];
@@ -368,8 +378,16 @@ export function RCParameters({
                 { value: "auto", label: "Automatique — lits réels" },
                 { value: "manual", label: "Valeur initiale imposée" },
               ])}
-              {m.section.depthMode === "manual" &&
-                num("section.d_cm", "Hauteur utile initiale d", "cm", 1, 300)}
+              {m.section.depthMode === "manual" && (
+                <Numeric
+                  label="Hauteur utile initiale d"
+                  unit="m"
+                  value={m.section.d_cm / 100}
+                  min={0.01}
+                  max={3}
+                  onChange={(v) => set("section.d_cm", v * 100)}
+                />
+              )}
               <p className="hint">
                 Le moteur diminue d si le centre de gravité des lits
                 effectivement retenus l’exige.
@@ -772,8 +790,94 @@ export function RCParameters({
         ) : (
           <>
             <Group title="Nappes longitudinales">
+              <Choice
+                label="Choix des diamètres"
+                value={m.detailing.bar_selection ?? "selected"}
+                options={[
+                  { value: "auto", label: "Automatique — économique" },
+                  { value: "selected", label: "Diamètres autorisés" },
+                ]}
+                onChange={(v) => set("detailing.bar_selection", v)}
+              />
+              {(m.detailing.bar_selection ?? "selected") === "selected" && (
+                <div
+                  className="rc-diameter-options"
+                  role="group"
+                  aria-label="Diamètres longitudinaux autorisés"
+                >
+                  {diameters.map((phi) => {
+                    const allowed = m.detailing.allowed_diameters ?? [
+                      m.detailing.phi_l_mm,
+                    ];
+                    return (
+                      <Toggle
+                        key={phi}
+                        label={`HA${phi}`}
+                        checked={allowed.includes(phi as any)}
+                        disabled={
+                          allowed.length === 1 && allowed.includes(phi as any)
+                        }
+                        onChange={(checked) =>
+                          set(
+                            "detailing.allowed_diameters",
+                            checked
+                              ? [...allowed, phi].sort((a, b) => a - b)
+                              : allowed.filter((p) => p !== phi),
+                          )
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              <p className="hint">
+                Recherche de la section réelle la plus économe, avec deux
+                diamètres proches au maximum et un placement symétrique.
+              </p>
+              <Disclosure title="Contraintes de disposition">
+                <FormGrid>
+                  <Choice
+                    label="Nombre maximal de lits"
+                    value={String(m.detailing.max_layers ?? 2)}
+                    options={[1, 2, 3].map((n) => ({
+                      value: String(n),
+                      label: `${n} lit${n > 1 ? "s" : ""}`,
+                    }))}
+                    onChange={(v) => set("detailing.max_layers", Number(v))}
+                  />
+                  <Numeric
+                    label="Barres par lit au maximum"
+                    value={m.detailing.max_bars_per_layer ?? 0}
+                    min={0}
+                    max={24}
+                    onChange={(v) => set("detailing.max_bars_per_layer", v)}
+                  />
+                </FormGrid>
+                <p className="hint">
+                  0 : nombre adapté automatiquement à la largeur, à l’enrobage
+                  et aux espacements.
+                </p>
+              </Disclosure>
+            </Group>
+            <Group title="Aciers de montage">
+              <Choice
+                label="Diamètre des aciers de montage"
+                value={String(m.detailing.montage_phi_mm ?? 12)}
+                disabled={compressionRequired}
+                options={[8, 10, 12, 14, 16].map((n) => ({
+                  value: String(n),
+                  label: `HA${n}`,
+                }))}
+                onChange={(v) => set("detailing.montage_phi_mm", Number(v))}
+              />
+              <p className="hint">
+                {compressionRequired
+                  ? "Des aciers comprimés sont nécessaires : leur section et leurs diamètres sont déterminés par le calcul."
+                  : "HA12 par défaut. Le nombre de barres suit les colonnes de la nappe tendue et la disposition des cadres. Ce choix s’applique uniquement au montage, sans acier comprimé requis."}
+              </p>
+            </Group>
+            <Group title="Cadres et étriers">
               <FormGrid>
-                {diameter("detailing.phi_l_mm", "Diamètre longitudinal")}
                 {choice(
                   "detailing.branches",
                   "Brins du cadre",
@@ -790,10 +894,6 @@ export function RCParameters({
                   90,
                 )}
               </FormGrid>
-              <p className="hint">
-                Jusqu’à trois lits, avec calcul du centre de gravité réel. Des
-                aciers comprimés sont ajoutés si nécessaire.
-              </p>
             </Group>
             <Group title="Répartition transversale">
               {choice("shear.method", "Bielles", [
@@ -805,7 +905,7 @@ export function RCParameters({
                   value: "caquot",
                   label: "Série commerciale Caquot enveloppe",
                 },
-                { value: "direct", label: "Enveloppe directe — pas de 5 mm" },
+                { value: "direct", label: "Enveloppe directe — pas de 0,5 cm" },
               ])}
               <p className="hint">
                 Les pas sont arrondis vers le bas. Le tracé d’armatures est un

@@ -77,6 +77,10 @@ L’option plastique emploie un équilibre statiquement admissible sous chargeme
 
 ### Sections, effort tranchant et dispositions
 
+La recherche de diamètres simples ou composés, les contraintes de placement et
+la règle simplifiée de montage sont détaillées dans
+[Nomenclatures de la poutre BA](beam-reinforcement-selection.md).
+
 - Flexion simple avec section comprimée, minimum longitudinal et aciers comprimés obligatoires lorsque μ dépasse μlim. Les relations approchées de moment limite des skills sont conservées ; elles peuvent légèrement différer des tables et des calculs utilisant fcd arrondi à 16,7 MPa.
 - Jusqu’à trois lits, espacements libres constructifs, recalcul du centre de gravité et réduction de d si nécessaire. Continuité constructive des nappes entre travées et appuis : le moteur itère sur les aciers opposés nécessaires et protège les aciers comprimés filants. Les contraintes ELS sont vérifiées sur les barres réellement présentes après arrêt, sans créditer des chapeaux absents à la section critique. Les relations approchées de moment limite ELS en XD/XF/XS sont limitées à S500 dans ce profil.
 - Effort tranchant : VRdc = max(VRdc1 ; VRdc2), contrôle des bielles sous V non réduit, calcul des aciers sous l’effort réduit à d, cot θ arrondi vers le bas, pas réglementaires et minimum transversal. Les intervalles réellement produits sont contrôlés et densifiés si nécessaire.

@@ -5,6 +5,7 @@ Finite beams always use the general stiffness/three-moment system. Equal-span
 import itertools
 import math
 from beam_sections import materials, design_section, shear, anchorage, area, check, CAQUOT_MM, bar_layout, service
+from beam_reinforcement import physical_bars, summarize
 
 def gauss(A,b):
     a=[list(row)+[float(v)] for row,v in zip(A,b)];n=len(b)
@@ -171,6 +172,8 @@ def demand_minimum_margin(groups,cases,i,L,shift,sign,lever,stress,cap=None,doma
     return worst
 
 def bar_schedule(layout,cases,i,L,ln,mat,shift,lever,sign,support_area,cap=None,cnom=35):
+    if 'bars' in layout:
+        return mixed_bar_schedule(layout,cases,i,L,ln,mat,shift,lever,sign,support_area,cap,cnom)
     phi=layout['phi_mm'];base=min(layout['count'],max(2,math.ceil(support_area/area(phi)-1e-10)))
     anch=anchorage(mat,phi,mat['fyd'],cnom,layout['clear_min_mm'],good_bond=sign>0)
     la=anch['lbd_mm']/1000
@@ -207,6 +210,53 @@ def bar_schedule(layout,cases,i,L,ln,mat,shift,lever,sign,support_area,cap=None,
         g['diagram']='II' if any(h is not g and abs(h['start_m']-g['start_m'])<max(g['anchor_m'],h['anchor_m']) for h in groups[1:]) else 'I'
     return dict(groups=groups,anchorage=anch,optimised=optimised,shift_m=shift,
                 margin_kNm=demand_minimum_margin(groups,cases,i,L,shift,sign,lever,mat['fyd'],cap))
+
+
+def mixed_bar_schedule(layout,cases,i,L,ln,mat,shift,lever,sign,support_area,cap=None,cnom=35):
+    rods=physical_bars(layout)
+    first=sorted((b for b in rods if b['row']==0),key=lambda b:b['x_mm'])
+    base_ids={first[0]['id'],first[-1]['id']}
+    # Add symmetric pairs (or a centre bar), keeping the cage and its columns.
+    for row in sorted({b['row'] for b in rods}):
+        members=sorted((b for b in rods if b['row']==row),key=lambda b:b['x_mm'])
+        for j in range((len(members)+1)//2):
+            if sum(area(b['phi_mm']) for b in rods if b['id'] in base_ids)>=support_area-1e-8:break
+            base_ids.update((members[j]['id'],members[-1-j]['id']))
+    groups=[]
+    keys=sorted({(b['id'] in base_ids,b['row'],b['phi_mm']) for b in rods},key=lambda k:(not k[0],-k[1],k[2]))
+    for filant,row,phi in keys:
+        members=[b for b in rods if (b['id'] in base_ids,b['row'],b['phi_mm'])==(filant,row,phi)]
+        anch=anchorage(mat,phi,mat['fyd'],cnom,layout['clear_min_mm'],good_bond=sign>0)
+        la=anch['lbd_mm']/1000
+        groups.append(dict(id=('filant' if filant else f'lit-{row+1}')+f'-HA{phi}',count=len(members),phi_mm=phi,
+                           area_mm2=len(members)*area(phi),start_m=-la,end_m=L+la,anchor_m=la,
+                           filant=filant,bars=members,anchorage=anch))
+    optimised=demand_minimum_margin(groups,cases,i,L,shift,sign,lever,mat['fyd'],cap)>=-1e-5
+    if optimised:
+        for group in groups:
+            if group['filant']:continue
+            lo,hi=group['start_m'],L/2
+            for _ in range(35):
+                mid=(lo+hi)/2;group['start_m']=mid
+                if demand_minimum_margin(groups,cases,i,L,shift,sign,lever,mat['fyd'],cap)>=-1e-7:lo=mid
+                else:hi=mid
+            group['start_m']=lo
+            lo,hi=L/2,group['end_m']
+            for _ in range(35):
+                mid=(lo+hi)/2;group['end_m']=mid
+                if demand_minimum_margin(groups,cases,i,L,shift,sign,lever,mat['fyd'],cap)>=-1e-7:hi=mid
+                else:lo=mid
+            group['end_m']=hi
+    groups=[g for g in groups if g['filant'] or g['end_m']-g['start_m']>1e-6]
+    for g in groups:
+        g['length_m']=ln+2*g['anchor_m'] if g['filant'] else max(0,g['end_m']-g['start_m'])
+        g['diagram']='II' if any(h is not g and not h['filant'] and abs(h['start_m']-g['start_m'])<max(g['anchor_m'],h['anchor_m']) for h in groups) else 'I'
+    return dict(groups=groups,anchorage=max((g['anchorage'] for g in groups),key=lambda a:a['lbd_mm']),optimised=optimised,shift_m=shift,
+                margin_kNm=demand_minimum_margin(groups,cases,i,L,shift,sign,lever,mat['fyd'],cap))
+
+
+def filant_area(schedule):
+    return sum(g['area_mm2'] for g in schedule['groups'] if g['filant'])
 
 def stirrup_schedule(model,cases,i,L,d,mat,Asl,compressed_phi):
     det=model['detailing'];opt=model['shear'];bw=model['section']['bw_cm']*10
@@ -333,7 +383,7 @@ def flange_shear(model,cases,i,L,mat,design):
 
 def run(model):
     mat=materials(model['materials']);sec=model['section'];det=model['detailing'];opts=model['analysis']
-    spans=model['spans'];n=len(spans);supports=model['supports']
+    spans=model['spans'];n=len(spans);supports=model['supports'];modern='bar_selection' in det
     if len(supports)!=n+1 or not 1<=n<=8:raise ValueError('Définir 1 à 8 travées et exactement n + 1 appuis.')
     if any(s['condition']!='simple' for s in supports[1:-1]):raise ValueError('Les appuis intermédiaires sont continus sans blocage de rotation. Les encastrements intermédiaires ne sont pas couverts.')
     if opts['construction'] not in ('posed','monolithic'):raise ValueError('Précisez si la poutre est posée ou solidaire de ses appuis.')
@@ -353,7 +403,7 @@ def run(model):
     cases=elastic if active=='elastic' else [plastic]
     notes=['Béton ≤ C50/60 ; bloc rectangulaire λ = 0,8 ; coefficients γc = 1,5, γs = 1,15, αcc = 1.',
            'Les diagrammes d’équilibre sont distincts des moments réduits d’écrêtage servant au ferraillage.',
-           'La répartition des cadres enveloppe les besoins par dessous : grille commerciale Caquot ou pas direct de 5 mm, sans combinaison des deux méthodes.',
+           'La répartition des cadres enveloppe les besoins par dessous : grille commerciale Caquot ou pas direct de 0,5 cm, sans combinaison des deux méthodes.',
            'Les arrêts de barres sont contrôlés par une enveloppe de capacités avec rampes d’ancrage. Les longueurs filantes utilisent les portées aux nus.']
     if opts['construction']=='monolithic':notes.append('Nappe supérieure conservée filante pour couvrir les minima de construction sur les appuis solidaires.')
     warnings=[];checks=list(redchecks) if active=='elastic' else []
@@ -384,7 +434,8 @@ def run(model):
         flex_spans.append(design)
     for j in range(n+1):
         Ms=max(0,max(-c['moments'][j] for c in S))
-        design=design_section(sec,mat,det,support_design[j],Ms,True,model['serviceChecks'])
+        initial_provided=(0,max(flex_spans[k]['tension']['area_mm2'] for k in [j-1,j] if 0<=k<n)) if modern and support_design[j]<1e-9 else None
+        design=design_section(sec,mat,det,support_design[j],Ms,True,model['serviceChecks'],initial_provided)
         design.update(id='support:'+str(j),label='Appui '+str(j+1),theoretical_kNm=support_theoretical[j],clipping_kNm=support_clipping[j])
         flex_supports.append(design)
     # Nappes shared with neighbouring support sections can move the actual
@@ -401,12 +452,16 @@ def run(model):
             span_provided.append((bottom,top))
         next_spans=[];next_supports=[]
         for i,old in enumerate(flex_spans):
-            d=design_section(sec,mat,det,old['MEd_kNm'],old['Mser_kNm'],False,model['serviceChecks'],span_provided[i])
+            local_det={**det,'_opposite_structural':support_design[i]>1e-9 or support_design[i+1]>1e-9}
+            d=design_section(sec,mat,local_det,old['MEd_kNm'],old['Mser_kNm'],False,model['serviceChecks'],span_provided[i])
             d.update(id=old['id'],label=old['label'],x_m=old['x_m']);next_spans.append(d)
         for j,old in enumerate(flex_supports):
             neighbours=[span_provided[k] for k in [j-1,j] if 0<=k<n]
             provided=(max(v[1] for v in neighbours),max(v[0] for v in neighbours))
-            d=design_section(sec,mat,det,old['MEd_kNm'],old['Mser_kNm'],True,model['serviceChecks'],provided)
+            adjacent=[next_spans[k] for k in [j-1,j] if 0<=k<n]
+            support_det={**det,'_d_max_mm':min(sec['h_cm']*10-v['compression']['centroid_mm'] for v in adjacent),
+                         '_dp_min_mm':max(v['tension']['centroid_mm'] for v in adjacent)} if modern else det
+            d=design_section(sec,mat,support_det,old['MEd_kNm'],old['Mser_kNm'],True,model['serviceChecks'],provided)
             d.update(id=old['id'],label=old['label'],theoretical_kNm=old['theoretical_kNm'],clipping_kNm=old['clipping_kNm']);next_supports.append(d)
         flex_spans,flex_supports=next_spans,next_supports
         if layout_history and all(abs(a-b)<1e-6 for p,q in zip(span_provided,layout_history[-1]) for a,b in zip(p,q)):break
@@ -415,9 +470,12 @@ def run(model):
     for i,l in enumerate(L):
         design=flex_spans[i]
         # Conservative anchored longitudinal area: the continuous corner bars.
-        Asl=2*area(design['tension']['phi_mm'])
+        Asl=(sum(area(b['phi_mm']) for b in [design['tension']['bars'][0],design['tension']['bars'][design['tension']['rows'][0]['count']-1]])
+             if modern else 2*area(design['tension']['phi_mm']))
         compressed=any(s['As2_calc_mm2']>0 for s in [design,flex_supports[i],flex_supports[i+1]])
-        sh=stirrup_schedule(model,cases,i,l,design['d_mm'],mat,Asl,det['phi_l_mm'] if compressed else 0)
+        comp_phi=min(s['compression'].get('min_phi_mm',s['compression']['phi_mm']) for s in [design,flex_supports[i],flex_supports[i+1]] if s['As2_calc_mm2']>0) if compressed else 0
+        local_model={**model,'detailing':{**det,'phi_l_mm':min(design['tension'].get('min_phi_mm',det['phi_l_mm']),design['compression'].get('min_phi_mm',det['phi_l_mm']))}} if modern else model
+        sh=stirrup_schedule(local_model,cases,i,l,design['d_mm'],mat,Asl,comp_phi)
         shears.append(sh);checks.extend(dict(c,element='span:'+str(i)) for c in sh['checks'])
         shift=sh['shift_mm']/1000
         end_areas=[]
@@ -430,14 +488,17 @@ def run(model):
             end_areas.append(need)
         lower=bar_schedule(design['tension'],cases,i,l,spans[i]['ln_m'],mat,shift,design['z_mm'],1,max(max(end_areas),design['As_min_mm2']),None,det['cnom_mm'])
         # Top bars also carry the compression reinforcement required in span.
-        top_layout=max([design['compression'],flex_supports[i]['tension'],flex_supports[i+1]['tension']],key=lambda v:v['area_mm2'])
+        top_layout=design['compression'] if modern else max([design['compression'],flex_supports[i]['tension'],flex_supports[i+1]['tension']],key=lambda v:v['area_mm2'])
         top_lev=min(flex_supports[i]['z_mm'],flex_supports[i+1]['z_mm'])
         top_min=max(design['As2_req_mm2'],flex_supports[i]['As_min_mm2'],flex_supports[i+1]['As_min_mm2'])
+        if modern:
+            top_min=max(design['As2_req_mm2'],*(s['As_min_mm2'] if s['MEd_kNm']>1e-9 else 0 for s in [flex_supports[i],flex_supports[i+1]]))
+            if top_layout.get('mounting'):top_min=top_layout['area_mm2']
         if opts['construction']=='monolithic':top_min=top_layout['area_mm2']
         upper=bar_schedule(top_layout,cases,i,l,spans[i]['ln_m'],mat,shift,top_lev,-1,top_min,max(support_design[i],support_design[i+1]),det['cnom_mm'])
         for side,need in enumerate(end_areas):
             j=i+side
-            base=lower['groups'][0]['area_mm2']
+            base=filant_area(lower)
             checks.append(check('Armature inférieure ancrée — '+spans[i]['name']+' / '+str(j+1),base,need,base+1e-7>=need,'mm²'))
             if j in (0,n):
                 V=sh['critical'][side]['VEd_kN']*1000
@@ -510,11 +571,20 @@ def run(model):
     for i,d in enumerate(flex_spans):
         x=d['x_m'];actual=[]
         for key in ['bottom','top']:
-            count=sum(g['count'] for g in bars[i][key]['groups'] if g['start_m']-1e-8<=x<=g['end_m']+1e-8)
-            actual.append(bar_layout(count*area(det['phi_l_mm']),sec['bw_cm']*10,sec['h_cm']*10,det['cnom_mm'],det['phi_t_mm'],det['phi_l_mm'],det['dg_mm']))
+            present=[g for g in bars[i][key]['groups'] if g['start_m']-1e-8<=x<=g['end_m']+1e-8]
+            if modern:
+                rods=[b for g in present for b in g['bars']]
+                layout=summarize(rods,mounting=key=='top' and d['As2_req_mm2']<1e-9 and max(support_design[i:i+2])<1e-9)
+                actual.append(layout)
+            else:
+                count=sum(g['count'] for g in present)
+                actual.append(bar_layout(count*area(det['phi_l_mm']),sec['bw_cm']*10,sec['h_cm']*10,det['cnom_mm'],det['phi_t_mm'],det['phi_l_mm'],det['dg_mm']))
         original_total=d['tension']['area_mm2']+d['compression']['area_mm2']
         d['tension'],d['compression']=actual
         d['actual_d_mm']=sec['h_cm']*10-actual[0]['centroid_mm'];d['actual_dp_mm']=actual[1]['centroid_mm']
+        if modern:
+            d['checks'].append(check('Hauteur utile réelle après arrêts ≥ hauteur de calcul',d['actual_d_mm'],d['d_mm'],d['actual_d_mm']>=d['d_mm']-1e-8,'mm'))
+            d['checks'].append(check('Position réelle des aciers comprimés après arrêts',d['actual_dp_mm'],d['dp_mm'],d['As2_req_mm2']<1e-9 or d['actual_dp_mm']<=d['dp_mm']+1e-8,'mm'))
         d['checks'].append(check('Nappe comprimée réellement continue en travée',actual[1]['area_mm2'],d['As2_req_mm2'],actual[1]['area_mm2']>=d['As2_req_mm2']-1e-8,'mm²'))
         d['checks'].append(check('Acier réellement présent à la section de travée',actual[0]['area_mm2'],d['As1_req_mm2'],actual[0]['area_mm2']>=d['As1_req_mm2']-1e-8,'mm²'))
         d['checks'].append(check('Maximum constructif des nappes ≤ 4 % Ac',original_total,d['As_max_mm2'],original_total<=d['As_max_mm2']+1e-8,'mm²'))
@@ -524,6 +594,34 @@ def run(model):
             for c in d['checks']:
                 if c['name']=='Contraintes ELS':c.update(value=sls['sigma_s_MPa'],limit=sls['sigma_s_limit_MPa'],ok=sls['ok'])
         d['all_ok']=all(c['ok'] for c in d['checks'])
+    if modern:
+        # Discrete cages can lower d compared with the initial analysis estimate.
+        # Recheck accepted redistribution with the retained support depth.
+        if active=='elastic':
+            for trace in redtrace:
+                j=trace['support']-1
+                mu=abs(trace['after_kNm'])*1e6/(sec['bw_cm']*10*flex_supports[j]['d_mm']**2*mat['fcd'])
+                required=.44+1.25*(1-math.sqrt(max(0,1-2*mu)))/.8
+                checks.append(check('Redistribution : ductilité avec hauteur utile retenue — appui '+str(j+1),trace['delta'],required,mu<.5 and trace['delta']>=required-1e-8))
+        # Adjacent spans may use different mixed cages. Check each real cage
+        # independently at the support; never credit a theoretical support layout.
+        for j,d in enumerate(flex_supports):
+            for i in [j-1,j]:
+                if not 0<=i<n:continue
+                x=L[i]-min(supports[j]['width_m']/2,h/2) if i==j-1 else min(supports[j]['width_m']/2,h/2)
+                actual=[]
+                for key in ['top','bottom']:
+                    actual.append(summarize([b for g in bars[i][key]['groups'] if g['start_m']-1e-8<=x<=g['end_m']+1e-8 for b in g['bars']]))
+                rd=sec['h_cm']*10-actual[0]['centroid_mm'];rp=actual[1]['centroid_mm']
+                d['checks'].extend([
+                    check('Nappe supérieure réelle à l’appui — '+spans[i]['name'],actual[0]['area_mm2'],d['As1_req_mm2'],actual[0]['area_mm2']>=d['As1_req_mm2']-1e-8,'mm²'),
+                    check('Nappe inférieure comprimée réelle à l’appui — '+spans[i]['name'],actual[1]['area_mm2'],d['As2_req_mm2'],actual[1]['area_mm2']>=d['As2_req_mm2']-1e-8,'mm²'),
+                    check('Hauteur utile réelle à l’appui — '+spans[i]['name'],rd,d['d_mm'],rd>=d['d_mm']-1e-8,'mm'),
+                    check('Position réelle des aciers comprimés à l’appui — '+spans[i]['name'],rp,d['dp_mm'],d['As2_req_mm2']<1e-9 or rp<=d['dp_mm']+1e-8,'mm')])
+                if model['serviceChecks']:
+                    sls=service(sec,mat,*actual,d['Mser_kNm'],rd,rp,True)
+                    d['checks'].append(check('Contraintes ELS des barres réelles à l’appui — '+spans[i]['name'],sls['sigma_s_MPa'],sls['sigma_s_limit_MPa'],sls['ok'],'MPa'))
+            d['all_ok']=all(c['ok'] for c in d['checks'])
     for d in flex_spans+flex_supports:checks.extend(dict(c,element=d['id']) for c in d['checks'])
     # Plastic admissibility is explicit and cannot silently select an elastic design.
     comparison=[];plastic_checks=[]

@@ -7,6 +7,11 @@ import { columnStirrups } from "@/domain/rc/visual-data";
 import { SpacingProbe } from "./spacing-probe";
 import { rcBeamGeometry } from "@/domain/rc/diagram-reading";
 import { RCColumnDiagram } from "./diagram-probe";
+import {
+  steelName,
+  columnSteelName,
+  steelBars,
+} from "@/domain/rc/presentation";
 export type RCView =
   | "structure"
   | "steel"
@@ -97,13 +102,12 @@ export function ReinforcedSection({
       [design.tension, !design.negative],
       [design.compression, design.negative],
     ] as const)
-      for (const row of which.rows)
-        for (const xx of row.xs_mm)
-          rods.push({
-            x: webx + xx * k,
-            y: bottom ? top + H - row.offset_mm * k : top + row.offset_mm * k,
-            phi: row.phi_mm,
-          });
+      for (const bar of steelBars(which))
+        rods.push({
+          x: webx + bar.x_mm * k,
+          y: bottom ? top + H - bar.offset_mm * k : top + bar.offset_mm * k,
+          phi: bar.phi_mm,
+        });
   }
   const path = table
     ? `M${left},${top}h${w}v${hf * k}H${webx + b * k}v${H - hf * k}h${-b * k}V${top + hf * k}H${left}Z`
@@ -211,22 +215,16 @@ export function ReinforcedSection({
             <>
               <text x={x} y={top - 18 * labelScale}>
                 {column
-                  ? `${lay.n} barres · HA${lay.phi}${lay.mixed ? ` / HA${lay.phi_i}` : ""}`
+                  ? columnSteelName(lay)
                   : design
-                    ? `${(design.negative ? design.tension : design.compression).count} HA${(design.negative ? design.tension : design.compression).phi_mm} · haut`
+                    ? `${steelName(design.negative ? design.tension : design.compression)} · haut`
                     : ""}
               </text>
               {!column && design && (
                 <text x={x} y={top + H + 62 * labelScale} fill={orange}>
-                  {
-                    (design.negative ? design.compression : design.tension)
-                      .count
-                  }{" "}
-                  HA
-                  {
-                    (design.negative ? design.compression : design.tension)
-                      .phi_mm
-                  }{" "}
+                  {steelName(
+                    design.negative ? design.compression : design.tension,
+                  )}{" "}
                   · bas
                 </text>
               )}

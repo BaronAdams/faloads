@@ -1,6 +1,7 @@
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { columnStirrups } from "./visual-data";
+import { steelBars } from "./presentation";
 import {
   PLAN_COLORS,
   steelSegments,
@@ -129,7 +130,12 @@ function drawing(
     items.push({ kind: "circle", x, y, r, layer });
   rect(5, 5, 287, 200, "FRAME");
   text(12, 14, title, 4);
-  text(12, 20, "DIMENSIONS EN mm — PLAN DE PRINCIPE", 2.2);
+  text(
+    12,
+    20,
+    "Longueurs : m · sections et espacements : cm · diamètres et enrobage : mm",
+    2.2,
+  );
   line(
     [
       [5, 174],
@@ -304,22 +310,21 @@ function section(
       [design.tension, !design.negative],
       [design.compression, design.negative],
     ] as const)
-      for (const row of steel.rows)
-        for (const xx of row.xs_mm)
-          d.circle(
-            web + xx / s,
-            y + (bottom ? h - row.offset_mm : row.offset_mm) / s,
-            Math.max(0.3, row.phi_mm / 2 / s),
-            steel === design.tension ? "TENSION" : "COMPRESSION",
-          );
+      for (const bar of steelBars(steel))
+        d.circle(
+          web + bar.x_mm / s,
+          y + (bottom ? h - bar.offset_mm : bar.offset_mm) / s,
+          Math.max(0.3, bar.phi_mm / 2 / s),
+          steel === design.tension ? "TENSION" : "COMPRESSION",
+        );
   }
-  d.dim(x, x + bf / s, y + h / s + 7, `${circ ? "D" : "b"} = ${n(bf, 0)}`);
+  d.dim(x, x + bf / s, y + h / s + 7, `${circ ? "D" : "b"} = ${n(bf / 10)} cm`);
   d.text(
     x + bf / s + 3,
     cy,
-    `h = ${n(h, 0)}`,
+    `h = ${n(h / 10)} cm`,
     2.2,
-    `$h=${n(h, 0)}\\,\\mathrm{mm}$`,
+    `$h=${n(h / 10)}\\,\\mathrm{cm}$`,
   );
   d.text(cx, y - 7, `COUPE · 1:${s}`, 2.4, undefined, "center");
   d.text(
@@ -370,8 +375,8 @@ function transverseTable(
     2.8,
   );
   const cols = [0, 0.2, 0.32, 0.46, 0.65, 0.83].map((v) => x + v * width);
-  ["Repère", "HA", "Cadres*", "Pas", "Début", "Fin"].forEach((v, i) =>
-    d.text(cols[i], y + 6, v, 2.1),
+  ["Repère", "HA", "Cadres*", "Pas (cm)", "Début (m)", "Fin (m)"].forEach(
+    (v, i) => d.text(cols[i], y + 6, v, 2.1),
   );
   d.line(
     [
@@ -387,9 +392,9 @@ function transverseTable(
         r.id,
         String(r.phi),
         String(r.count),
-        n(r.spacing, 1),
-        n(r.start, 0),
-        n(r.end, 0),
+        n(r.spacing / 10, 1),
+        n(r.start / 1000, 3),
+        n(r.end / 1000, 3),
       ].forEach((v, i) => d.text(cols[i], y + 14 + j * 5, v, 2.1)),
     );
   return rows.length > limit;
@@ -417,7 +422,7 @@ function transverseAnnotations(
     d.text(
       tx,
       y + 11,
-      `${row.id} : ${row.count} cadres / ${n(row.spacing, 1)} mm`,
+      `${row.id} : ${row.count} cadres / ${n(row.spacing / 10, 1)} cm`,
       2,
       undefined,
       "center",
@@ -435,12 +440,12 @@ function scheduleContinuation(
     const d = drawing(
       "Aciers longitudinaux — suite",
       `${number}-L${1 + Math.floor(i / 22)}`,
-      "dimensions en mm",
+      "longueurs en m",
       meta,
     );
     const cols = [12, 65, 110, 155, 200];
-    ["Repère", "Barres", "Début", "Fin", "Longueur / hauteur"].forEach((v, j) =>
-      d.text(cols[j], 38, v, 2.4),
+    ["Repère", "Barres", "Début (m)", "Fin (m)", "Longueur (m)"].forEach(
+      (v, j) => d.text(cols[j], 38, v, 2.4),
     );
     long
       .slice(i, i + 22)
@@ -455,7 +460,7 @@ function scheduleContinuation(
     const d = drawing(
       "Aciers transversaux — suite",
       `${number}-T${1 + Math.floor(i / 22)}`,
-      "dimensions en mm",
+      "espacements en cm · abscisses en m",
       meta,
     );
     transverseTable(d, transverse.slice(i, i + 22), 12, 35, 270, 22);
@@ -514,9 +519,9 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
     d.text(
       x - 11,
       y + eh / 2,
-      `L = ${n(H, 0)}`,
+      `L = ${n(H / 1000, 3)} m`,
       2.5,
-      `$L=${n(H, 0)}\\,\\mathrm{mm}$`,
+      `$L=${n(H / 1000, 3)}\\,\\mathrm{m}$`,
       "right",
     );
     const lap = r.reinforcement.lap;
@@ -533,9 +538,9 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       d.text(
         12,
         y + eh - l - 3,
-        `l0 = ${n(lap.l0_cm * 10, 0)} mm`,
+        `l0 = ${n(lap.l0_cm / 100, 3)} m`,
         2.2,
-        `$l_0=${n(lap.l0_cm * 10, 0)}\\,\\mathrm{mm}$`,
+        `$l_0=${n(lap.l0_cm / 100, 3)}\\,\\mathrm{m}$`,
       );
     }
     const lay = r.reinforcement.layout,
@@ -581,13 +586,13 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
         ],
         "DIMENSIONS",
       );
-      d.text(78, ty, `${v.id} : ${v.count} / ${n(v.spacing, 1)} mm`, 2.1);
+      d.text(78, ty, `${v.id} : ${v.count} / ${n(v.spacing / 10, 1)} cm`, 2.1);
     });
     d.text(126, 100, "ACIERS LONGITUDINAUX", 2.8);
     [
       [126, "Repère"],
       [154, "Barres"],
-      [197, "H libre (mm)"],
+      [197, "H libre (m)"],
     ].forEach(([xx, v]) => d.text(Number(xx), 106, String(v), 2.2));
     d.line(
       [
@@ -599,7 +604,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
     rods.forEach((v, j) => {
       d.text(126, 115 + j * 5, v.id, 2.3);
       d.text(154, 115 + j * 5, `${v.count} HA${v.phi}`, 2.3);
-      d.text(197, 115 + j * 5, n(H, 0), 2.3);
+      d.text(197, 115 + j * 5, n(H / 1000, 3), 2.3);
     });
     transverseTable(d, trans, 126, 128, 156, 5);
     legend(d, true);
@@ -684,9 +689,9 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
         rows.push({
           id,
           bars: `${g.count} HA${g.phi_mm}`,
-          a: n(g.start_m * 1000, 0),
-          b: n(g.end_m * 1000, 0),
-          length: n(g.length_m * 1000, 0),
+          a: n(g.start_m, 3),
+          b: n(g.end_m, 3),
+          length: n(g.length_m, 3),
         });
         const tx =
             x + ((Math.max(0, g.start_m) + Math.min(L, g.end_m)) * 500) / s,
@@ -714,8 +719,8 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       x,
       x + w,
       y + h + 27,
-      `leff = ${n(L * 1000, 0)} · ln = ${n(span.ln_m * 1000, 0)}`,
-      `$l_{eff}=${n(L * 1000, 0)}\\,\\mathrm{mm}\\quad l_n=${n(span.ln_m * 1000, 0)}\\,\\mathrm{mm}$`,
+      `leff = ${n(L, 3)} m · ln = ${n(span.ln_m, 3)} m`,
+      `$l_{eff}=${n(L, 3)}\\,\\mathrm{m}\\quad l_n=${n(span.ln_m, 3)}\\,\\mathrm{m}$`,
     );
     const cs = section(d, m, r, r.spans[i], 249, 117);
     d.plan.scale += ` · coupe 1:${cs}`;
@@ -726,8 +731,8 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       2.8,
     );
     const cols = [12, 52, 91, 126, 161];
-    ["Repère", "Barres", "Début", "Fin", "Longueur"].forEach((v, j) =>
-      d.text(cols[j], 104, v, 2.2),
+    ["Repère", "Barres", "Début (m)", "Fin (m)", "Longueur (m)"].forEach(
+      (v, j) => d.text(cols[j], 104, v, 2.2),
     );
     d.line(
       [
@@ -789,7 +794,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       ep.text(
         12,
         baseline - 38,
-        `${top ? "Nappe supérieure" : "Nappe inférieure"} · a1 = ${n(groups[nappe].shift_m * 1000, 0)} mm · marge ${n(groups[nappe].margin_kNm)} kN.m`,
+        `${top ? "Nappe supérieure" : "Nappe inférieure"} · a1 = ${n(groups[nappe].shift_m, 3)} m · marge ${n(groups[nappe].margin_kNm)} kN.m`,
         2.6,
       );
       ep.line(

@@ -32,7 +32,7 @@ export function SpacingProbe({
             data-spacing-mm={(p - positions[i]) * 1000}
             role="button"
             tabIndex={0}
-            aria-label={`Pas réel ${fmt((p - positions[i]) * 1000, 1)} mm, cadres HA${phi}`}
+            aria-label={`Pas réel ${fmt((p - positions[i]) * 100, 1)} cm, cadres HA${phi}`}
             x={vertical ? cross : Math.min(a, b)}
             y={vertical ? Math.min(a, b) : cross}
             width={vertical ? extent : Math.abs(b - a)}
@@ -62,7 +62,7 @@ export function SpacingProbe({
             origin + ((positions[active] + positions[active + 1]) / 2) * scale;
           const x = vertical ? cross + extent / 2 : along,
             y = vertical ? along : cross - 60 * u;
-          const label = `Pas ${fmt((positions[active + 1] - positions[active]) * 1000, 1)} mm · HA${phi}`;
+          const label = `Pas ${fmt((positions[active + 1] - positions[active]) * 100, 1)} cm · HA${phi}`;
           return (
             <g
               pointerEvents="none"

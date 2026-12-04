@@ -1,5 +1,6 @@
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
+import { steelName, columnSteelName } from "./presentation";
 const n = (v: number) =>
   Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "0";
 const esc = (s: string) =>
@@ -73,11 +74,7 @@ export function rcDrawing(m: RCModel, r?: RCResult) {
               Math.max(2, (lay.phi_i * k) / 2),
             );
       }
-      d += text(
-        140,
-        36,
-        `${lay.n} barres · HA${lay.phi}${lay.mixed ? ` / HA${lay.phi_i}` : ""}`,
-      );
+      d += text(140, 36, columnSteelName(lay));
     }
     d += text(
       140,
@@ -144,7 +141,7 @@ export function rcDrawing(m: RCModel, r?: RCResult) {
         d += text(
           (x[i] + x[i + 1]) / 2,
           210,
-          `${r.spans[i].tension.count} HA${r.spans[i].tension.phi_mm}`,
+          steelName(r.spans[i].tension),
           10,
         );
       }

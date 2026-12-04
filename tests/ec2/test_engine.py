@@ -10,6 +10,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'public/ec2-engine'))
 from beam_sections import materials,flexure,shear,anchorage,area,design_section
+from beam_reinforcement import choose_layout,mounting_layout,arrangement,physical_bars
 from beam_design import moments,reactions,peak,value,elastic_cases,plastic_case,demand_minimum_margin,run
 from bridge import compute,load
 
@@ -178,5 +179,106 @@ class EC2(unittest.TestCase):
             return capacity-demand
         brute=min(margin(L*i/10000) for i in range(10001))
         self.assertLessEqual(exact,brute+1e-6);self.assertAlmostEqual(exact,brute,delta=.02)
+
+
+class EconomicalBars(unittest.TestCase):
+    def setUp(self):
+        self.model=json.loads((ROOT/'tests/ec2/default-beam.json').read_text())
+        self.sec=self.model['section']
+        self.det=self.model['detailing']
+        self.det.update(bar_selection='auto',montage_phi_mm=12,max_layers=2,max_bars_per_layer=0)
+        self.mat=materials(self.model['materials'])
+
+    def assert_geometry(self,layout):
+        bars=physical_bars(layout);c=self.det['cnom_mm']+self.det['phi_t_mm'];w=self.sec['bw_cm']*10
+        self.assertAlmostEqual(sum(math.pi*b['phi_mm']**2/4 for b in bars),layout['area_mm2'])
+        first=[b['x_mm'] for b in bars if b['row']==0]
+        for row in layout['rows']:
+            xs=sorted(b['x_mm'] for b in row['bars'])
+            self.assertEqual(xs,sorted(w-x for x in xs))
+            for b in row['bars']:
+                self.assertGreaterEqual(b['x_mm']-b['phi_mm']/2,c-1e-8)
+                self.assertLessEqual(b['x_mm']+b['phi_mm']/2,w-c+1e-8)
+                self.assertTrue(any(abs(b['x_mm']-x)<1e-8 for x in first))
+            rods=sorted(row['bars'],key=lambda b:b['x_mm'])
+            for a,b in zip(rods,rods[1:]):
+                gap=b['x_mm']-a['x_mm']-(a['phi_mm']+b['phi_mm'])/2
+                self.assertGreaterEqual(gap,max(20,self.det['dg_mm']+5,a['phi_mm'],b['phi_mm'])-1e-8)
+        for r1,r2 in zip(layout['rows'],layout['rows'][1:]):
+            gap=r2['offset_mm']-r1['offset_mm']-(r1['phi_mm']+r2['phi_mm'])/2
+            self.assertGreaterEqual(gap,max(20,self.det['dg_mm']+5,r1['phi_mm'],r2['phi_mm'])-1e-8)
+
+    def test_user_examples_and_economic_mixed_choice(self):
+        self.det.update(bar_selection='selected',allowed_diameters=[20,25])
+        tension=choose_layout(1100,self.sec,self.det,True)
+        self.assertEqual(tension['designation'],'2 HA20 + 1 HA25')
+        self.assertAlmostEqual(tension['area_mm2']/100,11.1919238284)
+        self.assertEqual(mounting_layout(tension,self.sec,self.det)['designation'],'3 HA12')
+        self.assert_geometry(tension)
+        two=choose_layout(850,self.sec,self.det,True)
+        self.assertEqual(two['designation'],'2 HA25')
+        self.assertEqual(mounting_layout(two,self.sec,self.det)['designation'],'2 HA12')
+        # Independent enumeration of every one-layer symmetric 20/25 cage.
+        costs=[]
+        w=self.sec['bw_cm']*10-2*(self.det['cnom_mm']+self.det['phi_t_mm'])
+        for a in range(8):
+            for b in range(8):
+                count=a+b;As=(a*20**2+b*25**2)*math.pi/4
+                if count<2 or As<1100 or a%2+b%2>1:continue
+                if a*20+b*25+(count-1)*max(25,self.det['dg_mm']+5)>w:continue
+                costs.append(As+count*12**2*math.pi/4)
+        self.assertAlmostEqual(tension['area_mm2']+mounting_layout(tension,self.sec,self.det)['area_mm2'],min(costs))
+
+    def test_allowed_diameters_bounds_layers_and_exact_area_stability(self):
+        self.det.update(bar_selection='selected',allowed_diameters=[20,25],max_bars_per_layer=3)
+        lay=choose_layout(1800,self.sec,self.det)
+        self.assertEqual(len(lay['rows']),2);self.assert_geometry(lay)
+        self.assertLessEqual(max(b['phi_mm'] for b in lay['bars'])/min(b['phi_mm'] for b in lay['bars']),1.35)
+        for _ in range(5):
+            same=choose_layout(lay['area_mm2'],self.sec,self.det)
+            self.assertEqual(same['designation'],lay['designation']);lay=same
+        self.det['max_layers']=1
+        with self.assertRaisesRegex(ValueError,'Aucune nomenclature'):choose_layout(1800,self.sec,self.det)
+        self.det['allowed_diameters']=[]
+        with self.assertRaisesRegex(ValueError,'au moins un diamètre'):choose_layout(500,self.sec,self.det)
+
+    def test_mounting_adjustment_and_cover_tolerance(self):
+        self.det.update(bar_selection='selected',allowed_diameters=[20,25],coverDev_mm=15,cnom_mm=40)
+        lay=choose_layout(1100,self.sec,self.det,True)
+        self.det['montage_phi_mm']=10
+        self.assertEqual(mounting_layout(lay,self.sec,self.det)['designation'],'3 HA10')
+        self.det.update(coverDev_mm=0,cnom_mm=15,montage_phi_mm=16,allowed_diameters=[12])
+        with self.assertRaises(ValueError):choose_layout(300,self.sec,self.det,True)
+        self.det['montage_phi_mm']=12
+        self.assertIsNotNone(choose_layout(300,self.sec,self.det,True))
+
+    def test_compression_is_sized_and_does_not_use_mounting_diameter(self):
+        a=design_section(self.sec,self.mat,{**self.det,'montage_phi_mm':8},450,450/1.4)
+        b=design_section(self.sec,self.mat,{**self.det,'montage_phi_mm':16},450,450/1.4)
+        self.assertGreater(a['As2_req_mm2'],0)
+        self.assertFalse(a['compression']['mounting'])
+        self.assertGreaterEqual(a['compression']['area_mm2'],a['As2_req_mm2'])
+        self.assertEqual(a['compression']['designation'],b['compression']['designation'])
+        self.assert_geometry(a['tension']);self.assert_geometry(a['compression'])
+
+    def test_physical_mixed_schedule_and_support_cages_are_checked(self):
+        self.model['spans'][0]['g_kN_m']=40
+        self.det.update(bar_selection='selected',allowed_diameters=[20,25])
+        result=run(self.model)
+        self.assertTrue(result['spans'][0]['tension']['mixed'])
+        for span in result['bars']:
+            for nappe in ['top','bottom']:
+                groups=span[nappe]['groups']
+                for g in groups:
+                    self.assertEqual(len(g['bars']),g['count'])
+                    self.assertEqual({b['phi_mm'] for b in g['bars']},{g['phi_mm']})
+                    self.assertAlmostEqual(g['area_mm2'],g['count']*math.pi*g['phi_mm']**2/4)
+                    self.assertAlmostEqual(g['length_m'],g['end_m']-g['start_m'])
+                if nappe=='bottom':
+                    self.assertGreaterEqual(span[nappe]['margin_kNm'],-1e-5)
+        self.assertTrue(any('Hauteur utile réelle à l’appui' in c['name'] for c in result['checks']))
+        for section in result['spans']:
+            self.assertGreaterEqual(section['actual_d_mm'],section['d_mm']-1e-8)
+        self.assertEqual(result['supports'][0]['As1_req_mm2'],0)
 
 if __name__=='__main__':unittest.main(verbosity=2)

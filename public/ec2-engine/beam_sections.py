@@ -3,6 +3,7 @@ Source: supplied ec2-flexion-simple and ec2-effort-tranchant skills.
 No result is declared valid without checking the actual bar arrangement.
 """
 import math
+from beam_reinforcement import choose_layout, mounting_layout, physical_bars, allowed_diameters
 
 DIAMETERS = [8, 10, 12, 14, 16, 20, 25, 32]
 CAQUOT_MM = [70, 80, 90, 100, 110, 130, 160, 200, 250, 350, 400, 600]
@@ -170,6 +171,8 @@ def service(section, mat, bottom, top, Mser_kNm, d_mm, dp_mm, negative=False):
                 sigma_s_limit_MPa=.8*mat['fyk'],ok=(not mat['limited'] or sigma_c<=.6*mat['fck']+1e-6) and sigma_s<=.8*mat['fyk']+1e-6)
 
 def design_section(section, mat, detailing, M, Ms, negative=False, els=True, provided=None):
+    if 'bar_selection' in detailing:
+        return optimized_section(section,mat,detailing,M,Ms,negative,els,provided)
     provided=provided or (0.,0.)
     h=section['h_cm']*10;bw=section['bw_cm']*10
     c=detailing['cnom_mm'];phit=detailing['phi_t_mm'];phi=detailing['phi_l_mm'];dg=detailing['dg_mm']
@@ -197,6 +200,57 @@ def design_section(section, mat, detailing, M, Ms, negative=False, els=True, pro
     if sls: checks.append(check('Contraintes ELS',sls['sigma_s_MPa'],sls['sigma_s_limit_MPa'],sls['ok'],'MPa'))
     return dict(**calc,tension=tension,compression=compression,iterations=iterations,service=sls,checks=checks,
                 all_ok=all(c['ok'] for c in checks),actual_d_mm=real_d,actual_dp_mm=real_dp)
+
+
+def optimized_section(section,mat,det,M,Ms,negative=False,els=True,provided=None):
+    """Use the existing EC2 functions with discrete, physically placed bar sets."""
+    floor1,floor2=provided or (0.,0.)
+    h=section['h_cm']*10;c=det['cnom_mm'];pt=det['phi_t_mm']
+    dp=c+pt+min(allowed_diameters(det))/2
+    d=min(.9*h,h-dp) if section.get('depthMode','auto')=='auto' else section['d_cm']*10
+    d=min(d,det.get('_d_max_mm',d));dp=max(dp,det.get('_dp_min_mm',dp))
+    iterations=[]
+    for iteration in range(24):
+        calc=flexure(section,mat,M,Ms,d,dp,negative)
+        if negative and abs(M)<1e-9:
+            # A genuinely posed zero-moment support does not create top tension.
+            calc['As1_req_mm2']=0.
+        if negative and abs(M)<1e-9:
+            compression=choose_layout(max(calc['As_min_mm2'],floor2),section,det)
+            tension=mounting_layout(compression,section,det,floor1)
+        else:
+            pure_mount=calc['As2_req_mm2']<1e-9 and not det.get('_opposite_structural',False) and (not negative or floor2<1e-9)
+            tension=choose_layout(max(calc['As1_req_mm2'],floor1),section,det,mount_cost=pure_mount)
+            compression=(mounting_layout(tension,section,det,floor2) if pure_mount else
+                         choose_layout(max(calc['As2_req_mm2'],floor2),section,det))
+        real_d=h-tension['centroid_mm'];real_dp=compression['centroid_mm']
+        iterations.append(dict(iteration=iteration+1,d_mm=d,real_d_mm=real_d,dp_mm=dp,real_dp_mm=real_dp,
+                               As1_mm2=tension['area_mm2'],As2_mm2=compression['area_mm2']))
+        if real_dp>=real_d:
+            raise ValueError('Les nappes se recouvrent : augmenter la hauteur de section.')
+        sls=service(section,mat,tension,compression,Ms,real_d,real_dp,negative) if els else None
+        sls_ok=not sls or sls['ok']
+        if real_d>=d-1e-8 and (calc['As2_req_mm2']<1e-9 or real_dp<=dp+1e-8) and sls_ok:
+            break
+        d=min(d,real_d);dp=max(dp,real_dp)
+        if not sls_ok:
+            floor1=max(floor1,tension['area_mm2']*max(1.025,sls['sigma_s_MPa']/sls['sigma_s_limit_MPa']))
+            if sls['sigma_c_limit_MPa'] and sls['sigma_c_MPa']>sls['sigma_c_limit_MPa']:
+                floor2=max(floor2,compression['area_mm2']*1.1)
+    else:
+        raise ValueError('La recherche du ferraillage réel ne converge pas : adaptez la section ou les diamètres autorisés.')
+    largest=max(tension['phi_mm'],compression['phi_mm'])
+    separation=max(b['offset_mm']+b['phi_mm']/2 for b in physical_bars(tension))+max(b['offset_mm']+b['phi_mm']/2 for b in physical_bars(compression))
+    gap=max(20,det['dg_mm']+5,largest)
+    checks=[check('Section d’acier tendu suffisante',tension['area_mm2'],calc['As1_req_mm2'],tension['area_mm2']>=calc['As1_req_mm2']-1e-8,'mm²'),
+            check('Section d’acier comprimé suffisante',compression['area_mm2'],calc['As2_req_mm2'],compression['area_mm2']>=calc['As2_req_mm2']-1e-8,'mm²'),
+            check('Section totale d’acier ≤ 4 % du béton',tension['area_mm2']+compression['area_mm2'],calc['As_max_mm2'],tension['area_mm2']+compression['area_mm2']<=calc['As_max_mm2']+1e-8,'mm²'),
+            check('Séparation des nappes avec espacement libre',h-separation,gap,h-separation>=gap-1e-8,'mm'),
+            check('Diamètre minimal des cadres',pt,max(6,largest/4),pt>=max(6,largest/4),'mm'),
+            check('Enrobage nominal de liaison avec tolérance',c,largest+det.get('coverDev_mm',10),c>=largest+det.get('coverDev_mm',10),'mm')]
+    if sls:checks.append(check('Contraintes ELS',sls['sigma_s_MPa'],sls['sigma_s_limit_MPa'],sls['ok'],'MPa'))
+    return dict(**calc,tension=tension,compression=compression,iterations=iterations,service=sls,checks=checks,
+                all_ok=all(v['ok'] for v in checks),actual_d_mm=real_d,actual_dp_mm=real_dp)
 
 def shear(bw_mm,d_mm,mat,Ved_kN,Vred_kN,Asl_mm2,phi_t=8,branches=2,alpha_deg=90,method='variable',compressed_phi=0,cover=35,phi_l=20):
     z=.9*d_mm;V=abs(Ved_kN)*1000;Vr=abs(Vred_kN)*1000
