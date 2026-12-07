@@ -9,6 +9,16 @@ import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { rcPlans } from "./plans";
 import { steelName, columnSteelName, visibleCheck } from "./presentation";
+import {
+  normativeBasis,
+  materialDetails,
+  beamFlexureDetails,
+  columnFlexureDetails,
+  columnStabilityDetails,
+  shearDetails,
+  serviceStressDetails,
+  serviceabilityDetails,
+} from "./report-details";
 const f = (v: unknown): string =>
   typeof v === "number"
     ? Number.isFinite(v)
@@ -55,6 +65,12 @@ export const rcReportSteps = (column: boolean): ReportStep[] => [
       ? "Cadres et recouvrements"
       : "Effort tranchant, cadres et ancrages",
     description: "Justification et dispositions constructives",
+  },
+  {
+    id: "service",
+    title: "Vérifications ELS",
+    description:
+      "Contraintes, maîtrise de la flèche et fissuration, avec leur domaine de validité",
   },
   {
     id: "drawing",
@@ -126,14 +142,8 @@ export function buildRCReport(
       );
     }
     if (full) {
-      formula(
-        b,
-        "f_{cd}=\\frac{\\alpha_{cc}f_{ck}}{\\gamma_c},\\qquad f_{yd}=\\frac{f_{yk}}{\\gamma_s}",
-      );
-      formula(
-        b,
-        `f_{cd}=\\frac{${m.materials.fck}}{1.5}=${tex(r.materials.fcd)}\\;\\mathrm{MPa},\\quad f_{yd}=\\frac{${m.materials.fyk}}{1.15}=${tex(r.materials.fyd)}\\;\\mathrm{MPa}`,
-      );
+      normativeBasis(b, column);
+      materialDetails(b, m, r);
       if (column)
         table(
           b,
@@ -233,6 +243,7 @@ export function buildRCReport(
   });
   add("analysis", (b, full) => {
     if (column) {
+      if (full) columnStabilityDetails(b, m, r);
       text(
         b,
         `Niveau final : ${r.circular ? "compression centrée" : r.final_stage}. La dispense de second ordre est revérifiée avec le ferraillage réel.`,
@@ -259,20 +270,6 @@ export function buildRCReport(
           ]),
         );
         if (full) {
-          formula(
-            b,
-            "\\lambda=\\frac{l_0}{i},\\quad\\lambda_{lim}=\\frac{20ABC}{\\sqrt{n}},\\quad n=\\frac{N_{Ed}}{A_cf_{cd}},\\quad B=\\sqrt{1+2\\omega}",
-          );
-          formula(
-            b,
-            "e_{0,min}=\\max(0.020\\,\\mathrm{m};h/30),\\quad M_{Ed}=M_{0Ed}+N_{Ed}e_2",
-          );
-          formula(
-            b,
-            m.options.second_order_method === "courbure"
-              ? "e_2=\\frac{l_0^2}{c}\\frac{1}{r},\\quad\\frac{1}{r}=K_rK_\\varphi\\frac{\\varepsilon_{yd}}{0.45d}"
-              : "EI=K_cE_{cd}I_c+K_sE_sI_s,\\quad N_B=\\frac{\\pi^2EI}{l_0^2},\\quad M_{Ed}=M_{0Ed}\\left(1+\\frac{\\pi^2/c_0}{N_B/N_{Ed}-1}\\right)",
-          );
           table(
             b,
             ["Cas / plan", "λ", "λlim", "Dispense"],
@@ -402,6 +399,7 @@ export function buildRCReport(
         ],
       );
       if (full) {
+        columnFlexureDetails(b, m, r);
         formula(
           b,
           "A_{s,min}=\\max\\left(0.10\\frac{N_{Ed}}{f_{yd}};0.002A_c\\right),\\qquad A_{s,max}=0.04A_c",
@@ -463,14 +461,7 @@ export function buildRCReport(
         ]),
       );
       if (full) {
-        formula(
-          b,
-          "\\mu=\\frac{M_{Ed}}{b_wd^2f_{cd}},\\quad\\alpha=\\frac{1-\\sqrt{1-2\\mu}}{0.8},\\quad A_s=\\frac{M_{Ed}}{z\\sigma_s}",
-        );
-        formula(
-          b,
-          "A_{s,min}=\\max\\left(0.26\\frac{f_{ct,eff}}{f_{yk}}b_wd;0.0013b_wd\\right)",
-        );
+        beamFlexureDetails(b, m, r);
         table(
           b,
           [
@@ -492,12 +483,6 @@ export function buildRCReport(
             s.service?.sigma_s_MPa ?? "Non vérifié",
           ]),
         );
-        const s = r.spans[0];
-        formula(
-          b,
-          `A_{s,req,1}=${tex(s.As1_req_mm2 / 100)}\\;\\mathrm{cm^2},\\quad A_{s,prov,1}=${tex(s.tension.area_mm2 / 100)}\\;\\mathrm{cm^2}`,
-        );
-        if (m.section.type === "t") formula(b, "M_T=b_{eff}h_ff_{cd}(d-h_f/2)");
       }
     }
   });
@@ -520,16 +505,17 @@ export function buildRCReport(
           b,
           "s_{cl,t,max}=\\min(20\\phi_{l,min};b;0.40\\,\\mathrm{m}),\\quad s_{noeud}\\le0.6s_{cl,t,max}",
         );
-        formula(
-          b,
-          "f_{bd}=2.25\\eta_1\\eta_2f_{ctd},\\quad l_{b,rqd}=\\frac{\\phi}{4}\\frac{\\sigma_{sd}}{f_{bd}},\\quad l_0=\\max(\\alpha_4\\alpha_6l_{b,rqd};15\\phi;0.20\\,\\mathrm{m})",
-        );
-        if (q.lap)
+        if (q.lap) {
+          formula(
+            b,
+            "f_{bd}=2.25\\eta_1\\eta_2f_{ctd},\\quad l_{b,rqd}=\\frac{\\phi}{4}\\frac{\\sigma_{sd}}{f_{bd}},\\quad l_0=\\max(\\alpha_4\\alpha_6l_{b,rqd};15\\phi;0.20\\,\\mathrm{m})",
+          );
           text(
             b,
             q.lap.basis ??
               "Recouvrement de barres comprimées, avec contrôle des cadres et du taux d’armatures dans la zone.",
           );
+        }
       }
     } else {
       if (r.stirrup_detail) {
@@ -594,14 +580,7 @@ export function buildRCReport(
         ),
       );
       if (full) {
-        formula(
-          b,
-          "V_{Rd,c}=\\max\\left[0.12k(100\\rho_lf_{ck})^{1/3};0.035k^{3/2}\\sqrt{f_{ck}}\\right]b_wd",
-        );
-        formula(
-          b,
-          "V_{Rd,max}=\\frac{b_wz\\nu_1f_{cd}(\\cot\\theta+\\cot\\alpha)}{1+\\cot^2\\theta},\\quad\\frac{A_{sw}}s=\\frac{V_{Ed,red}}{zf_{yd}(\\cot\\theta+\\cot\\alpha)\\sin\\alpha}",
-        );
+        shearDetails(b, m, r);
         formula(
           b,
           "l_{bd}=\\max(\\alpha_1\\alpha_2\\alpha_3\\alpha_4\\alpha_5l_{b,rqd};l_{b,min})",
@@ -668,6 +647,39 @@ export function buildRCReport(
         }
       }
     }
+  });
+  add("service", (b, full) => {
+    if (full) serviceStressDetails(b, m, r);
+    else if (column)
+      text(
+        b,
+        "Contraintes ELS du poteau : non calculées ; la combinaison quasi permanente du second ordre sert au fluage, pas à une vérification des contraintes.",
+      );
+    else
+      table(
+        b,
+        ["Section", "État", "σc (MPa)", "σs (MPa)", "Vérification"],
+        [...r.spans, ...r.supports].map((s: any) => [
+          s.label,
+          s.service
+            ? s.service.cracked
+              ? "Fissurée"
+              : "Non fissurée"
+            : "Non calculée",
+          s.service?.sigma_c_MPa,
+          s.service?.sigma_s_MPa,
+          s.service
+            ? s.service.ok
+              ? "Satisfait"
+              : "À corriger"
+            : "Non vérifiée",
+        ]),
+      );
+    text(
+      b,
+      "La vérification des contraintes ne vaut ni contrôle de l’ouverture des fissures, ni contrôle de la déformation. Ces vérifications sont distinguées ci-dessous.",
+    );
+    serviceabilityDetails(b, m, r, full);
   });
   add("drawing", (b) => {
     const date = new Intl.DateTimeFormat("fr-FR", {

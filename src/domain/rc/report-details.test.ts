@@ -1,0 +1,128 @@
+import { describe, it, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import { rcBeamDefaults, rcColumnDefaults, type RCModel } from "./model";
+import { buildRCReport } from "./report";
+import { defaultReportSelection } from "../report";
+import { latexSvg } from "@/lib/report-pdf";
+import { generateReportTypst } from "@/lib/report-typst";
+import type { RCResult } from "@/lib/rc-engine";
+import type { Project } from "@/lib/storage";
+
+const beam = rcBeamDefaults();
+beam.analysis.construction = "posed";
+const T = structuredClone(beam);
+T.section.type = "t";
+const column = rcColumnDefaults();
+const stiff = structuredClone(column);
+stiff.options.second_order_method = "rigidite";
+const C = structuredClone(column);
+C.section.b_cm = 40;
+C.section.h_cm = 45;
+C.geometry.l_m = 2.1;
+C.geometry.effective = "lengths";
+C.geometry.l0y_m = 1.4;
+C.geometry.l0z_m = 1.4;
+C.loads.mode = "direct";
+C.loads.self_weight = false;
+C.loads.direct.NEd_kN = 3380;
+C.detailing.lap = false;
+const A = structuredClone(column);
+A.section.b_cm = 60;
+A.section.h_cm = 35;
+A.geometry.l_m = 5;
+A.loads.mode = "direct";
+A.loads.self_weight = false;
+A.loads.direct.NEd_kN = 990;
+A.loads.direct.y.M_mid_kNm = 200;
+const circular = structuredClone(column);
+circular.section.type = "circ";
+function make(m: RCModel, name = "Justification BA") {
+  const r: RCResult = JSON.parse(
+    execFileSync("python3", ["public/ec2-engine/bridge.py"], {
+      input: JSON.stringify(m),
+      encoding: "utf8",
+      maxBuffer: 25 * 1024 * 1024,
+    }),
+  );
+  const p: Project = {
+    id: "proof",
+    name,
+    type: m.kind === "rc-beam" ? "beam-size" : "column",
+    data: m,
+    updatedAt: "2026-12-07T10:00:00Z",
+  };
+  const report = buildRCReport(
+    p,
+    m,
+    r,
+    defaultReportSelection(p.type, m),
+    "Bureau de calcul",
+    "2026-12-07T10:00:00Z",
+  );
+  return { report, r, p };
+}
+describe("Stepwise BA calculation notes", () => {
+  it.each([
+    ["rectangular beam", beam],
+    ["T beam", T],
+    ["column curvature", column],
+    ["column stiffness", stiff],
+    ["compressed pivot C", C],
+    ["combined bending case A", A],
+    ["circular compression", circular],
+  ] as const)(
+    "renders every formula and numerical substitution: %s",
+    (_name, m) => {
+      const { report } = make(m);
+      const calculations = report.sections
+        .flatMap((s) => s.blocks)
+        .filter((b) => b.kind === "calculation");
+      expect(calculations.length).toBeGreaterThan(
+        m.section.type === "circ" ? 0 : 10,
+      );
+      for (const c of calculations)
+        if (c.kind === "calculation") {
+          expect(c.reference.length).toBeGreaterThan(6);
+          expect(c.explanation.length).toBeGreaterThan(20);
+          for (const latex of [c.formula, c.substitution, c.result]) {
+            expect(latex).not.toMatch(/undefined|NaN|Infinity/);
+            expect(latexSvg(latex).svg).not.toContain("merror");
+          }
+        }
+      const serialized = JSON.stringify(report);
+      expect(serialized).toContain("BAEL");
+      expect(serialized).toContain("première génération");
+    },
+  );
+  it("keeps summaries short and distinguishes stress, cracking and deflection exemptions", () => {
+    const { report, r, p } = make(beam);
+    const els = report.sections.find((s) => s.id === "service")!;
+    const all = JSON.stringify(els);
+    expect(all).toContain("Ouverture calculée");
+    expect(all).toContain("ne s’agit pas d’une valeur calculée de flèche");
+    const summary = buildRCReport(
+      p,
+      beam,
+      r,
+      { service: "summary" },
+      "",
+      "2026-12-07T10:00:00Z",
+    );
+    expect(
+      summary.sections[0].blocks.some((b) => b.kind === "calculation"),
+    ).toBe(false);
+    expect(summary.sections[0].blocks.length).toBeLessThan(els.blocks.length);
+  });
+  it("exports self-contained Typst with escaped text and no remote packages", async () => {
+    const { report } = make(beam, 'Projet #panic("injection") [test] \\u1234');
+    report.sections = report.sections.filter((s) => s.id !== "drawing");
+    const source = await generateReportTypst(report);
+    expect(source).toContain('font: "Arial"');
+    expect(source).toContain('counter(page).display("1 / 1", both: true)');
+    expect(source).toContain('bytes("<svg');
+    expect(source).toContain('Projet #panic(\\"injection\\") [test]');
+    expect(source).not.toContain('#import "@preview/');
+    expect(source).not.toContain('image("http');
+    expect(source).not.toMatch(/undefined|NaN|Infinity/);
+  });
+});

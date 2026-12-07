@@ -17,6 +17,7 @@ def load(name,path):
 
 COL=load('column_skill',HERE/'skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py')
 from beam_design import run as beam_run
+from serviceability import apply_beam_serviceability
 
 def column_input(m):
     geo=dict(m['geometry']);mode=geo.pop('effective')
@@ -152,7 +153,7 @@ def compute(m):
     if m.get('legacy') and not m['legacy'].get('reviewed'):
         raise ValueError('Vérifiez et confirmez les données provenant de l’ancienne étude avant de calculer.')
     if m['kind']=='rc-column':return run_column(m)
-    if m['kind']=='rc-beam':return beam_run(m)
+    if m['kind']=='rc-beam':return apply_beam_serviceability(m,beam_run(m))
     raise ValueError('Type de dimensionnement inconnu.')
 
 def compute_json(text):

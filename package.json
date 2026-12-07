@@ -16,7 +16,7 @@
     "test:e2e": "playwright test",
     "check": "tsc -b",
     "icons": "tauri icon tools/app-icon.json",
-    "test:ec2": "python3 -m unittest discover -s tests/ec2 -p test_engine.py && python3 tests/ec2/column_reference.py && python3 tests/ec2/flexion_reference.py",
+    "test:ec2": "python3 -m unittest discover -s tests/ec2 -p \"test_*.py\" && python3 tests/ec2/column_reference.py && python3 tests/ec2/flexion_reference.py",
     "prepare:drawings": "node tools/prepare-drawings.mjs"
   },
   "dependencies": {

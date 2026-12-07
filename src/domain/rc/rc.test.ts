@@ -138,14 +138,14 @@ describe("EC2 modules use a real, scoped numerical result", () => {
     [column, cr],
     [beam, br],
   ] as const)(
-    "builds all seven selectable chapters and valid local LaTeX",
+    "builds all eight selectable chapters and valid local LaTeX",
     (m, r) => {
       const project = p(m),
         steps = reportSteps(project.type, m),
         selection = Object.fromEntries(
           steps.map((s) => [s.id, "full" as const]),
         );
-      expect(steps).toHaveLength(7);
+      expect(steps).toHaveLength(8);
       const report = buildRCReport(
         project,
         m,
@@ -154,17 +154,22 @@ describe("EC2 modules use a real, scoped numerical result", () => {
         "Bureau d’études",
         "2026-11-26T10:00:00Z",
       );
-      expect(report.sections).toHaveLength(8);
+      expect(report.sections).toHaveLength(9);
       expect(report.sections.at(-1)?.id).toBe("scope");
       const formulas = report.sections
         .flatMap((s) => s.blocks)
-        .filter((b) => b.kind === "formula");
+        .flatMap((b) =>
+          b.kind === "formula"
+            ? [b.latex]
+            : b.kind === "calculation"
+              ? [b.formula, b.substitution, b.result]
+              : [],
+        );
       expect(formulas.length).toBeGreaterThan(5);
-      for (const formula of formulas)
-        if (formula.kind === "formula") {
-          expect(formula.latex).not.toContain("\\\\");
-          expect(latexSvg(formula.latex).svg).not.toContain("merror");
-        }
+      for (const formula of formulas) {
+        expect(formula).not.toContain("\\\\");
+        expect(latexSvg(formula).svg).not.toContain("merror");
+      }
       expect(reportDocument(report).info?.creator).toBe("CaliSigma Structural");
       expect(rcDrawing(m, r)).not.toMatch(/undefined|NaN|Infinity/);
       const summary = buildRCReport(

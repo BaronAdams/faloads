@@ -17,7 +17,7 @@ export const projectToolDefinitions = {
   },
   catalogue: {
     label: "Dimensions types",
-    purpose: "Catalogue de profils et sections du projet",
+    purpose: "Sections du projet, largeur et hauteur",
   },
   results: {
     label: "Résultats",
@@ -145,7 +145,8 @@ const glyphs: Record<ProjectTool, ReactNode> = {
   ),
   catalogue: (
     <>
-      <path d="M3 3h18v18H3zM3 7h18M12 7v14M6 10h3m-1.5 0v8M6 18h3M15 10v8m4-8v8m-4-4h4" />
+      <rect x="3" y="3" width="12" height="12" />
+      <path d="M3 21h12m-10-2-2 2 2 2m8-4 2 2-2 2M21 3v12m-2-10 2-2 2 2m-4 8 2 2 2-2" />
     </>
   ),
   results: (

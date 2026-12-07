@@ -42,6 +42,17 @@ export type ReportSelection = Record<string, ReportDetail | false>;
 export type ReportStep = { id: string; title: string; description: string };
 export type ReportBlock =
   | { kind: "text"; text: string }
+  | { kind: "heading"; text: string }
+  | {
+      kind: "calculation";
+      title: string;
+      reference: string;
+      explanation: string;
+      formula: string;
+      substitution: string;
+      result: string;
+      conclusion?: string;
+    }
   | { kind: "formula"; latex: string }
   | { kind: "table"; headers: string[]; rows: string[][] }
   | { kind: "svg"; svg: string }
@@ -261,7 +272,12 @@ export const defaultReportSelection = (
   type: ProjectType,
   data?: unknown,
 ): ReportSelection =>
-  Object.fromEntries(reportSteps(type, data).map((s) => [s.id, "summary"]));
+  Object.fromEntries(
+    reportSteps(type, data).map((s) => [
+      s.id,
+      isRCModel(data) ? "full" : "summary",
+    ]),
+  );
 const f = (n: number, d = 3) => {
   if (!Number.isFinite(n)) throw Error("Une valeur du calcul n’est pas finie.");
   return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d }).format(

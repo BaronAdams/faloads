@@ -18,7 +18,7 @@ import {
   visibleCheck,
 } from "@/domain/rc/presentation";
 type ResultCategory =
-  "summary" | "analysis" | "longitudinal" | "transverse" | "checks";
+  "summary" | "analysis" | "longitudinal" | "transverse" | "service" | "checks";
 const ResultContext = createContext<ResultCategory>("summary");
 function Category({
   category,
@@ -114,6 +114,7 @@ export function RCResults({
               ["analysis", "Analyse"],
               ["longitudinal", "Longitudinal"],
               ["transverse", "Cadres"],
+              ["service", "ELS"],
               ["checks", "Vérifications"],
             ] as const
           ).map(([id, label]) => (
@@ -706,6 +707,79 @@ export function RCResults({
             )}
           </>
         )}
+        <Section title="Vérifications de service" category="service">
+          {m.kind === "rc-beam" ? (
+            <>
+              <Table
+                headers={["Section", "σc (MPa)", "σs (MPa)", "Contraintes"]}
+                rows={[...r.spans, ...r.supports].map((s: any) => [
+                  s.label,
+                  s.service?.sigma_c_MPa ?? "—",
+                  s.service?.sigma_s_MPa ?? "—",
+                  s.service
+                    ? s.service.ok
+                      ? "Satisfait"
+                      : "À corriger"
+                    : "Non calculées",
+                ])}
+              />
+              {r.serviceability ? (
+                <>
+                  <h4>
+                    Ouverture des fissures sous combinaison quasi permanente
+                  </h4>
+                  <Table
+                    headers={[
+                      "Travée / nappe",
+                      "wk (cm)",
+                      "Limite (cm)",
+                      "État",
+                    ]}
+                    rows={r.serviceability.cracking.map((c: any) => [
+                      `${c.label} · ${c.negative ? "haut" : "bas"}`,
+                      c.wk_cm == null ? "—" : fmt(c.wk_cm, 4),
+                      fmt(r.serviceability.wmax_cm, 4),
+                      c.ok ? "Satisfait" : "Non justifié",
+                    ])}
+                  />
+                  {!r.serviceability.cracking.length && (
+                    <p>Contrôle des fissures désactivé.</p>
+                  )}
+                  <h4>Maîtrise de déformation par L/d</h4>
+                  <Table
+                    headers={["Travée", "L/d", "Limite", "Dispense"]}
+                    rows={r.serviceability.deflection.map((c: any) => [
+                      c.label,
+                      c.ratio ?? "—",
+                      c.limit ?? "—",
+                      c.ok ? "Satisfaite" : "Calcul détaillé requis",
+                    ])}
+                  />
+                  {!r.serviceability.deflection.length && (
+                    <p>Contrôle de déformation désactivé.</p>
+                  )}
+                  <p className="hint">
+                    Le contrôle L/d ne fournit pas une flèche réelle. La
+                    fissuration due au retrait ou à la température n’est pas
+                    calculée. ψ2 et l’ouverture admissible sont modifiables dans
+                    les paramètres de matériaux.
+                  </p>
+                </>
+              ) : (
+                <p className="hint">
+                  Activez séparément la fissuration et la maîtrise de
+                  déformation dans les paramètres de matériaux.
+                </p>
+              )}
+            </>
+          ) : (
+            <p>
+              Les contraintes, fissures et déformations ELS du poteau ne sont
+              pas calculées. Le second ordre ELU et le fluage effectif ne
+              constituent pas une vérification ELS.
+            </p>
+          )}
+        </Section>
         <Section title="Contrôles" category="checks">
           <ul className="rc-check-list">
             {[...failed, ...r.checks.filter((c) => c.ok)]

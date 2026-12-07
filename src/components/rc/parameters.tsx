@@ -76,6 +76,14 @@ export function RCParameters({
       next.detailing.allowed_diameters = [next.detailing.phi_l_mm];
     }
     const keys = path.split(".");
+    if (path.startsWith("serviceability.") && !next.serviceability)
+      next.serviceability = {
+        cracking: false,
+        deflection: false,
+        psi2: 0.3,
+        wmax_cm: 0.03,
+        partitions: false,
+      };
     let obj = next;
     for (const k of keys.slice(0, -1)) {
       if (k === "anchorage" && !obj[k])
@@ -85,8 +93,23 @@ export function RCParameters({
     obj[keys.at(-1)!] = value;
     onChange(next);
   };
-  const get = (path: string) =>
-    path.split(".").reduce((v, k) => v[k], m as any);
+  const get = (path: string) => {
+    if (
+      path.startsWith("serviceability.") &&
+      m.kind === "rc-beam" &&
+      !m.serviceability
+    )
+      return (
+        {
+          cracking: false,
+          deflection: false,
+          psi2: 0.3,
+          wmax_cm: 0.03,
+          partitions: false,
+        } as any
+      )[path.split(".")[1]];
+    return path.split(".").reduce((v, k) => v[k], m as any);
+  };
   const num = (
     path: string,
     label: string,
@@ -212,9 +235,40 @@ export function RCParameters({
                 "serviceChecks",
                 "Vérifier les contraintes ELS caractéristiques",
               )}
+              {toggle(
+                "serviceability.cracking",
+                "Vérifier l’ouverture des fissures sous combinaison quasi permanente",
+              )}
+              {toggle(
+                "serviceability.deflection",
+                "Maîtriser la déformation par le rapport portée / hauteur utile (L/d)",
+              )}
+              <FormGrid>
+                {num(
+                  "serviceability.psi2",
+                  "Coefficient quasi permanent ψ2 de Q",
+                  undefined,
+                  0,
+                  1,
+                )}
+                {num(
+                  "serviceability.wmax_cm",
+                  "Ouverture admissible des fissures",
+                  "cm",
+                  0.005,
+                  0.1,
+                )}
+              </FormGrid>
+              {toggle(
+                "serviceability.partitions",
+                "Éléments fragiles ou cloisons : correction de L/d au-delà de 7 m",
+              )}
               <p className="hint">
-                Les profils XD, XF et XS sont ici limités à S500. L’ouverture
-                des fissures et la flèche différée ne sont pas calculées.
+                Les profils XD, XF et XS sont ici limités à S500. Confirmez ψ2
+                et l’ouverture admissible selon la catégorie d’usage et
+                l’exposition. Le contrôle L/d est une dispense de calcul
+                détaillé, il ne calcule pas une flèche réelle. La fissuration
+                due au retrait ou à la température reste hors périmètre.
                 L’exposition ne détermine pas automatiquement l’enrobage de
                 durabilité.
               </p>

@@ -680,7 +680,7 @@ def run(model):
     if not model['serviceChecks']:warnings.append('Vérification des contraintes ELS désactivée par l’utilisateur.')
     limits=['Flèche différée, ouverture des fissures, feu, fatigue, torsion et poinçonnement non calculés.',
             'Section constante ; charges réparties G/Q ; au plus huit travées. Les charges ponctuelles doivent rester dans l’analyse structurale dédiée.',
-            'Durabilité de l’enrobage et conditions d’adhérence à confirmer ; les ancrages courbes ne sont pas dimensionnés.']
+            'Durabilité de l’enrobage et conditions d’adhérence à confirmer ; ancrages longitudinaux droits ou coudés à 90° uniquement. Crochets de cadres à 90° ou 135° ; autres façonnages hors domaine.']
     traces=[]
     for i,l in enumerate(L):
         pts=[]

@@ -20,30 +20,30 @@ projets du catalogue. Le critère est le sens du pictogramme en contexte, et
 non son appartenance à une bibliothèque. L’audit est heuristique ; il ne
 prétend pas être un test de compréhension auprès d’utilisateurs.
 
-| Destination                              | Avant                                  | Décision et dessin retenu                                                                    |
-| ---------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Matériaux BA                             | Couches superposées                    | Béton et barres d’acier ; les couches évoquaient plutôt des calques.                         |
-| Actions BA                               | Flèche vers le bas                     | Plusieurs forces sur une poutre ; évite la confusion avec descendre/télécharger.             |
-| Armatures BA                             | Composants abstraits                   | Cadre fermé avec retours et quatre barres longitudinales en coupe.                           |
-| Méthode d’analyse BA                     | Curseurs de réglage                    | Poutre sur appuis et signe de sommation ; distingue la méthode des paramètres généraux.      |
-| Ajouter une travée BA                    | Plus seul                              | Travée sur appuis avec plus ; le plus générique reste réservé aux menus d’ajout.             |
-| Résultats des analyses, BA et bâtiment   | Document avec graphique                | Tableau de valeurs ; distinct de la note PDF et des diagrammes du dessin.                    |
-| Note de calcul, tous les projets         | Document avec flèche de téléchargement | Feuille PDF ; le bouton prépare les chapitres, il ne télécharge pas immédiatement le projet. |
-| Plan de ferraillage BA                   | Compas de dessin                       | Plan avec coupe armée, cotes et cartouche.                                                   |
-| Dimensions types                         | Livre ouvert                           | Catalogue contenant des profils I et H.                                                      |
-| Enregistrement terminé, tous les projets | Coche seule                            | Disquette avec coche ; ne ressemble plus au bouton de validation d’un formulaire.            |
-| Ajouter/dupliquer un niveau              | Plus / deux feuilles                   | Plancher avec poteaux et plus / deux planchers copiés.                                       |
-| Monter/descendre le niveau               | Flèches seules                         | Plancher et flèche ; ces actions réordonnent le niveau.                                      |
-| Grille du niveau actif                   | Quatre cases                           | Axes, intersections et ligne de cote ; évoque la trame et les portées.                       |
-| Toiture                                  | Maison                                 | Ferme de toiture avec arbalétriers et entrait ; évite le symbole d’accueil.                  |
-| Vérifier les liaisons du bâtiment        | Liste cochée                           | Barres reliées à un nœud et loupe ; ne présente pas le modèle comme déjà validé.             |
-| Ajouter un appui                         | Réseau de points                       | Appui triangulé et ligne de sol.                                                             |
-| Ajouter une charge répartie              | Flèche de tri                          | Flèches de chargement sur une barre.                                                         |
-| Ajouter un moment                        | Flèche circulaire isolée               | Couple appliqué à une barre ; distinct de rétablir/actualiser.                               |
-| Ajouter une barre / un poteau            | Moins / colonnes de mise en page       | Barre entre deux nœuds / poteau sur son pied.                                                |
-| Rotule / tronçon de section              | Point / rectangle isolés               | Articulation entre barres / portion délimitée de poutre.                                     |
-| Travées X/Y du bâtiment                  | Cases génériques                       | Trame et flèche dans la direction d’extension.                                               |
-| Diagramme des rotations                  | Courbe ondulée                         | Section inclinée, arc de rotation et θ ; distinct de la déformée.                            |
+| Destination                              | Avant                                  | Décision et dessin retenu                                                                                |
+| ---------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Matériaux BA                             | Couches superposées                    | Béton et barres d’acier ; les couches évoquaient plutôt des calques.                                     |
+| Actions BA                               | Flèche vers le bas                     | Plusieurs forces sur une poutre ; évite la confusion avec descendre/télécharger.                         |
+| Armatures BA                             | Composants abstraits                   | Cadre fermé avec retours et quatre barres longitudinales en coupe.                                       |
+| Méthode d’analyse BA                     | Curseurs de réglage                    | Poutre sur appuis et signe de sommation ; distingue la méthode des paramètres généraux.                  |
+| Ajouter une travée BA                    | Plus seul                              | Travée sur appuis avec plus ; le plus générique reste réservé aux menus d’ajout.                         |
+| Résultats des analyses, BA et bâtiment   | Document avec graphique                | Tableau de valeurs ; distinct de la note PDF et des diagrammes du dessin.                                |
+| Note de calcul, tous les projets         | Document avec flèche de téléchargement | Feuille PDF ; le bouton prépare les chapitres, il ne télécharge pas immédiatement le projet.             |
+| Plan de ferraillage BA                   | Compas de dessin                       | Plan avec coupe armée, cotes et cartouche.                                                               |
+| Dimensions types                         | Livre ouvert                           | Section carrée avec flèches à double sens en largeur et en hauteur, selon la demande du 7 décembre 2026. |
+| Enregistrement terminé, tous les projets | Coche seule                            | Disquette avec coche ; ne ressemble plus au bouton de validation d’un formulaire.                        |
+| Ajouter/dupliquer un niveau              | Plus / deux feuilles                   | Plancher avec poteaux et plus / deux planchers copiés.                                                   |
+| Monter/descendre le niveau               | Flèches seules                         | Plancher et flèche ; ces actions réordonnent le niveau.                                                  |
+| Grille du niveau actif                   | Quatre cases                           | Axes, intersections et ligne de cote ; évoque la trame et les portées.                                   |
+| Toiture                                  | Maison                                 | Ferme de toiture avec arbalétriers et entrait ; évite le symbole d’accueil.                              |
+| Vérifier les liaisons du bâtiment        | Liste cochée                           | Barres reliées à un nœud et loupe ; ne présente pas le modèle comme déjà validé.                         |
+| Ajouter un appui                         | Réseau de points                       | Appui triangulé et ligne de sol.                                                                         |
+| Ajouter une charge répartie              | Flèche de tri                          | Flèches de chargement sur une barre.                                                                     |
+| Ajouter un moment                        | Flèche circulaire isolée               | Couple appliqué à une barre ; distinct de rétablir/actualiser.                                           |
+| Ajouter une barre / un poteau            | Moins / colonnes de mise en page       | Barre entre deux nœuds / poteau sur son pied.                                                            |
+| Rotule / tronçon de section              | Point / rectangle isolés               | Articulation entre barres / portion délimitée de poutre.                                                 |
+| Travées X/Y du bâtiment                  | Cases génériques                       | Trame et flèche dans la direction d’extension.                                                           |
+| Diagramme des rotations                  | Courbe ondulée                         | Section inclinée, arc de rotation et θ ; distinct de la déformée.                                        |
 
 Les engrenages des paramètres, le calculateur, l’œil, le crayon, la corbeille,
 le clavier, l’aide, l’export de projet, le retour, le plus des menus et les

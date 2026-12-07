@@ -69,6 +69,52 @@ export function pdfText(
   };
 }
 function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
+  if (block.kind === "heading")
+    return {
+      text: block.text,
+      fontSize: 11,
+      bold: true,
+      color: "#17243f",
+      margin: [0, 13, 0, 5],
+      headlineLevel: 2,
+    };
+  if (block.kind === "calculation") {
+    const math = (latex: string): Content => {
+      const m = latexSvg(latex, 10, 485);
+      return {
+        svg: m.svg,
+        width: m.width,
+        height: m.height,
+        margin: [8, 3, 0, 5],
+      };
+    };
+    return {
+      unbreakable: true,
+      margin: [0, 6, 0, 9],
+      stack: [
+        {
+          text: block.title,
+          bold: true,
+          color: "#17243f",
+          margin: [0, 0, 0, 3],
+        },
+        {
+          text: block.reference,
+          fontSize: 7,
+          color: "#56637a",
+          margin: [0, 0, 0, 4],
+        },
+        { ...pdfText(block.explanation), margin: [0, 0, 0, 4] } as Content,
+        math(block.formula),
+        { text: "Application numérique", fontSize: 7, color: "#56637a" },
+        math(block.substitution),
+        math(`\\boxed{${block.result}}`),
+        ...(block.conclusion
+          ? [{ ...pdfText(block.conclusion), margin: [0, 2, 0, 0] } as Content]
+          : []),
+      ],
+    };
+  }
   if (block.kind === "text")
     return { ...pdfText(block.text), margin: [0, 4, 0, 8] } as Content;
   if (block.kind === "formula") {
@@ -167,7 +213,7 @@ export function reportDocument(
     },
   ];
   const technical = report.sections.some((s) =>
-    s.blocks.some((b) => b.kind === "plan"),
+    s.blocks.some((b) => b.kind === "plan" || b.kind === "calculation"),
   );
   const sheets: ReportBlock[] = [];
   for (const [i, s] of report.sections.entries()) {
@@ -278,7 +324,7 @@ export function reportDocument(
       ],
     }),
     pageBreakBefore: (current, following) =>
-      current.headlineLevel === 1 && following.length === 0,
+      !!current.headlineLevel && following.length === 0,
     content,
   };
 }

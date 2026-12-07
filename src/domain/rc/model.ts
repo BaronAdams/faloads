@@ -273,6 +273,15 @@ export const rcBeamSchema = z
       .max(9),
     selfWeight: z.boolean(),
     serviceChecks: z.boolean(),
+    serviceability: z
+      .object({
+        cracking: z.boolean(),
+        deflection: z.boolean(),
+        psi2: f.min(0).max(1),
+        wmax_cm: f.min(0.005).max(0.1),
+        partitions: z.boolean(),
+      })
+      .optional(),
     analysis: z.object({
       method: z.enum(["elastic", "plastic", "compare"]),
       reference: z.enum(["elastic", "plastic"]),
@@ -400,6 +409,13 @@ export function rcColumnDefaults(fck = 25): RCColumnModel {
 export function rcBeamDefaults(fck = 25): RCBeamModel {
   return {
     kind: "rc-beam",
+    serviceability: {
+      cracking: true,
+      deflection: true,
+      psi2: 0.3,
+      wmax_cm: 0.03,
+      partitions: false,
+    },
     version: 1,
     sectionTypes: sectionCatalogue(),
     section: {

@@ -206,7 +206,10 @@ test("EC2 beam requires construction, applies a transaction, computes bars and e
     .getByRole("button", { name: "Préparer la note de calcul", exact: true })
     .click();
   dialog = page.getByRole("dialog", { name: "Préparer la note de calcul" });
-  await expect(dialog.getByRole("checkbox")).toHaveCount(7);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(8);
+  await expect(
+    dialog.getByRole("checkbox", { name: "Vérifications ELS", exact: false }),
+  ).toBeChecked();
   await dialog
     .getByRole("button", { name: "Tout retirer", exact: true })
     .click();

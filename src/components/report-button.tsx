@@ -46,7 +46,7 @@ export function ReportButton({ project }: { project: Project }) {
     studyAction("report:open");
   };
   useDesktopCommands({ "file:report": show });
-  const generate = async () => {
+  const generate = async (format: "pdf" | "typst" = "pdf") => {
     if (busy || !selected.length) return;
     const invalid = document.querySelector<HTMLInputElement>("input:invalid");
     if (invalid) {
@@ -66,6 +66,28 @@ export function ReportButton({ project }: { project: Project }) {
         choices,
         workspace.profile.name,
       );
+      if (format === "typst") {
+        setPhase("Composition de la source Typst autonome…");
+        const [{ generateReportTypst }, { saveArtifact }] = await Promise.all([
+          import("@/lib/report-typst"),
+          import("@/lib/report-export"),
+        ]);
+        const source = await generateReportTypst(report);
+        if (
+          await saveArtifact(
+            `${snapshot.name}-note-de-calcul.typ`,
+            new TextEncoder().encode(source),
+            "text/plain;charset=utf-8",
+            "Source Typst",
+          )
+        ) {
+          toast.success(
+            "Source Typst exportée. Arial doit être disponible pour sa compilation.",
+          );
+          setOpen(false);
+        }
+        return;
+      }
       setPhase("Mise en page des expressions et des tableaux…");
       const { generateReportPdf } = await import("@/lib/report-pdf");
       const bytes = await generateReportPdf(report);
@@ -192,7 +214,9 @@ export function ReportButton({ project }: { project: Project }) {
           <p className="hint">
             PDF A4 · expressions LaTeX · tableaux paginés · date et heure de
             génération et numéros de page. Les méthodes simplifiées restent
-            identifiées comme telles.
+            identifiées comme telles. La source Typst contient les mêmes étapes
+            et les dessins vectoriels ; Arial doit être disponible pour la
+            compiler.
           </p>
           {error && (
             <p role="alert" className="field-error">
@@ -212,6 +236,13 @@ export function ReportButton({ project }: { project: Project }) {
               onClick={() => setOpen(false)}
             >
               Annuler
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !selected.length}
+              onClick={() => void generate("typst")}
+            >
+              Source Typst
             </Button>
             <Button
               disabled={busy || !selected.length}
