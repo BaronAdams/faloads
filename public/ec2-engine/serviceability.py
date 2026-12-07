@@ -1,8 +1,9 @@
 """Scoped EC2 serviceability checks for constant-section G/Q beams.
 
 7.3.4: load-induced cracking in pure bending, quasi-permanent elastic cases,
-actual bars at the investigated station. 7.4.2: span/depth exemption, NOT a
-calculation of instantaneous, deferred or post-partition deflection.
+actual bars at the investigated station. 7.4.2: span/depth exemption.
+7.4.3: optional curvature integration, linear creep and free shrinkage.
+Post-partition loading history is not covered.
 No changes to the supplied skill engines or to their ELU design algorithms.
 """
 import math
@@ -90,25 +91,26 @@ def apply_beam_serviceability(m,r):
     enabled=options.get('cracking',True);deflection=options.get('deflection',True)
     psi=options.get('psi2',.3);wmax=options.get('wmax_cm',.03)
     if not 0<=psi<=1 or not .005<=wmax<=.1:raise ValueError('Paramètres ELS hors domaine : vérifier ψ2 et l’ouverture admissible.')
-    data=dict(cracking=[],deflection=[],psi2=psi,wmax_cm=wmax,
+    data=dict(cracking=[],deflection=[],curvature=[],psi2=psi,wmax_cm=wmax,
               assumptions=['Combinaisons ELS élastiques, sans redistribution plastique ; ψ2 commun aux charges Q, à confirmer selon leur catégorie.',
-                           'Fissuration due aux charges en flexion simple ; retrait, température, déformations imposées et fissuration précoce non calculés.',
+                           'Ouverture des fissures dues aux charges en flexion simple ; fissures dues au retrait, à la température, aux déformations imposées et précoces non prédites.',
                            'Maîtrise de déformation par L/d EC2 7.4.2 : dispense du calcul détaillé ; aucune flèche réelle ni flèche après cloisons n’est calculée.'])
     qp=[]
     if enabled:
         for case in r['service_cases']:
             q=[r['permanent_kN_m'][i]+(psi*r['variable_kN_m'][i] if case['pattern'][i] else 0) for i in range(len(L))]
             qp.append(dict(q=q,moments=moments(L,q,m['supports'][0]['condition'],m['supports'][-1]['condition']),name=case['name']))
+    def layouts_at(i,x):
+        out=[]
+        for key in ['bottom','top']:
+            groups=[g for g in r['bars'][i][key]['groups'] if g['start_m']-1e-8<=x<=g['end_m']+1e-8]
+            if not all('bars' in g for g in groups):return None
+            rods=[b for g in groups for b in g['bars']]
+            if not rods:return None
+            out.append(summarize(rods))
+        return out
     for i,l in enumerate(L):
-        def layouts(x):
-            out=[]
-            for key in ['bottom','top']:
-                groups=[g for g in r['bars'][i][key]['groups'] if g['start_m']-1e-8<=x<=g['end_m']+1e-8]
-                if not all('bars' in g for g in groups):return None
-                rods=[b for g in groups for b in g['bars']]
-                if not rods:return None
-                out.append(summarize(rods))
-            return out
+        def layouts(x):return layouts_at(i,x)
         if enabled:
             xmin,xmax=r['bars'][i]['bottom']['domain_m']
             points={xmin,xmax,l/2,r['spans'][i]['x_m']}
@@ -144,12 +146,22 @@ def apply_beam_serviceability(m,r):
                 c=slenderness_control(sec,mat,l,dmm,s['As1_req_mm2'],s['As2_req_mm2'],lay[0]['area_mm2'],K,options.get('partitions',False))
             else:c=dict(ok=False,reason='Barres réelles indisponibles à mi-travée.')
             c.update(span=i+1,label=m['spans'][i]['name']);data['deflection'].append(c)
+    if options.get('curvature',False):
+        from beam_deflection import beam_deflections
+        data['curvature']=beam_deflections(m,r,options,layouts_at)
+        data['assumptions'][-1]='L/d est une dispense indépendante du calcul de flèche par courbures (EC2 7.4.3). Flèches instantanée et finale sous QP, sans redistribution ELU ; courbures et rotations compatibles entre travées.'
+        data['assumptions'].extend(['Ecm : valeur saisie ou relation EC2 pour granulats de quartzite ; fluage φ et retrait libre εcs saisis, à confirmer pour l’âge, l’humidité et le ciment du projet.',
+            'Fluage linéaire seulement (σc,QP ≤ 0,45 fck). Retrait inclus dans les courbures, sans prédiction des fissures de retrait empêché ni historique de fissuration antérieur.',
+            'Limite totale choisie L/n (L/250 par défaut). Flèche après pose des cloisons (souvent L/500) non vérifiée : historique de construction non renseigné.',
+            'Béton brut + αe fois les aciers réels pour les sections homogénéisées ; cages de rive prolongées jusqu’aux axes des appuis pour l’intégration.'])
+    for c in data['curvature']:
+        r['checks'].append(check('Flèche finale QP par courbures — '+c['label'],c.get('final_cm'),c.get('limit_cm'),c['ok'],'cm'))
     for c in data['cracking']:
         r['checks'].append(check('Fissuration sous QP — '+c['label']+(' (nappe haute)' if c.get('negative') else ' (nappe basse)'),c.get('wk_cm'),wmax,c['ok'],'cm'))
-    for c in data['deflection']:
+    for c in ([] if options.get('curvature',False) else data['deflection']):
         r['checks'].append(check('Maîtrise de déformation par L/d — '+c['label'],c.get('ratio'),c.get('limit'),c['ok']))
     r['serviceability']=data
-    if enabled or deflection:
+    if enabled or deflection or options.get('curvature',False):
         r['limits']=[x for x in r['limits'] if not x.startswith('Flèche différée, ouverture')]
         r['limits'].extend(data['assumptions'])
         r['limits'].append('Feu, fatigue, torsion et poinçonnement non calculés. Les contrôles de fissuration portent sur les stations examinées, dont les maxima de moment et les changements de ferraillage ; ils ne sont pas une preuve d’un maximum global exact.')

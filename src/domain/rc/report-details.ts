@@ -12,6 +12,10 @@ const n = (x: number) => {
     .toString()
     .replace(/e([+-]?\d+)/, "\\times10^{$1}");
 };
+const plain = (x: number) =>
+  Number(x.toPrecision(6)).toLocaleString("fr-FR", {
+    maximumSignificantDigits: 6,
+  });
 const heading = (b: ReportBlock[], text: string) =>
   b.push({ kind: "heading", text });
 const prose = (b: ReportBlock[], text: string) =>
@@ -762,6 +766,12 @@ export function serviceabilityDetails(
         `${n(data.wmax_cm)} cm`,
         c.ok ? "Satisfait" : "À corriger / non justifié",
       ]),
+      ...(data.curvature ?? []).map((c: any) => [
+        `${c.label} · flèche finale QP`,
+        c.final_cm == null ? "Non calculée" : `${n(c.final_cm)} cm`,
+        c.limit_cm == null ? "—" : `${n(c.limit_cm)} cm (L/${c.limit_divisor})`,
+        c.ok ? "Satisfait" : c.verified ? "À corriger" : "Non justifié",
+      ]),
       ...data.deflection.map((c: any) => [
         `${c.label} · L/d`,
         c.ratio == null ? "Non calculé" : n(c.ratio),
@@ -884,6 +894,77 @@ export function serviceabilityDetails(
       c.ok
         ? "La dispense de calcul détaillé est satisfaite dans ce domaine. Il ne s’agit pas d’une valeur calculée de flèche."
         : "Dispense non satisfaite : un calcul détaillé de déformation avec fissuration, fluage et retrait est nécessaire.",
+    );
+  }
+  for (const c of data.curvature ?? []) {
+    heading(b, `${c.label} — calcul de la flèche par courbures`);
+    if (c.final_cm == null) {
+      prose(b, c.reason);
+      continue;
+    }
+    prose(
+      b,
+      `Calcul sous ${c.case}, combinaison quasi permanente. Intégration des courbures par morceaux, avec stations aux changements de barres. Les moments d’appui de service sont résolus par continuité des rotations, sans redistribution ELU. Maximum final à x = ${n(c.x_m)} m. L’extrême instantané est recherché séparément parmi les cas de charge.`,
+    );
+    calc(
+      b,
+      "Module effectif et retrait",
+      "EC2 3.1.3, 7.4.3 (7.20)",
+      "Ecm automatique : 22 000 [(fck + 8)/10]^0,3 MPa pour granulats de quartzite, ou valeur saisie. φ et le retrait libre total sont des hypothèses à confirmer, pas des valeurs déduites de l’humidité ou de l’âge.",
+      "E_{c,eff}=E_{cm}/(1+\\varphi)",
+      `E_{c,eff}=${n(c.Ecm_MPa)}/(1+${n(c.creep_phi)}),\\quad\\varepsilon_{cs}=${n(c.shrinkage_micro)}\\times10^{-6}`,
+      `E_{c,eff}=${n(c.Ec_eff_MPa)}\\,\\mathrm{MPa}`,
+    );
+    calc(
+      b,
+      "États non fissuré et fissuré",
+      "EC2 7.4.3 ; sections homogénéisées",
+      "Les aciers sont ceux réellement présents à chaque station. L’état I conserve le béton tendu ; l’état II l’ignore et résout l’axe neutre par équilibre. Convention du cours : béton brut + αe As. Le moment de première fissuration utilise Ecm à 28 jours, sans historique de fissuration antérieur.",
+      "\\alpha_e=E_s/E_{c,eff},\\quad M_{cr}=f_{ctm}I_{I,inst}/(h-x_{I,inst})",
+      `M_{cr}=1000\\times${n(r.materials.fctm)}\\times${n(c.I1_inst_m4)}/(${n(c.h_m)}-${n(c.x1_inst_m)})`,
+      `I_I=${n(c.I1_m4)}\\,\\mathrm{m^4},\\quad I_{II}=${n(c.I2_m4)}\\,\\mathrm{m^4}`,
+      `Axes neutres depuis la face comprimée : xI = ${plain(c.x1_m)} m, xII = ${plain(c.x2_m)} m ; Mcr = ${plain(c.Mcr_kNm)} kN·m.`,
+    );
+    calc(
+      b,
+      "Interpolation des courbures",
+      "EC2 7.4.3 (7.18–7.19)",
+      "ζ = 0 avant première fissuration ; après fissuration, β = 1 pour l’instantané et β = 0,5 pour le chargement de longue durée. Chaque cas réel est intégré séparément : une enveloppe de moments n’est jamais intégrée.",
+      "\\zeta=1-\\beta(M_{cr}/M)^2,\\qquad\\kappa_M=\\frac{M}{E_{c,eff}}\\left(\\frac{1-\\zeta}{I_I}+\\frac{\\zeta}{I_{II}}\\right)",
+      `M=${n(c.M_kNm)}\\,\\mathrm{kN\\,m},\\quad M_{cr}=${n(c.Mcr_kNm)}\\,\\mathrm{kN\\,m},\\quad\\beta=${n(c.beta)},\\quad\\zeta=${n(c.zeta)}`,
+      `\\kappa_M=${n(c.load_curvature_per_m)}\\,\\mathrm{m^{-1}}`,
+    );
+    calc(
+      b,
+      "Courbure de retrait",
+      "EC2 7.4.3 (7.21)",
+      "S est le moment statique algébrique des aciers par rapport à l’axe neutre de l’état considéré. Le retrait est positif en contraction ; son effet peut amplifier ou réduire une courbure selon la dissymétrie des nappes. Les déplacements d’appui sont nuls, les rotations continues et les rotations d’encastrement nulles.",
+      "\\kappa_{cs}=\\varepsilon_{cs}\\alpha_e\\left[(1-\\zeta)S_I/I_I+\\zeta S_{II}/I_{II}\\right],\\quad v''=-(\\kappa_M+\\kappa_{cs})",
+      `\\varepsilon_{cs}=${n(c.shrinkage_micro)}\\times10^{-6},\\quad\\alpha_e=${n(c.alpha_e)},\\quad S_I=${n(c.S1_m3)}\\,\\mathrm{m^3},\\quad S_{II}=${n(c.S2_m3)}\\,\\mathrm{m^3}`,
+      `\\kappa_{cs}=${n(c.shrinkage_curvature_per_m)}\\,\\mathrm{m^{-1}},\\quad\\kappa=${n(c.curvature_per_m)}\\,\\mathrm{m^{-1}}`,
+    );
+    calc(
+      b,
+      "Intégration des courbures et compatibilité",
+      "EC2 7.4.3 ; intégration numérique",
+      "Dans chaque travée, les conditions de déplacement nul fixent la constante d’intégration. Les moments d’appui sont ajustés pour la continuité des rotations et les encastrements. La courbure est interpolée linéairement entre stations, puis intégrée exactement par morceaux.",
+      "v(x)=\\frac{x}{L}\\int_0^L(L-s)\\kappa(s)\\,ds-\\int_0^x(x-s)\\kappa(s)\\,ds",
+      `L=${n(c.L_m)}\\,\\mathrm m,\\quad x_{max,final}=${n(c.x_m)}\\,\\mathrm m,\\quad |\\Delta\\theta|_{max}=${n(c.residual_rad)}\\,\\mathrm{rad}`,
+      `f_{inst,qp}=${n(c.instantaneous_cm)}\\,\\mathrm{cm},\\quad f_{final,qp}=${n(c.final_cm)}\\,\\mathrm{cm}`,
+      `Convergence après ${c.iterations} itération(s). Maximum instantané : ${c.instantaneous_case}, x = ${plain(c.instantaneous_x_m)} m. ${c.reason || "Domaine du fluage linéaire et de l’acier élastique contrôlé aux stations de ce cas."}`,
+    );
+    calc(
+      b,
+      "Limite de flèche totale",
+      "EC2 7.4.1 ; exigence choisie pour le projet",
+      "L/250 est la valeur initiale proposée pour l’aspect et l’usage ; la limite applicable doit être confirmée. La flèche supplémentaire après pose des cloisons, souvent limitée à L/500, exige un historique de construction et n’est pas vérifiée ici.",
+      "f_{final,qp}\\le f_{lim}=L/n",
+      `f_{lim}=100\\times${n(c.L_m)}/${c.limit_divisor}`,
+      `f_{lim}=${n(c.limit_cm)}\\,\\mathrm{cm}`,
+      c.ok
+        ? "Limite totale satisfaite dans les hypothèses retenues."
+        : c.reason ||
+            "Flèche finale supérieure à la limite choisie : revoir la section, les aciers ou les hypothèses.",
     );
   }
 }

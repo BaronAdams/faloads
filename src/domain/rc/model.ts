@@ -280,6 +280,15 @@ export const rcBeamSchema = z
         psi2: f.min(0).max(1),
         wmax_cm: f.min(0.005).max(0.1),
         partitions: z.boolean(),
+        curvature: z.boolean().optional(),
+        Ecm_MPa: f
+          .min(0)
+          .max(60000)
+          .refine((n) => n === 0 || n >= 5000)
+          .optional(),
+        creep_phi: f.min(0).max(10).optional(),
+        shrinkage_micro: f.min(0).max(2000).optional(),
+        limit_total: f.int().min(100).max(2000).optional(),
       })
       .optional(),
     analysis: z.object({
@@ -415,6 +424,11 @@ export function rcBeamDefaults(fck = 25): RCBeamModel {
       psi2: 0.3,
       wmax_cm: 0.03,
       partitions: false,
+      curvature: true,
+      Ecm_MPa: 0,
+      creep_phi: 2,
+      shrinkage_micro: 300,
+      limit_total: 250,
     },
     version: 1,
     sectionTypes: sectionCatalogue(),

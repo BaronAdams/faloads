@@ -94,6 +94,18 @@ export function RCParameters({
     onChange(next);
   };
   const get = (path: string) => {
+    if (path.startsWith("serviceability.") && m.kind === "rc-beam") {
+      const key = path.split(".")[1];
+      const defaults: Record<string, unknown> = {
+        curvature: false,
+        Ecm_MPa: 0,
+        creep_phi: 2,
+        shrinkage_micro: 300,
+        limit_total: 250,
+      };
+      if (key in defaults)
+        return (m.serviceability as any)?.[key] ?? defaults[key];
+    }
     if (
       path.startsWith("serviceability.") &&
       m.kind === "rc-beam" &&
@@ -263,14 +275,60 @@ export function RCParameters({
                 "serviceability.partitions",
                 "Éléments fragiles ou cloisons : correction de L/d au-delà de 7 m",
               )}
+              {toggle(
+                "serviceability.curvature",
+                "Calculer la flèche par intégration des courbures (EC2 7.4.3)",
+              )}
+              {get("serviceability.curvature") && (
+                <>
+                  <FormGrid>
+                    {num(
+                      "serviceability.Ecm_MPa",
+                      "Module Ecm (0 = relation EC2)",
+                      "MPa",
+                      0,
+                      60000,
+                    )}
+                    {num(
+                      "serviceability.creep_phi",
+                      "Coefficient de fluage φ",
+                      undefined,
+                      0,
+                      10,
+                    )}
+                    {num(
+                      "serviceability.shrinkage_micro",
+                      "Retrait libre εcs",
+                      "µm/m",
+                      0,
+                      2000,
+                    )}
+                    {num(
+                      "serviceability.limit_total",
+                      "Diviseur de la limite L/n",
+                      undefined,
+                      100,
+                      2000,
+                    )}
+                  </FormGrid>
+                  <p className="hint">
+                    Hypothèses initiales à confirmer : φ = 2, retrait = 300 µm/m
+                    et limite L/250. Ecm automatique suppose des granulats de
+                    quartzite. Le fluage dépend notamment de l’âge, de
+                    l’humidité et du ciment. Le retrait est positif en
+                    contraction. Flèches sous QP ; historique de construction et
+                    flèche après pose des cloisons non vérifiés.
+                  </p>
+                </>
+              )}
               <p className="hint">
                 Les profils XD, XF et XS sont ici limités à S500. Confirmez ψ2
                 et l’ouverture admissible selon la catégorie d’usage et
                 l’exposition. Le contrôle L/d est une dispense de calcul
-                détaillé, il ne calcule pas une flèche réelle. La fissuration
-                due au retrait ou à la température reste hors périmètre.
-                L’exposition ne détermine pas automatiquement l’enrobage de
-                durabilité.
+                détaillé ; activez les courbures pour une valeur calculée. La
+                fissuration due au retrait ou à la température reste hors
+                périmètre. L’exposition ne détermine pas automatiquement
+                l’enrobage de durabilité.
               </p>
             </Group>
           </>

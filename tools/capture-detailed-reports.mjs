@@ -179,6 +179,16 @@ try {
         .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
         .click();
       let form = page.getByRole("dialog");
+      await form
+        .getByRole("button", { name: "Matériaux", exact: true })
+        .click();
+      await form
+        .getByLabel("Coefficient de fluage φ", { exact: true })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `${out}/els-parametres-${phone ? "mobile" : "desktop"}.png`,
+        animations: "disabled",
+      });
       await form.getByRole("button", { name: "Méthode", exact: true }).click();
       await form
         .getByRole("combobox", {
@@ -209,6 +219,13 @@ try {
         .getByTestId("rc-results")
         .getByRole("button", { name: "ELS", exact: true })
         .click();
+      await page
+        .getByTestId("rc-results")
+        .getByRole("heading", {
+          name: "Flèche par intégration des courbures",
+          exact: true,
+        })
+        .scrollIntoViewIfNeeded();
       await page.screenshot({
         path: `${out}/els-${phone ? "mobile" : "desktop"}.png`,
         animations: "disabled",

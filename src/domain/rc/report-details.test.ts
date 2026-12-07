@@ -86,6 +86,12 @@ describe("Stepwise BA calculation notes", () => {
           expect(c.explanation.length).toBeGreaterThan(20);
           for (const latex of [c.formula, c.substitution, c.result]) {
             expect(latex).not.toMatch(/undefined|NaN|Infinity/);
+            expect(latex).not.toMatch(
+              /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/,
+            );
+            expect(latex).not.toMatch(
+              /(?<!\\)\b(?:kappa|zeta|varepsilon|qquad|mathrm)\b/,
+            );
             expect(latexSvg(latex).svg).not.toContain("merror");
           }
         }
@@ -99,6 +105,9 @@ describe("Stepwise BA calculation notes", () => {
     const els = report.sections.find((s) => s.id === "service")!;
     const all = JSON.stringify(els);
     expect(all).toContain("Ouverture calculée");
+    expect(all).toContain("calcul de la flèche par courbures");
+    expect(all).toContain("flèche finale QP");
+    expect(all).toContain("0,45 fck");
     expect(all).toContain("ne s’agit pas d’une valeur calculée de flèche");
     const summary = buildRCReport(
       p,

@@ -18,7 +18,7 @@ les formules du document ne sont pas un second moteur de dimensionnement.
 - Cisaillement : VEd non réduit et réduit distincts, VRd,c, bielles, Asw/s,
   cadres, espacements, décalage et tableaux d’ancrage existants.
 - ELS poutres : contraintes caractéristiques ; fissuration sous G + ψ2 Q ;
-  maîtrise de déformation par L/d. Les résultats ont une catégorie ELS dédiée.
+  dispense de déformation par L/d et calcul par courbures avec fluage/retrait. Les résultats ont une catégorie ELS dédiée.
 
 Les unités sont m pour d/z, cm² pour les aciers et cm pour les espacements et
 ouvertures de fissures. Les diamètres et l’enrobage restent en mm.
@@ -44,7 +44,7 @@ quasi permanents, avec les barres réellement présentes aux stations examinées
 Les positions incluent les maxima de moment, les changements de ferraillage et
 un maillage. Les cas de tension supérieure et inférieure sont examinés séparément.
 Ce contrôle ne démontre pas un maximum global exact entre toutes les stations.
-Retrait, température, déformations imposées et fissuration précoce restent hors
+Les fissures dues au retrait, à la température, aux déformations imposées et à la fissuration précoce restent hors
 du modèle. ψ2 et wmax sont explicites et modifiables ; 0,3 et 0,03 cm sont des
 valeurs initiales à confirmer, pas des limites universelles de l’EC2.
 
@@ -54,6 +54,26 @@ Il n’affiche pas une flèche réelle, une flèche différée ou après cloison
 est plafonnée à 1,5 par prudence, choix de l’application explicitement indiqué.
 Une travée unique encastrée garde K = 1 par prudence. Les cloisons fragiles
 entraînent une correction pour les portées supérieures à 7 m.
+
+Le calcul optionnel EC2 7.4.3 fournit maintenant les flèches instantanée et
+finale sous G + ψ2 Q. Il interpole les états I/II, avec les aciers présents aux
+stations et aux arrêts de barres. Les moments d’appui ELS sont résolus pour
+assurer la continuité des rotations ; les cas de charge sont intégrés séparément.
+Le fluage utilise Ecm/(1+φ) ; la courbure de retrait est ajoutée avec son signe.
+La flèche est présentée en cm et comparée à L/n, n=250 initialement.
+
+Les paramètres Matériaux proposent Ecm (0=relation EC2/quartzite), φ, retrait
+libre et n. φ=2 et 300µm/m sont des hypothèses initiales explicites à confirmer.
+La courbure de retrait ne vérifie pas les fissures de retrait empêché.
+Le domaine du fluage linéaire σc,QP≤0,45fck et les aciers élastiques sont
+contrôlés ; dépassement ou non-convergence ne produit pas de statut conforme.
+Le modèle ne suit pas l’historique de construction, les fissurations antérieures
+ou précoces ; la flèche après pose des cloisons reste non vérifiée.
+Les anciennes études n’activent pas silencieusement le calcul par courbures.
+
+Le [skill flexion simple](../.agents/skills/ec2-flexion-simple/SKILL.md) installé
+est désormais versionné avec un [complément ELS](../.agents/skills/ec2-flexion-simple/references/els-fissuration-fleche.md)
+détaillant les formules, sources réellement lues, domaines et exemples.
 
 Les contraintes, fissures et déformations ELS du **poteau** ne sont pas encore
 calculées. La note et la catégorie ELS le disent explicitement. Le fluage
@@ -67,6 +87,7 @@ Consultation le 7 décembre 2026, référentiel EN 1992-1-1 de première génér
 - Jean Roux, [Pratique de l’Eurocode 2, Eyrolles](https://www.eyrolles.com/BTP/Livre/pratique-de-l-eurocode-2-9782212120448/) : fiche éditeur, sommaire et extraits autorisés. Les développements techniques locaux sont ceux des skills fournis par l’utilisateur, pas une nouvelle lecture intégrale de ce livre.
 - Jean Roux, [Maîtrise de l’Eurocode 2, Eyrolles](https://www.eyrolles.com/BTP/Livre/maitrise-de-l-eurocode-2-9782212121605/) : fiche éditeur et extraits autorisés ; le sommaire confirme les chapitres flambement, fissuration et déformation. L’intégralité payante n’a pas été téléchargée depuis une copie non autorisée.
 - [JRC89037 — Eurocode 2: Design of concrete buildings, worked examples](https://publications.jrc.ec.europa.eu/repository/handle/JRC89037), rapport public complet : §§1.4–1.5, §3.3 ; exemple de fissuration à mi-travée, p.99 : sr,max ≈ 188,1 mm, déformation ≈ 1,09×10⁻³, wk ≈ 0,20 mm. Ce cas est rejoué dans les tests numériques.
+- [The Concrete Centre, Deflection](https://www.concretecentre.com/Structural-design/Eurocode-2/Deflection.aspx) : guide public, méthode des courbures, interpolation I/II, fluage, retrait et précautions sur les charges de construction.
 - Les six skills EC2 fournis, avec leurs formules, cas de référence et limites ; les scripts sources des skills restent inchangés et leurs empreintes sont testées.
 - [Documentation Typst](https://typst.app/docs/), [mise en page](https://typst.app/docs/reference/layout/page/) et [images vectorielles](https://typst.app/docs/reference/visualize/image/).
 
@@ -123,11 +144,20 @@ Aperçus : [démarche en flexion](report-detail-preview/poutre-demarche.png),
 
 - 197 tests TypeScript, dont rendu des formules et substitutions pour rectangle,
   T, compression circulaire, flexion composée A/C et les deux méthodes de second ordre.
-- 37 tests numériques Python, 39 contrôles de références poteaux, et les
-  références de flexion composée ; aucune modification des scripts sources des skills.
+- 47 tests numériques Python, 39 contrôles de références poteaux, et les
+  références de flexion composée, intégration de courbures comparée aux solutions
+  analytiques simple/encastrée/continue, raffinement de maillage et dépassement
+  du domaine de fluage ; aucune modification des scripts sources des skills.
 - Vérifications du bundle de production : WASM local, restrictions CSP Tauri et
   téléchargement d’un vrai PDF pour poutre et poteau.
 - Tests d’interface desktop/mobile : paramètres ELS persistants, choix des
   chapitres, export PDF et Typst, calcul hors ligne et fallback sans worker.
 - Compilation effective des cinq sources avec Typst 0.15.1 et Arial ; inspection
   des pages, des formules, des plans et de leurs pieds de page.
+
+Les paramètres de fluage et de retrait sont visibles sur
+[desktop](report-detail-preview/els-parametres-desktop.png) et
+[mobile](report-detail-preview/els-parametres-mobile.png).
+Le calcul de flèche est détaillé sur les
+[pages de courbures](report-detail-preview/poutre-fleche.png) et
+[d’intégration et de vérification](report-detail-preview/poutre-fleche-suite.png).

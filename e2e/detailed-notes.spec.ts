@@ -19,6 +19,8 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
   await form
     .getByLabel("Coefficient quasi permanent ψ2 de Q", { exact: true })
     .fill("0,4");
+  await form.getByLabel("Coefficient de fluage φ", { exact: true }).fill("1,8");
+  await form.getByLabel("Retrait libre εcs", { exact: true }).fill("250");
   await form.getByRole("button", { name: "Méthode", exact: true }).click();
   await form
     .getByRole("combobox", {
@@ -46,9 +48,10 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
     "Ouverture des fissures sous combinaison quasi permanente",
   );
   await expect(result).toContainText("Maîtrise de déformation par L/d");
-  await expect(result).toContainText(
-    "Le contrôle L/d ne fournit pas une flèche réelle",
-  );
+  await expect(result).toContainText("Flèche par intégration des courbures");
+  await expect(result).toContainText("Finale QP");
+  await expect(result).toContainText("φ = 1,8");
+  await expect(result).toContainText("250,00 µm/m");
   await page
     .getByRole("button", { name: "Revenir au schéma", exact: true })
     .click();
@@ -95,6 +98,8 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
   expect(typst.suggestedFilename()).toMatch(/\.typ$/);
   const source = readFileSync((await typst.path())!, "utf8");
   expect(source).toContain("Application numérique");
+  expect(source).toContain("calcul de la flèche par courbures");
+  expect(source).toContain("après pose des cloisons");
   expect(source).toMatch(/fissuration/i);
   expect(source).toContain('font: "Arial"');
   expect(source).not.toContain("Plans de ferraillage et épures");
@@ -107,4 +112,10 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
   await expect(
     page.getByLabel("Coefficient quasi permanent ψ2 de Q", { exact: true }),
   ).toHaveValue("0,4");
+  await expect(
+    page.getByLabel("Coefficient de fluage φ", { exact: true }),
+  ).toHaveValue("1,8");
+  await expect(
+    page.getByLabel("Retrait libre εcs", { exact: true }),
+  ).toHaveValue("250");
 });

@@ -1,0 +1,207 @@
+<!--
+Gabarit de formulaire d'élicitation pour le skill ec2-flexion-simple (v2).
+À utiliser via mcp__visualize__show_widget (module "elicitation") en Étape 0
+du skill, chaque fois que des données structurantes manquent. Vérifier
+d'abord ce qui est déjà déductible de la conversation/des fichiers joints et
+NE PAS redemander ces champs (retirer le groupe correspondant, ou l'adapter).
+Chaque donnée a son propre groupe — ne jamais réintroduire de bundling
+(plusieurs valeurs distinctes dans un seul champ).
+-->
+<form class="elicit">
+  <div class="elicit-header">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11.586 2a1.5 1.5 0 0 1 1.06.44l2.914 2.914a1.5 1.5 0 0 1 .44 1.06V16.5a1.5 1.5 0 0 1-1.5 1.5h-9a1.5 1.5 0 0 1-1.492-1.347L4 16.5v-13A1.5 1.5 0 0 1 5.5 2zM5.5 3a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V7h-2.5A1.5 1.5 0 0 1 11 5.5V3zm7.04 10.304a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696m0-4a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696M12 5.5a.5.5 0 0 0 .5.5h2.293L12 3.207z"/></svg>
+    <span>Détails de la section à dimensionner</span>
+  </div>
+  <div class="elicit-body">
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quel type de section dois-je dimensionner ?</label>
+      <div class="elicit-pills" data-name="type_section" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Rectangulaire"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:170px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-square" style="font-size:20px" aria-hidden="true"></i>
+          <span><span style="font-size:13px; font-weight:500">Rectangulaire</span><br>
+          <span style="font-size:11px; color:var(--text-muted)">Largeur constante bw=b</span></span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="T"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:170px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-table" style="font-size:20px" aria-hidden="true"></i>
+          <span><span style="font-size:13px; font-weight:500">En T</span><br>
+          <span style="font-size:11px; color:var(--text-muted)">Avec table de compression</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quel diagramme contrainte-déformation de l'acier veux-tu utiliser ?</label>
+      <div class="elicit-pills" data-name="diagramme_acier" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Palier incliné"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:170px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-chart-line" style="font-size:20px" aria-hidden="true"></i>
+          <span><span style="font-size:13px; font-weight:500">Palier incliné</span><br>
+          <span style="font-size:11px; color:var(--text-muted)">Plus précis (S500 A/B/C)</span></span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Palier horizontal"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:170px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-minus" style="font-size:20px" aria-hidden="true"></i>
+          <span><span style="font-size:13px; font-weight:500">Palier horizontal</span><br>
+          <span style="font-size:11px; color:var(--text-muted)">Plus simple (σs1=fyd)</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Faut-il aussi vérifier les contraintes à l'ELS ?</label>
+      <div class="elicit-pills" data-name="els_requis" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Oui">Oui</button>
+        <button type="button" class="elicit-pill" data-value="Non">Non</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle est la classe d'exposition de l'ouvrage ?</label>
+      <div class="elicit-pills" data-name="classe_exposition" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="X0">X0</button>
+        <button type="button" class="elicit-pill" data-value="XC1">XC1</button>
+        <button type="button" class="elicit-pill" data-value="XC2">XC2</button>
+        <button type="button" class="elicit-pill" data-value="XC3">XC3</button>
+        <button type="button" class="elicit-pill" data-value="XC4">XC4</button>
+        <button type="button" class="elicit-pill" data-value="XD1">XD1</button>
+        <button type="button" class="elicit-pill" data-value="XD2">XD2</button>
+        <button type="button" class="elicit-pill" data-value="XD3">XD3</button>
+        <button type="button" class="elicit-pill" data-value="XS1">XS1</button>
+        <button type="button" class="elicit-pill" data-value="XS2">XS2</button>
+        <button type="button" class="elicit-pill" data-value="XS3">XS3</button>
+        <button type="button" class="elicit-pill" data-value="XF1">XF1</button>
+        <button type="button" class="elicit-pill" data-value="XF2">XF2</button>
+        <button type="button" class="elicit-pill" data-value="XF3">XF3</button>
+        <button type="button" class="elicit-pill" data-value="XF4">XF4</button>
+        <button type="button" class="elicit-pill" data-value="XA1">XA1</button>
+        <button type="button" class="elicit-pill" data-value="XA2">XA2</button>
+        <button type="button" class="elicit-pill" data-value="XA3">XA3</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="classe_exposition" placeholder="précise la classe" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle nuance d'acier et classe de ductilité ?</label>
+      <div class="elicit-pills" data-name="acier" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="S500A">S500 A</button>
+        <button type="button" class="elicit-pill" data-value="S500B">S500 B</button>
+        <button type="button" class="elicit-pill" data-value="S500C">S500 C</button>
+        <button type="button" class="elicit-pill" data-value="S400">S400</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="acier" placeholder="précise la nuance" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle est la classe de résistance du béton fck ?</label>
+      <div class="elicit-pills" data-name="fck" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="20 MPa">20 MPa</button>
+        <button type="button" class="elicit-pill" data-value="25 MPa">25 MPa</button>
+        <button type="button" class="elicit-pill" data-value="30 MPa">30 MPa</button>
+        <button type="button" class="elicit-pill" data-value="35 MPa">35 MPa</button>
+        <button type="button" class="elicit-pill" data-value="40 MPa">40 MPa</button>
+        <button type="button" class="elicit-pill" data-value="45 MPa">45 MPa</button>
+        <button type="button" class="elicit-pill" data-value="50 MPa">50 MPa</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="fck" placeholder="précise fck en MPa" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Quelle est la largeur de l'âme bw (ou b si rectangulaire), en cm ?</label>
+      <textarea class="elicit-textarea" data-name="bw" placeholder="ex : 50"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Quelle est la hauteur totale h, en cm ?</label>
+      <textarea class="elicit-textarea" data-name="h" placeholder="ex : 125"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Si section en T : largeur de table beff, en cm ? (laisse vide si rectangulaire)</label>
+      <textarea class="elicit-textarea" data-name="beff" placeholder="ex : 150"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Si section en T : épaisseur de table hf, en cm ? (laisse vide si rectangulaire)</label>
+      <textarea class="elicit-textarea" data-name="hf" placeholder="ex : 20"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Si des aciers comprimés sont probables : distance d' du parement, en cm ? (laisse vide sinon)</label>
+      <textarea class="elicit-textarea" data-name="d_prime" placeholder="ex : 5"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-calculator" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Quel est le moment fléchissant ultime MEd, en kN·m ?</label>
+      <textarea class="elicit-textarea" data-name="MEd" placeholder="ex : 222.5"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-calculator" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Quel est le moment fléchissant de service Mser, en kN·m ?</label>
+      <textarea class="elicit-textarea" data-name="Mser" placeholder="ex : 159"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Si tu préfères que je calcule MEd/Mser moi-même : portée et charges (laisse vide sinon)</label>
+      <textarea class="elicit-textarea" data-name="charges_alternative" placeholder="ex : leff=6.85 m, g1=15.4 kN/m (hors poids propre), q=9 kN/m"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quel diamètre de barre longitudinale envisages-tu ?</label>
+      <div class="elicit-pills" data-name="phi" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="8mm">8 mm</button>
+        <button type="button" class="elicit-pill" data-value="10mm">10 mm</button>
+        <button type="button" class="elicit-pill" data-value="12mm">12 mm</button>
+        <button type="button" class="elicit-pill" data-value="14mm">14 mm</button>
+        <button type="button" class="elicit-pill" data-value="16mm">16 mm</button>
+        <button type="button" class="elicit-pill" data-value="20mm">20 mm</button>
+        <button type="button" class="elicit-pill" data-value="25mm">25 mm</button>
+        <button type="button" class="elicit-pill" data-value="32mm">32 mm</button>
+        <button type="button" class="elicit-pill" data-value="40mm">40 mm</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="phi" placeholder="précise le diamètre" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quel est le diamètre maximal des granulats dg ?</label>
+      <div class="elicit-pills" data-name="dg" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="10mm">10 mm</button>
+        <button type="button" class="elicit-pill" data-value="12.5mm">12,5 mm</button>
+        <button type="button" class="elicit-pill" data-value="16mm">16 mm</button>
+        <button type="button" class="elicit-pill" data-value="20mm">20 mm</button>
+        <button type="button" class="elicit-pill" data-value="25mm">25 mm</button>
+        <button type="button" class="elicit-pill" data-value="31.5mm">31,5 mm</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="dg" placeholder="précise le diamètre" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question"><i class="ti ti-ruler-2" aria-hidden="true" style="margin-right:6px;font-size:14px;vertical-align:-2px"></i>Quel enrobage nominal cnom envisages-tu, en mm ? (si tu ne sais pas, laisse vide — je te le demanderai)</label>
+      <textarea class="elicit-textarea" data-name="cnom" placeholder="ex : 30"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">As-tu un plan, une note de calcul ou une image de la section à me transmettre (optionnel) ?</label>
+      <div class="elicit-files" data-name="plan">
+        <label class="elicit-dropzone">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 13a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-2a.5.5 0 0 1 1 0v2a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 1 .5-.5M10 3a.5.5 0 0 1 .374.168l4 4.5.059.082a.5.5 0 0 1-.732.65l-.075-.068L10.5 4.814V13.5a.5.5 0 0 1-1 0V4.814L6.374 8.332a.5.5 0 0 1-.748-.664l4-4.5.08-.071A.5.5 0 0 1 10 3"/></svg>
+          <span>Choisir un fichier</span>
+          <input type="file" multiple>
+        </label>
+      </div>
+      <textarea class="elicit-textarea" data-name="plan_texte" placeholder="ou décris ici la section (facultatif)"></textarea>
+    </div>
+
+  </div>
+  <div class="elicit-footer">
+    <button type="button" class="elicit-skip">Passer</button>
+    <button type="button" class="elicit-submit">Continuer</button>
+  </div>
+</form>

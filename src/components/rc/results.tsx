@@ -756,7 +756,51 @@ export function RCResults({
                     ])}
                   />
                   {!r.serviceability.deflection.length && (
-                    <p>Contrôle de déformation désactivé.</p>
+                    <p>Contrôle simplifié L/d désactivé.</p>
+                  )}
+                  {!!r.serviceability.curvature?.length && (
+                    <>
+                      <h4>Flèche par intégration des courbures</h4>
+                      {r.serviceability.curvature.map((c: any) => (
+                        <div key={c.span}>
+                          <h5>
+                            {c.label} ·{" "}
+                            {c.ok
+                              ? "Satisfait"
+                              : c.verified
+                                ? "À corriger"
+                                : "Non justifié"}
+                          </h5>
+                          <Table
+                            headers={["Flèche", "Valeur (cm)", "Limite (cm)"]}
+                            rows={[
+                              [
+                                "Instantanée QP",
+                                c.instantaneous_cm == null
+                                  ? "—"
+                                  : fmt(c.instantaneous_cm, 3),
+                                "—",
+                              ],
+                              [
+                                "Finale QP",
+                                c.final_cm == null ? "—" : fmt(c.final_cm, 3),
+                                c.limit_cm == null ? "—" : fmt(c.limit_cm, 3),
+                              ],
+                            ]}
+                          />
+                          <p className="hint">
+                            {c.reason ||
+                              `Maximum final à x = ${fmt(c.x_m, 3)} m · φ = ${fmt(c.creep_phi)} · retrait ${fmt(c.shrinkage_micro)} µm/m · limite L/${c.limit_divisor}`}
+                          </p>
+                        </div>
+                      ))}
+                      <p className="hint">
+                        La flèche finale inclut fissuration, fluage linéaire et
+                        courbure de retrait. La flèche après pose des cloisons
+                        n’est pas vérifiée : l’historique de construction n’est
+                        pas renseigné.
+                      </p>
+                    </>
                   )}
                   <p className="hint">
                     Le contrôle L/d ne fournit pas une flèche réelle. La
