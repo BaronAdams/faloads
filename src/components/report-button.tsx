@@ -1,6 +1,7 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
-import { FileDown, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   reportSteps,
@@ -91,7 +92,7 @@ export function ReportButton({ project }: { project: Project }) {
         data-tour="report"
         onClick={show}
       >
-        <FileDown />
+        <ProjectToolIcon name="report" />
       </IconButton>
       <Dialog
         open={open}

@@ -1,4 +1,9 @@
 /* One fixed ribbon; section controls read top to bottom, then left to right. */
+.project-header button > svg:not([data-critical-icon]) {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
 .project-header-tooltip {
   padding: 2px 8px;
   font-size: 12px;

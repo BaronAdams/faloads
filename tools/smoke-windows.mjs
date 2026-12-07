@@ -157,7 +157,7 @@ for (const [i, mode] of ["default", "compatibility"].entries()) {
       await expect(
         analysisHeader
           .getByRole("button", { name: "Ouvrir les résultats", exact: true })
-          .locator("svg.lucide-file-chart-column"),
+          .locator('svg[data-project-tool-icon="results"]'),
       ).toHaveCount(1);
       for (const [name, side] of [
         ["Calculer", "top"],

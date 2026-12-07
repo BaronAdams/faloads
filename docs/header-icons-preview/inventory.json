@@ -1,0 +1,1494 @@
+[
+  {
+    "type": "beam",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Structure",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Moment M",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort tranchant V",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort normal N",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Déformée",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Rotation",
+        "group": "Diagrammes",
+        "icon": "rotation"
+      },
+      {
+        "label": "Calculer",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "frame",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Structure",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Moment M",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort tranchant V",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort normal N",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Déformée",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Rotation",
+        "group": "Diagrammes",
+        "icon": "rotation"
+      },
+      {
+        "label": "Calculer",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "column-load",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude column-load",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "wall-load",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude wall-load",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "building",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Dupliquer",
+        "group": "Niveaux",
+        "icon": "floor-copy"
+      },
+      {
+        "label": "Niveau",
+        "group": "Niveaux",
+        "icon": "floor-add"
+      },
+      {
+        "label": "Monter le niveau",
+        "group": "Niveaux",
+        "icon": "floor-up"
+      },
+      {
+        "label": "Descendre le niveau",
+        "group": "Niveaux",
+        "icon": "floor-down"
+      },
+      {
+        "label": "Supprimer le niveau actif",
+        "group": "Niveaux",
+        "icon": "lucide lucide-trash lucide-trash-2"
+      },
+      {
+        "label": "Grille du niveau actif",
+        "group": "Niveau actif · RDC",
+        "icon": "grid"
+      },
+      {
+        "label": "Configurer la toiture",
+        "group": "Toiture",
+        "icon": "roof"
+      },
+      {
+        "label": "2D",
+        "group": "Vue"
+      },
+      {
+        "label": "3D",
+        "group": "Vue"
+      },
+      {
+        "label": "ELU",
+        "group": "Vue",
+        "icon": "lucide lucide-chevron-down size-4 opacity-50"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Poteau le plus chargé",
+        "group": "Charges critiques",
+        "icon": null
+      },
+      {
+        "label": "Poutre la plus chargée",
+        "group": "Charges critiques",
+        "icon": null
+      },
+      {
+        "label": "Calculer le bâtiment",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Vérifier les liaisons du modèle",
+        "group": "Calcul",
+        "icon": "connections"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "column",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Matériaux",
+        "group": "Définition",
+        "icon": "materials"
+      },
+      {
+        "label": "Actions",
+        "group": "Définition",
+        "icon": "loads"
+      },
+      {
+        "label": "Armatures",
+        "group": "Définition",
+        "icon": "reinforcement"
+      },
+      {
+        "label": "Méthode",
+        "group": "Définition",
+        "icon": "method"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Calculer le dimensionnement",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Exporter le plan de ferraillage",
+        "group": "Projet",
+        "icon": "plan"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "beam-size",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Ajouter une travée",
+        "group": "Édition",
+        "icon": "add-span"
+      },
+      {
+        "label": "Matériaux",
+        "group": "Définition",
+        "icon": "materials"
+      },
+      {
+        "label": "Actions",
+        "group": "Définition",
+        "icon": "loads"
+      },
+      {
+        "label": "Armatures",
+        "group": "Définition",
+        "icon": "reinforcement"
+      },
+      {
+        "label": "Méthode",
+        "group": "Définition",
+        "icon": "method"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Calculer le dimensionnement",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Exporter le plan de ferraillage",
+        "group": "Projet",
+        "icon": "plan"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "wall",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude wall",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "stairs",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude stairs",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "ground-slab",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude ground-slab",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "slab",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude slab",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "retaining",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude retaining",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "footing",
+    "mode": "desktop",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude footing",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "beam",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Calculer",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Structure",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Moment M",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort tranchant V",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort normal N",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Déformée",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Rotation",
+        "group": "Diagrammes",
+        "icon": "rotation"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "frame",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Calculer",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Structure",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Moment M",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort tranchant V",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Effort normal N",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Déformée",
+        "group": "Diagrammes",
+        "icon": "diagram-icon"
+      },
+      {
+        "label": "Rotation",
+        "group": "Diagrammes",
+        "icon": "rotation"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "column-load",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude column-load",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "wall-load",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude wall-load",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "building",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Calculer le bâtiment",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Vérifier les liaisons du modèle",
+        "group": "Calcul",
+        "icon": "connections"
+      },
+      {
+        "label": "Ajouter",
+        "group": "Édition",
+        "icon": "lucide lucide-plus"
+      },
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Dupliquer",
+        "group": "Niveaux",
+        "icon": "floor-copy"
+      },
+      {
+        "label": "Niveau",
+        "group": "Niveaux",
+        "icon": "floor-add"
+      },
+      {
+        "label": "Monter le niveau",
+        "group": "Niveaux",
+        "icon": "floor-up"
+      },
+      {
+        "label": "Descendre le niveau",
+        "group": "Niveaux",
+        "icon": "floor-down"
+      },
+      {
+        "label": "Supprimer le niveau actif",
+        "group": "Niveaux",
+        "icon": "lucide lucide-trash lucide-trash-2"
+      },
+      {
+        "label": "Grille du niveau actif",
+        "group": "Niveau actif · RDC",
+        "icon": "grid"
+      },
+      {
+        "label": "Configurer la toiture",
+        "group": "Toiture",
+        "icon": "roof"
+      },
+      {
+        "label": "2D",
+        "group": "Vue"
+      },
+      {
+        "label": "3D",
+        "group": "Vue"
+      },
+      {
+        "label": "ELU",
+        "group": "Vue",
+        "icon": "lucide lucide-chevron-down size-4 opacity-50"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Poteau le plus chargé",
+        "group": "Charges critiques",
+        "icon": null
+      },
+      {
+        "label": "Poutre la plus chargée",
+        "group": "Charges critiques",
+        "icon": null
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "column",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Matériaux",
+        "group": "Définition",
+        "icon": "materials"
+      },
+      {
+        "label": "Actions",
+        "group": "Définition",
+        "icon": "loads"
+      },
+      {
+        "label": "Armatures",
+        "group": "Définition",
+        "icon": "reinforcement"
+      },
+      {
+        "label": "Méthode",
+        "group": "Définition",
+        "icon": "method"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Calculer le dimensionnement",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Exporter le plan de ferraillage",
+        "group": "Projet",
+        "icon": "plan"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "beam-size",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Annuler",
+        "group": "Édition",
+        "icon": "lucide lucide-undo-2"
+      },
+      {
+        "label": "Rétablir",
+        "group": "Édition",
+        "icon": "lucide lucide-redo-2"
+      },
+      {
+        "label": "Ajouter une travée",
+        "group": "Édition",
+        "icon": "add-span"
+      },
+      {
+        "label": "Matériaux",
+        "group": "Définition",
+        "icon": "materials"
+      },
+      {
+        "label": "Actions",
+        "group": "Définition",
+        "icon": "loads"
+      },
+      {
+        "label": "Armatures",
+        "group": "Définition",
+        "icon": "reinforcement"
+      },
+      {
+        "label": "Méthode",
+        "group": "Définition",
+        "icon": "method"
+      },
+      {
+        "label": "Options de vue",
+        "group": "Vue",
+        "icon": "lucide lucide-eye"
+      },
+      {
+        "label": "Calculer le dimensionnement",
+        "group": "Calcul",
+        "icon": "lucide lucide-calculator"
+      },
+      {
+        "label": "Ouvrir les résultats",
+        "group": "Calcul",
+        "icon": "results"
+      },
+      {
+        "label": "Ouvrir les paramètres",
+        "group": "Projet",
+        "icon": "lucide lucide-settings"
+      },
+      {
+        "label": "Exporter le plan de ferraillage",
+        "group": "Projet",
+        "icon": "plan"
+      },
+      {
+        "label": "Dimensions types du projet",
+        "group": "Projet",
+        "icon": "catalogue"
+      },
+      {
+        "label": "Raccourcis clavier et souris",
+        "group": "Projet",
+        "icon": "lucide lucide-keyboard"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "group": "Projet",
+        "icon": "report"
+      },
+      {
+        "label": "Autres actions du projet",
+        "group": "Projet",
+        "icon": "lucide lucide-ellipsis lucide-more-horizontal"
+      },
+      {
+        "label": "Enregistrer",
+        "group": "Projet",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "wall",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude wall",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "stairs",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude stairs",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "ground-slab",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude ground-slab",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "slab",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude slab",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "retaining",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude retaining",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  },
+  {
+    "type": "footing",
+    "mode": "mobile",
+    "buttons": [
+      {
+        "label": "Retour aux calculs",
+        "icon": "lucide lucide-arrow-left"
+      },
+      {
+        "label": "Renommer le projet Étude footing",
+        "icon": "lucide lucide-pencil"
+      },
+      {
+        "label": "Préparer la note de calcul",
+        "icon": "report"
+      },
+      {
+        "label": "Rejouer le guide",
+        "icon": "lucide lucide-circle-question-mark lucide-help-circle lucide-circle-help"
+      },
+      {
+        "label": "Exporter le projet",
+        "icon": "lucide lucide-download"
+      },
+      {
+        "label": "Enregistrer",
+        "icon": "saved"
+      }
+    ]
+  }
+]

@@ -1,17 +1,15 @@
+import {
+  ProjectToolIcon,
+  type ProjectTool,
+} from "@/components/project-tool-icon";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import {
   Calculator,
   Settings,
   FileChartColumn,
-  Ruler,
-  Layers,
-  ArrowDown,
-  Component,
-  SlidersHorizontal,
   Undo2,
   Redo2,
   Eye,
-  Plus,
   X,
   Pencil,
 } from "lucide-react";
@@ -60,12 +58,12 @@ import {
 } from "@/domain/rc/model";
 import type { Project } from "@/lib/storage";
 import { uid } from "@/lib/utils";
-const tabIcons = {
-  geometry: Ruler,
-  materials: Layers,
-  loads: ArrowDown,
-  detailing: Component,
-  analysis: SlidersHorizontal,
+const tabIcons: Record<RCTab, ProjectTool> = {
+  geometry: "beam-section",
+  materials: "materials",
+  loads: "loads",
+  detailing: "reinforcement",
+  analysis: "method",
 };
 export function RCProjectPage({
   type,
@@ -387,7 +385,7 @@ export function RCProjectPage({
                   disabled={model.spans.length >= 8}
                   onClick={addSpan}
                 >
-                  <Plus />
+                  <ProjectToolIcon name="add-span" />
                 </IconButton>
               )}
             </RibbonGroup>
@@ -472,14 +470,14 @@ export function RCProjectPage({
             </RibbonGroup>
             <RibbonGroup label="Définition">
               {rcTabs.slice(1).map((t) => {
-                const Icon = tabIcons[t.id];
+                const icon = tabIcons[t.id];
                 return (
                   <IconButton
                     key={t.id}
                     label={t.label}
                     onClick={() => open(t.id)}
                   >
-                    <Icon />
+                    <ProjectToolIcon name={icon} />
                   </IconButton>
                 );
               })}
@@ -583,7 +581,7 @@ export function RCProjectPage({
                 data-tour="results"
                 onClick={() => showResults(true)}
               >
-                <FileChartColumn />
+                <ProjectToolIcon name="results" />
               </IconButton>
             </RibbonGroup>
           </>

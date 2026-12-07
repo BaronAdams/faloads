@@ -1,3 +1,4 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { compactNumber } from "@/lib/compact-number";
 import { useProjectAutosave } from "@/lib/use-project-autosave";
 import { ReportButton } from "./report-button";
@@ -24,7 +25,6 @@ import {
   ArrowLeft,
   Pencil,
   CircleHelp,
-  Check,
   ChevronDown,
   Download,
   LoaderCircle,
@@ -623,7 +623,7 @@ export function ProjectHeader({
           {saving ? (
             <LoaderCircle className="animate-spin" />
           ) : saved || (project && automatic.status === "saved") ? (
-            <Check />
+            <ProjectToolIcon name="saved" />
           ) : (
             <Save />
           )}

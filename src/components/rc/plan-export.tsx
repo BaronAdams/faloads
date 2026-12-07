@@ -1,6 +1,7 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
-import { DraftingCompass, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { RCModel } from "@/domain/rc/model";
 import type { RCResult } from "@/lib/rc-engine";
@@ -111,7 +112,7 @@ export function RCPlanExport({
           setOpen(true);
         }}
       >
-        <DraftingCompass />
+        <ProjectToolIcon name="plan" />
       </IconButton>
       <Dialog
         open={open}

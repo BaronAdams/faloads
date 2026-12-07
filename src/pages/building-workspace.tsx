@@ -1,3 +1,4 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { RoofEditor, RoofResults } from "@/components/roof-editor";
 import { BuildingViewMenu } from "@/components/building-view-menu";
 import { BuildingCriticalIcon } from "@/components/building-critical-icon";
@@ -12,25 +13,15 @@ import { useDesktopCommands } from "@/lib/desktop-commands";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
-  Copy,
   Undo2,
   Redo2,
   Trash2,
   Settings,
   Pencil,
-  FileChartColumn,
   Calculator,
   X,
-  Grid2X2,
-  ArrowUp,
-  ArrowDown,
   Layers,
-  Square,
-  Columns3,
-  Minus,
   Focus,
-  House,
-  ListChecks,
 } from "lucide-react";
 import { validateBuilding, columnNodes } from "@/domain/building-validation";
 import { ColumnDescentTable } from "@/components/column-descent-table";
@@ -865,7 +856,7 @@ export function BuildingPage({ project }: { project?: Project }) {
           label="Dupliquer"
           onClick={() => setDuplication({ selection: false })}
         >
-          <Copy />
+          <ProjectToolIcon name="floor-copy" />
         </IconButton>
         <IconButton
           label="Niveau"
@@ -877,7 +868,7 @@ export function BuildingPage({ project }: { project?: Project }) {
             changeFloor(model.floors.length);
           }}
         >
-          <Plus />
+          <ProjectToolIcon name="floor-add" />
         </IconButton>
         <IconButton
           label="Monter le niveau"
@@ -892,7 +883,7 @@ export function BuildingPage({ project }: { project?: Project }) {
             changeFloor(active + 1);
           }}
         >
-          <ArrowUp />
+          <ProjectToolIcon name="floor-up" />
         </IconButton>
         <IconButton
           label="Descendre le niveau"
@@ -907,7 +898,7 @@ export function BuildingPage({ project }: { project?: Project }) {
             changeFloor(active - 1);
           }}
         >
-          <ArrowDown />
+          <ProjectToolIcon name="floor-down" />
         </IconButton>
         <IconButton
           label="Supprimer le niveau actif"
@@ -942,7 +933,7 @@ export function BuildingPage({ project }: { project?: Project }) {
         data-tour="building-grid"
         onClick={() => openGrid(true)}
       >
-        <Grid2X2 />
+        <ProjectToolIcon name="grid" />
       </IconButton>
     </div>
   );
@@ -1076,13 +1067,13 @@ export function BuildingPage({ project }: { project?: Project }) {
           studyAction("results:open");
         }}
       >
-        <FileChartColumn />
+        <ProjectToolIcon name="results" />
       </IconButton>
       <IconButton
         label="Vérifier les liaisons du modèle"
         onClick={() => setValidationOpen(true)}
       >
-        <ListChecks />
+        <ProjectToolIcon name="connections" />
       </IconButton>
     </RibbonGroup>
   );
@@ -1150,11 +1141,11 @@ export function BuildingPage({ project }: { project?: Project }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem onSelect={() => addFree("beam")}>
-                    <Minus />
+                    <ProjectToolIcon name="member" />
                     Poutre oblique
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => addFree("column")}>
-                    <Columns3 />
+                    <ProjectToolIcon name="column" />
                     Poteau libre
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -1169,7 +1160,7 @@ export function BuildingPage({ project }: { project?: Project }) {
                       clear();
                     }}
                   >
-                    <Grid2X2 />
+                    <ProjectToolIcon name="span-x" />
                     Travée X
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -1184,7 +1175,7 @@ export function BuildingPage({ project }: { project?: Project }) {
                       clear();
                     }}
                   >
-                    <Square />
+                    <ProjectToolIcon name="span-y" />
                     Travée Y
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -1218,7 +1209,7 @@ export function BuildingPage({ project }: { project?: Project }) {
                 label="Configurer la toiture"
                 onClick={() => setRoofOpen(true)}
               >
-                <House />
+                <ProjectToolIcon name="roof" />
               </IconButton>
             </RibbonGroup>
             <RibbonGroup label="Vue">

@@ -1,3 +1,4 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import {
   duplicateAnalysis,
   frameCanvas,
@@ -66,14 +67,8 @@ import {
   Calculator,
   Settings,
   ChartNoAxesCombined,
-  FileChartColumn,
   ArrowDown,
-  ArrowDownWideNarrow,
-  RotateCw,
   CircleDot,
-  RectangleHorizontal,
-  Waypoints,
-  Minus,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -720,22 +715,22 @@ export function AnalysisPage({
         {kind === "beam" ? (
           <>
             <DropdownMenuItem onSelect={() => add("support")}>
-              <Waypoints size={16} /> Appui
+              <ProjectToolIcon name="support" /> Appui
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("load", "point")}>
               <ArrowDown size={16} /> Force ponctuelle
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("load", "dist")}>
-              <ArrowDownWideNarrow size={16} /> Charge répartie
+              <ProjectToolIcon name="distributed-load" /> Charge répartie
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("load", "moment")}>
-              <RotateCw size={16} /> Moment
+              <ProjectToolIcon name="moment" /> Moment
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("section")}>
-              <RectangleHorizontal size={16} /> Tronçon de section
+              <ProjectToolIcon name="beam-section" /> Tronçon de section
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("hinge")}>
-              <CircleDot size={16} /> Rotule
+              <ProjectToolIcon name="hinge" /> Rotule
             </DropdownMenuItem>
           </>
         ) : (
@@ -744,7 +739,7 @@ export function AnalysisPage({
               <CircleDot size={16} /> Nœud
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("member")}>
-              <Minus size={16} /> Barre
+              <ProjectToolIcon name="member" /> Barre
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("member-load")}>
               <ArrowDown size={16} />
@@ -779,7 +774,7 @@ export function AnalysisPage({
                 open({ type: "member-dist", id: member.id }, next);
               }}
             >
-              <ArrowDownWideNarrow />
+              <ProjectToolIcon name="distributed-load" />
               Charge répartie sur une barre
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => add("nodal")}>
@@ -852,7 +847,7 @@ export function AnalysisPage({
         data-tour="results"
         onClick={() => closeResults(true)}
       >
-        <FileChartColumn />
+        <ProjectToolIcon name="results" />
       </IconButton>
     </RibbonGroup>
   );
@@ -972,39 +967,47 @@ export function AnalysisPage({
                     onClick={() => requestView(v)}
                     aria-pressed={displayView === v}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      className="diagram-icon"
-                      style={{
-                        color: v === "structure" ? undefined : seriesColors[v],
-                      }}
-                    >
-                      <path
-                        d="M3 19H21"
-                        stroke="currentColor"
-                        fill="none"
-                        strokeWidth="1.5"
+                    {v === "theta" ? (
+                      <ProjectToolIcon
+                        name="rotation"
+                        style={{ color: seriesColors.theta }}
                       />
-                      <path
-                        d={
-                          v === "structure"
-                            ? "M3 10H21M5 10V16M19 10V16"
-                            : v === "M"
-                              ? "M3 17Q12 0 21 17"
-                              : v === "V"
-                                ? "M3 6H12V16H21"
-                                : v === "N"
-                                  ? "M3 8H21V17H3Z"
-                                  : v === "v"
-                                    ? "M3 9Q12 24 21 9"
-                                    : "M3 16C8 2 16 22 21 6"
-                        }
-                        stroke="currentColor"
-                        fill="none"
-                        strokeWidth="2"
-                      />
-                    </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        className="diagram-icon"
+                        style={{
+                          color:
+                            v === "structure" ? undefined : seriesColors[v],
+                        }}
+                      >
+                        <path
+                          d="M3 19H21"
+                          stroke="currentColor"
+                          fill="none"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d={
+                            v === "structure"
+                              ? "M3 10H21M5 10V16M19 10V16"
+                              : v === "M"
+                                ? "M3 17Q12 0 21 17"
+                                : v === "V"
+                                  ? "M3 6H12V16H21"
+                                  : v === "N"
+                                    ? "M3 8H21V17H3Z"
+                                    : v === "v"
+                                      ? "M3 9Q12 24 21 9"
+                                      : "M3 16C8 2 16 22 21 6"
+                          }
+                          stroke="currentColor"
+                          fill="none"
+                          strokeWidth="2"
+                        />
+                      </svg>
+                    )}
                   </IconButton>
                 ),
               )}

@@ -55,7 +55,9 @@ for (const kind of ["beam", "frame", "building"] as const) {
       name: "Ouvrir les résultats",
       exact: true,
     });
-    await expect(result.locator("svg.lucide-file-chart-column")).toHaveCount(1);
+    await expect(
+      result.locator('svg[data-project-tool-icon="results"]'),
+    ).toHaveCount(1);
     const height = (await header.boundingBox())!.height;
     for (const [name, side] of [
       [kind === "building" ? "Calculer le bâtiment" : "Calculer", "top"],

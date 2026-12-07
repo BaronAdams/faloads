@@ -1,3 +1,4 @@
+import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Pencil,
@@ -271,7 +272,7 @@ export function SectionTypes({
         label="Dimensions types du projet"
         onClick={() => setOpen(true)}
       >
-        <BookOpen />
+        <ProjectToolIcon name="catalogue" />
       </IconButton>
       <DetailDialog
         open={open}
