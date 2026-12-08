@@ -8,8 +8,11 @@ export const PLAN_COLORS: Record<string, string> = {
   DIMENSIONS: "#444444",
   CONCRETE: "#444444",
   FRAME: "#222222",
-  DEMAND: "#333333",
-  CAPACITY: "#555555",
+  DEMAND: "#b02b37",
+  CAPACITY: "#226eb0",
+  DEMAND_FILL: "#f8e3e5",
+  CAPACITY_FILL: "#e2ecf8",
+  SUPPORT_FILL: "#eef0f3",
 };
 export type StirrupRow = {
   id: string;

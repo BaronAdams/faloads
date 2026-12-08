@@ -3,7 +3,9 @@
 La [structure des sept chapitres et les cartouches modifiables](rc-report-specification.md)
 reprend les exigences du 8 décembre 2026. Les statuts sont colorés dans les PDF
 et sources Typst ; les applications numériques ont au plus trois décimales.
-
+Les sous-parties et étapes de calcul sont numérotées de façon hiérarchique
+dans tous les types de notes : `5.1`, `5.1.1`, etc., avec les mêmes numéros
+dans les deux exports.
 
 La note Poutre BA / Poteau BA est proposée en démarche complète par défaut.
 Chaque étape reste sélectionnable en synthèse ou en détail. Les développements
@@ -127,13 +129,14 @@ l’interface en contexte desktop et mobile simulé dans Chromium. Les valeurs
 de ces exemples illustrent les branches du moteur ; chaque ouvrage réel
 nécessite ses propres données et son référentiel applicable.
 
-| Cas                                      | Note PDF                                                   | Source reproductible                                         |
-| ---------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
-| Poutre : flexion, cisaillement et ELS    | [PDF](report-detail-preview/poutre-flexion-els.pdf)        | [Typst](report-detail-preview/poutre-flexion-els.typ)        |
-| Poteau : courbure nominale               | [PDF](report-detail-preview/poteau-courbure.pdf)           | [Typst](report-detail-preview/poteau-courbure.typ)           |
-| Poteau : rigidité nominale               | [PDF](report-detail-preview/poteau-rigidite.pdf)           | [Typst](report-detail-preview/poteau-rigidite.typ)           |
-| Compression / pivot C, sans recouvrement | [PDF](report-detail-preview/poteau-compression-c.pdf)      | [Typst](report-detail-preview/poteau-compression-c.typ)      |
-| Flexion composée / cas A                 | [PDF](report-detail-preview/poteau-flexion-composee-a.pdf) | [Typst](report-detail-preview/poteau-flexion-composee-a.typ) |
+| Cas                                             | Note PDF                                                    | Source reproductible                                          |
+| ----------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------- |
+| Poutre : flexion, cisaillement et ELS           | [PDF](report-detail-preview/poutre-flexion-els.pdf)         | [Typst](report-detail-preview/poutre-flexion-els.typ)         |
+| Poutre continue : enveloppes et épures annotées | [PDF](report-detail-preview/poutre-continue-enveloppes.pdf) | [Typst](report-detail-preview/poutre-continue-enveloppes.typ) |
+| Poteau : courbure nominale                      | [PDF](report-detail-preview/poteau-courbure.pdf)            | [Typst](report-detail-preview/poteau-courbure.typ)            |
+| Poteau : rigidité nominale                      | [PDF](report-detail-preview/poteau-rigidite.pdf)            | [Typst](report-detail-preview/poteau-rigidite.typ)            |
+| Compression / pivot C, sans recouvrement        | [PDF](report-detail-preview/poteau-compression-c.pdf)       | [Typst](report-detail-preview/poteau-compression-c.typ)       |
+| Flexion composée / cas A                        | [PDF](report-detail-preview/poteau-flexion-composee-a.pdf)  | [Typst](report-detail-preview/poteau-flexion-composee-a.typ)  |
 
 Le [PDF compilé indépendamment par Typst](report-detail-preview/poutre-flexion-els-typst.pdf)
 montre aussi les plans A4 paysage et leur pied de page. La pagination peut
@@ -145,19 +148,33 @@ Aperçus : [démarche en flexion](report-detail-preview/poutre-demarche.png),
 [résultats desktop](report-detail-preview/els-desktop.png) et
 [résultats mobile](report-detail-preview/els-mobile.png).
 
+Les figures actualisées montrent la [charge répartie continue](report-detail-preview/poutre-schema-mecanique.png),
+les [enveloppes avec repères et valeurs](report-detail-preview/poutre-enveloppes-annotees.png),
+les [sauts d’effort tranchant aux appuis](report-detail-preview/poutre-effort-tranchant-annote.png)
+et l’[épure avec dimensions d’appuis et valeurs MEd/MRd](report-detail-preview/poutre-epure-annotee.png).
+Les deux nappes d’épure présentent les moments en valeur absolue, sur une
+échelle commune demande/résistance par nappe. Les remplissages sont également
+exportés en LaTeX et en DXF. Dans le workspace, les annotations G/Q sont
+séparées sur [desktop](report-detail-preview/charges-workspace-desktop.png)
+et sur [mobile](report-detail-preview/charges-workspace-mobile.png).
+
 ## Validation
 
-- 202 tests TypeScript, dont rendu des formules et substitutions pour rectangle,
-  T, compression circulaire, flexion composée A/C et les deux méthodes de second ordre.
-- 51 tests numériques Python, 39 contrôles de références poteaux, et les
+- 205 tests TypeScript, dont numérotation et diagrammes annotés, rendu des formules
+  et substitutions pour rectangle, T, compression circulaire, flexion composée
+  A/C et les deux méthodes de second ordre. Les 13 tests concernés passent
+  également après l’ajustement final des positions d’annotations.
+- Validation numérique antérieure : 51 tests Python, 39 contrôles de références poteaux, et les
   références de flexion composée, intégration de courbures comparée aux solutions
   analytiques simple/encastrée/continue, raffinement de maillage et dépassement
   du domaine de fluage ; aucune modification des scripts sources des skills.
 - Vérifications du bundle de production : WASM local, restrictions CSP Tauri et
   téléchargement d’un vrai PDF pour poutre et poteau.
-- Tests d’interface desktop/mobile : paramètres ELS persistants, choix des
-  chapitres, export PDF et Typst, calcul hors ligne et fallback sans worker.
-- Compilation effective des cinq sources avec Typst 0.15.1 et Arial ; inspection
+- 4 scénarios d’interface rejoués sur desktop/mobile : absence de chevauchement
+  G/Q sur des travées de largeurs différentes, choix des chapitres et vrais exports
+  PDF / Typst. Les essais antérieurs couvrent les paramètres ELS persistants,
+  le calcul hors ligne et le fallback sans worker.
+- Compilation effective des six sources avec Typst 0.15.1 et Arial ; inspection
   des pages, des formules, des plans et de leurs pieds de page.
 
 Les paramètres de fluage et de retrait sont visibles sur

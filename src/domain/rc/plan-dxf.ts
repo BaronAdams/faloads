@@ -1,5 +1,8 @@
 import {
   DxfWriter,
+  HatchBoundaryPaths,
+  HatchPolylineBoundary,
+  HatchPredefinedPatterns,
   DxfObject,
   type Dxfier,
   type DxfBlock,
@@ -94,6 +97,9 @@ export function planDxf(plan: RCPlan): string {
     "FRAME",
     "DEMAND",
     "CAPACITY",
+    "DEMAND_FILL",
+    "CAPACITY_FILL",
+    "SUPPORT_FILL",
   ];
   for (const name of layers)
     dxf.addLayer(
@@ -120,7 +126,19 @@ export function planDxf(plan: RCPlan): string {
   for (const space of [dxf.document.modelSpace, dxf.document.paperSpace])
     for (const p of plan.items) {
       const options = { layerName: p.layer };
-      if (p.kind === "line")
+      if (p.kind === "polygon") {
+        const boundary = new HatchBoundaryPaths();
+        boundary.addPolylineBoundary(
+          new HatchPolylineBoundary(
+            p.points.map(([x, y]) => ({ x, y: 210 - y })),
+          ),
+        );
+        space.addHatch(
+          boundary,
+          { name: HatchPredefinedPatterns.SOLID },
+          options,
+        );
+      } else if (p.kind === "line")
         for (let i = 1; i < p.points.length; i++)
           space.addLine(
             point3d(p.points[i - 1][0], 210 - p.points[i - 1][1]),

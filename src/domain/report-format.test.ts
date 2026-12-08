@@ -87,3 +87,61 @@ describe("Engineering reports: display precision and explicit verification state
     expect(typst).toContain('table.cell(fill: rgb("fbe3e3"))');
   });
 });
+
+it("numbers subsections and their calculations consistently, including repeated exports", async () => {
+  const calculation = (title: string): ReportBlock => ({
+    kind: "calculation",
+    title,
+    reference: "EC2 6.1",
+    explanation: "Application numérique de la méthode",
+    formula: "x=1",
+    substitution: "x=1",
+    result: "x=1",
+  });
+  const source: CalculationReport = {
+    project: "Exemple",
+    author: "",
+    type: "Poutre BA",
+    method: "EC2",
+    generatedAt: "2026-12-08T08:00:00Z",
+    sections: [
+      {
+        id: "first",
+        title: "Matériaux",
+        detail: "full",
+        blocks: [
+          calculation("1. Module"),
+          { kind: "heading", text: "Résistances" },
+          calculation("1. Béton"),
+          calculation("2. Acier"),
+          { kind: "heading", text: "Durabilité" },
+          calculation("1. Enrobage"),
+        ],
+      },
+      {
+        id: "second",
+        title: "Géométrie",
+        detail: "full",
+        blocks: [
+          { kind: "heading", text: "Dimensions" },
+          calculation("1. Hauteur utile"),
+        ],
+      },
+    ],
+  };
+  const numbered = formatReport(source);
+  expect(
+    numbered.sections[0].blocks.map((b) =>
+      b.kind === "heading" || b.kind === "calculation" ? b.number : null,
+    ),
+  ).toEqual(["1.1", "1.2", "1.2.1", "1.2.2", "1.3", "1.3.1"]);
+  expect(formatReport(numbered)).toEqual(numbered);
+  expect(source.sections[0].blocks[0]).not.toHaveProperty("number");
+  const rendered = JSON.stringify(reportDocument(source));
+  expect(rendered).toContain("1.2 Résistances");
+  expect(rendered).toContain("1.2.1 Béton");
+  const typst = await generateReportTypst(source);
+  expect(typst).toContain('== 1.2 #text("Résistances")');
+  expect(typst).toContain('#strong[1.2.1 #text("Béton")]');
+  expect(typst).toContain('= 2. #text("Géométrie")');
+});

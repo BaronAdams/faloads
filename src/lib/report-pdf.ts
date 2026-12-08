@@ -76,7 +76,7 @@ export function pdfText(
 function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
   if (block.kind === "heading")
     return {
-      text: block.text,
+      text: `${block.number ? block.number + " " : ""}${block.text}`,
       fontSize: 11,
       bold: true,
       color: "#17243f",
@@ -98,7 +98,7 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
       margin: [0, 6, 0, 9],
       stack: [
         {
-          text: block.title,
+          text: `${block.number ? block.number + " " : ""}${block.title}`,
           bold: true,
           color: "#17243f",
           margin: [0, 0, 0, 3],

@@ -43,9 +43,10 @@ export type ReportSelection = Record<string, ReportDetail | false>;
 export type ReportStep = { id: string; title: string; description: string };
 export type ReportBlock =
   | { kind: "text"; text: string }
-  | { kind: "heading"; text: string }
+  | { kind: "heading"; text: string; number?: string }
   | {
       kind: "calculation";
+      number?: string;
       title: string;
       reference: string;
       explanation: string;

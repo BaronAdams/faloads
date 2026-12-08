@@ -35,13 +35,14 @@ const text = (s: string, maxWidth = 485): string => {
     .join("");
 };
 function block(block: Exclude<ReportBlock, { kind: "plan" }>) {
-  if (block.kind === "heading") return `== ${text(block.text)}\n\n`;
+  if (block.kind === "heading")
+    return `== ${block.number ? block.number + " " : ""}${text(block.text)}\n\n`;
   if (block.kind === "text") return `${text(block.text)}\n\n`;
   if (block.kind === "formula")
     return `#block(above: 5pt, below: 8pt)[${math(block.latex)}]\n\n`;
   if (block.kind === "calculation")
     return `#block(breakable: false, above: 7pt, below: 9pt)[
-#strong[${text(block.title)}] #linebreak()
+#strong[${block.number ? block.number + " " : ""}${text(block.title)}] #linebreak()
 #text(size: 7pt, fill: rgb("56637a"))[${text(block.reference)}]
 
 ${text(block.explanation)}
@@ -91,17 +92,17 @@ export async function generateReportTypst(input: CalculationReport) {
     `#set document(title: ${str(report.project + " — Note de calcul")}, author: ${str(report.author || "CaliSigma Structural")})`,
     `#set text(font: "Arial", size: 9pt, fill: rgb("26354e"), lang: "fr")`,
     `#set par(leading: 0.65em, justify: false)`,
-    `#set heading(numbering: "1.1")`,
+    `#set heading(numbering: none)`,
     `#show heading.where(level: 1): set text(size: 13pt, fill: rgb("17243f"))`,
     `#show heading.where(level: 2): set text(size: 11pt, fill: rgb("17243f"))`,
     `#set page(paper: "a4", margin: (x: 42pt, top: 45pt, bottom: 48pt), footer: context [${footer}])`,
     `#text(size: 11pt, fill: rgb("3e6fce"))[CaliSigma Structural]\n\n#text(size: 24pt)[Note de calcul]\n\n#text(size: 16pt)[${text(report.project)}]\n\n${text(report.type)}\n\n${text("Auteur / agence : " + (report.author.trim() || "Non renseigné"))}\n\n${text("Établie le " + date)}\n\n${text(report.method)}\n\n`,
-    "#outline(title: [Contenu de la note], depth: 1)\n\n",
+    "#outline(title: [Contenu de la note], depth: 2)\n\n",
   ];
   const sheets: Extract<ReportBlock, { kind: "plan" }>[] = [];
-  for (const s of report.sections) {
+  for (const [sectionIndex, s] of report.sections.entries()) {
     source.push(
-      `= ${text(s.title)}\n\n#text(size: 7pt, fill: rgb("56637a"))[${s.detail === "full" ? "Démarche complète" : "Synthèse"}]\n\n`,
+      `= ${sectionIndex + 1}. ${text(s.title)}\n\n#text(size: 7pt, fill: rgb("56637a"))[${s.detail === "full" ? "Démarche complète" : "Synthèse"}]\n\n`,
     );
     for (const b of s.blocks) {
       if (b.kind === "plan") {

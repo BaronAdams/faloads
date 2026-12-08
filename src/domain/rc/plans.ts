@@ -11,6 +11,7 @@ import {
 } from "./plan-data";
 import { typography, escapeTextTex } from "../report-typography";
 export type PlanPrimitive =
+  | { kind: "polygon"; points: [number, number][]; layer: string }
   | { kind: "line"; points: [number, number][]; layer: string; dash?: boolean }
   | { kind: "circle"; x: number; y: number; r: number; layer: string }
   | {
@@ -63,6 +64,8 @@ function drawing(
   const items: PlanPrimitive[] = [];
   const line = (points: [number, number][], layer = "CONCRETE", dash = false) =>
     items.push({ kind: "line", points, layer, dash });
+  const polygon = (points: [number, number][], layer: string) =>
+    items.push({ kind: "polygon", points, layer });
   const rect = (
     x: number,
     y: number,
@@ -220,6 +223,7 @@ function drawing(
     text,
     dim,
     circle,
+    polygon,
   };
 }
 function scaleFor(mm: number, max: number) {
@@ -1030,24 +1034,93 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       meta,
     );
     for (const [nappe, top, baseline] of [
-      ["bottom", false, 76],
-      ["top", true, 140],
+      ["bottom", false, 65],
+      ["top", true, 137],
     ] as const) {
-      const data = groups[nappe].epure,
-        max = Math.max(
-          1,
-          ...data.flatMap((p: any) => [p.capacity_kNm, p.demand_kNm]),
-        );
+      const data: { x_m: number; demand_kNm: number; capacity_kNm: number }[] =
+        groups[nappe].epure;
+      const maximum = Math.max(
+        1,
+        ...data.flatMap((p) => [p.capacity_kNm, p.demand_kNm]),
+      );
+      const px = (z: number) => x + (z * 1000) / s,
+        py = (v: number) => baseline - (v / maximum) * 21;
+      const peakOf = (key: "demand_kNm" | "capacity_kNm") => {
+        const value = Math.max(...data.map((p) => p[key]));
+        return data
+          .filter(
+            (p) =>
+              Math.abs(p[key] - value) <=
+              Math.max(1e-8, Math.abs(value) * 1e-10),
+          )
+          .reduce((best, p) =>
+            Math.abs(p.x_m - L / 2) < Math.abs(best.x_m - L / 2) ? p : best,
+          );
+      };
+      const peak = peakOf("demand_kNm"),
+        cap = peakOf("capacity_kNm");
       ep.text(
         12,
-        baseline - 38,
-        `${top ? "Nappe supérieure" : "Nappe inférieure"} · a1 = ${n(groups[nappe].shift_m, 3)} m · marge ${n(groups[nappe].margin_kNm)} kN.m`,
-        2.6,
+        baseline - 34,
+        `${top ? "Nappe supérieure" : "Nappe inférieure"} · décalage al = ${n(groups[nappe].shift_m, 3)} m · marge min. ${n(groups[nappe].margin_kNm, 3)} kN·m`,
+        2.5,
       );
+      // Physical support widths, axes and clear-span faces. Both fields share
+      // the same datum and ordinate scale, never independent normalisations.
+      for (const [support, z, face] of [
+        [i, 0, groups[nappe].domain_m[0]],
+        [i + 1, L, groups[nappe].domain_m[1]],
+      ] as const) {
+        const half = m.supports[support].width_m / 2;
+        ep.polygon(
+          [
+            [px(z - half), baseline - 25],
+            [px(z + half), baseline - 25],
+            [px(z + half), baseline + 1],
+            [px(z - half), baseline + 1],
+          ],
+          "SUPPORT_FILL",
+        );
+        ep.line(
+          [
+            [px(z), baseline - 26],
+            [px(z), baseline + 1],
+          ],
+          "DIMENSIONS",
+          true,
+        );
+        ep.line(
+          [
+            [px(face), baseline - 24],
+            [px(face), baseline + 1],
+          ],
+          "DIMENSIONS",
+          true,
+        );
+        ep.dim(
+          px(z - half),
+          px(z + half),
+          baseline + 6,
+          `Appui ${support + 1} : ${n(2 * half, 3)} m`,
+        );
+      }
+      // Fill resistance first so the shifted demand remains identifiable.
+      for (const [key, layer] of [
+        ["capacity_kNm", "CAPACITY_FILL"],
+        ["demand_kNm", "DEMAND_FILL"],
+      ] as const)
+        ep.polygon(
+          [
+            [px(data[0].x_m), baseline],
+            ...data.map((p) => [px(p.x_m), py(p[key])] as [number, number]),
+            [px(data.at(-1)!.x_m), baseline],
+          ],
+          layer,
+        );
       ep.line(
         [
-          [x, baseline],
-          [x + w, baseline],
+          [px(0), baseline],
+          [px(L), baseline],
         ],
         "DIMENSIONS",
       );
@@ -1056,39 +1129,118 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
         ["capacity_kNm", "CAPACITY"],
       ] as const)
         ep.line(
-          data.map(
-            (p: any) =>
-              [x + (p.x_m * 1000) / s, baseline - (p[key] / max) * 30] as [
-                number,
-                number,
-              ],
-          ),
+          data.map((p) => [px(p.x_m), py(p[key])] as [number, number]),
           layer,
           key === "demand_kNm",
         );
-      groups[nappe].groups.forEach((g: any, j: number) => {
-        const yy = baseline + 5 + j * 4;
+      for (const [p, end] of [
+        [data[0], false],
+        [data.at(-1)!, true],
+      ] as const) {
+        ep.circle(px(p.x_m), py(p.demand_kNm), 0.55, "DEMAND");
+        ep.text(
+          px(p.x_m) + (end ? -2 : 2),
+          Math.min(baseline - 1, py(p.demand_kNm) + 4),
+          `${n(p.demand_kNm, 3)} / ${n(p.capacity_kNm, 3)}`,
+          2.1,
+          undefined,
+          end ? "right" : "left",
+        );
+      }
+      const interior = (p: typeof peak) =>
+        p.x_m > data[0].x_m + 0.08 * L && p.x_m < data.at(-1)!.x_m - 0.08 * L;
+      if (interior(peak)) {
+        ep.circle(px(peak.x_m), py(peak.demand_kNm), 0.6, "DEMAND");
+        const labelX = px(L / 2),
+          labelY = py(peak.demand_kNm) + 5;
+        ep.line(
+          [
+            [px(peak.x_m), py(peak.demand_kNm)],
+            [labelX, labelY - 2],
+          ],
+          "DEMAND",
+        );
+        ep.text(
+          labelX,
+          labelY,
+          `MEd = ${n(peak.demand_kNm, 3)} · x = ${n(peak.x_m, 3)} m`,
+          2.1,
+          undefined,
+          "center",
+          "DEMAND",
+        );
+      }
+      if (interior(cap)) {
+        ep.circle(px(cap.x_m), py(cap.capacity_kNm), 0.6, "CAPACITY");
+        ep.text(
+          px(cap.x_m),
+          py(cap.capacity_kNm) - 2,
+          `MRd = ${n(cap.capacity_kNm, 3)} kN·m`,
+          2.1,
+          undefined,
+          "center",
+          "CAPACITY",
+        );
+      }
+      groups[nappe].groups.slice(0, 3).forEach((g: any, j: number) => {
+        const yy = baseline + 12 + j * 4;
         for (const seg of steelSegments(r, i, nappe, g.start_m, g.end_m))
           ep.line(
             [
-              [x + (seg.a * 1000) / s, yy],
-              [x + (seg.b * 1000) / s, yy],
+              [px(seg.a), yy],
+              [px(seg.b), yy],
             ],
             seg.layer,
           );
-        ep.text(x + w + 4, yy, `${g.count} HA${g.phi_mm} · ${g.diagram}`, 2);
+        ep.text(
+          Math.min(274, px(Math.max(0, g.start_m)) + 2),
+          yy - 1,
+          `${g.count} HA${g.phi_mm} · ${n(g.length_m, 3)} m`,
+          1.9,
+          undefined,
+          "left",
+        );
       });
+      if (groups[nappe].groups.length > 3)
+        ep.text(
+          270,
+          baseline + 24,
+          "Suite des groupes : nomenclature",
+          1.8,
+          undefined,
+          "right",
+        );
     }
-    ep.text(
-      12,
-      163,
-      "Pointillés : enveloppe décalée MEd · trait continu : résistance MRd avec rampes d’ancrage.",
-      2.4,
+    ep.dim(
+      pxForSpan(0),
+      pxForSpan(L),
+      94,
+      `leff = ${n(L, 3)} m · ln = ${n(span.ln_m, 3)} m`,
     );
+    function pxForSpan(z: number) {
+      return x + (z * 1000) / s;
+    }
+    ep.line(
+      [
+        [12, 164],
+        [20, 164],
+      ],
+      "DEMAND",
+      true,
+    );
+    ep.text(22, 164, "MEd décalé", 2, undefined, "left", "DEMAND");
+    ep.line(
+      [
+        [79, 164],
+        [87, 164],
+      ],
+      "CAPACITY",
+    );
+    ep.text(89, 164, "MRd ancré", 2, undefined, "left", "CAPACITY");
     ep.text(
       12,
-      169,
-      "Contrôle entre nus d’appuis ; ancrages vérifiés séparément.",
+      170,
+      "Moments en valeur absolue (kN·m) ; aux nus : MEd / MRd. Contrôle entre nus ; ancrages vérifiés séparément.",
       2.1,
     );
     plans.push(ep.plan);
@@ -1144,6 +1296,8 @@ export function planTikz(
       const color = PLAN_COLORS[p.layer] ?? "#111111";
       const ink = `{rgb,255:red,${parseInt(color.slice(1, 3), 16)};green,${parseInt(color.slice(3, 5), 16)};blue,${parseInt(color.slice(5, 7), 16)}}`;
       const style = `draw=${ink},line width=${weights[p.layer] ?? 0.18}mm${p.kind === "line" && p.dash ? ",dashed" : ""}`;
+      if (p.kind === "polygon")
+        return `\\path[fill=${ink},draw=none] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")} -- cycle;`;
       if (p.kind === "line")
         return `\\draw[${style}] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")};`;
       if (p.kind === "circle")

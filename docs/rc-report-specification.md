@@ -61,6 +61,10 @@ inchangés et leurs empreintes sont toujours vérifiées par les tests.
 
 ## Précision et présentation communes aux notes
 
+- Les sous-parties de **tous les types de notes** portent une numérotation
+  hiérarchique : `5.1`, puis `5.1.1`, `5.1.2` pour leurs étapes de calcul.
+  Les numéros suivent les chapitres effectivement sélectionnés et restent
+  identiques dans le PDF et la source Typst, sans double numérotation à l’export.
 - Les applications numériques, résultats et tableaux sont présentés avec au
   plus **trois décimales** dans les exports PDF et Typst de tous les types de
   projets. Les petites valeurs utilisent une notation scientifique pour éviter
@@ -75,6 +79,33 @@ inchangés et leurs empreintes sont toujours vérifiées par les tests.
 - NEd = 1,35 Gk + 1,5 Qk est la forme de base de l’effort normal ; les actions
   multiples conservent leurs coefficients ψ0. Pour les poutres et dallages,
   qEd est utilisé avec l’unité linéique / surfacique correspondante.
+
+## Figures des notes et annotations du workspace
+
+Le schéma mécanique Poutre BA représente la charge répartie avec une ligne
+continue sur chaque travée chargée et des flèches régulières jusqu’aux deux
+extrémités. Une travée sans charge ne reçoit pas de chargement fictif.
+
+Les enveloppes des moments ELU, des efforts tranchants ELU et des moments ELS
+caractéristiques ont des zones colorées, un axe global x en mètres et un axe
+des ordonnées avec unité ; les valeurs positives sont tracées vers le haut.
+Les valeurs aux appuis et aux extrêmes sont annotées et reprises dans un
+tableau. Les extrema exacts des cas de charge sont ajoutés au maillage de
+tracé. Les limites gauche/droite de l’effort tranchant à un appui intérieur
+restent distinctes ; les étiquettes évitent les valeurs voisines et les axes.
+
+Les épures A4 paysage représentent les demandes décalées et les résistances
+ancrées sur une même échelle par nappe, avec remplissages rouge/bleu, valeurs
+MEd/MRd aux nus, maxima annotés, largeurs des appuis, portée efficace et portée
+nue. Les moments y sont présentés en valeur absolue pour chaque nappe. Les
+groupes de barres indiquent leur nomenclature et leur longueur ; la nomenclature
+complète reste jointe. Ces géométries et remplissages sont partagés par PDF,
+LaTeX et DXF (calques de hachures solides).
+
+Dans le workspace Poutre BA, G et Q occupent deux lignes distinctes par travée.
+Les étiquettes sont limitées à la largeur de leur travée, y compris sur mobile ;
+l’unité kN/m est commune lorsque plusieurs travées sont affichées. Les polices
+de l’application et les valeurs de calcul sont conservées.
 
 ## Cartouches par projet
 
@@ -116,16 +147,22 @@ silencieusement les coefficients mécaniques du profil actuel.
 
 ## Vérification et aperçus
 
-- 202 tests TypeScript, dont précision, couleurs, sept chapitres, cartouches et
-  exports CAD / LaTeX.
-- 51 tests numériques Python, plus les références de poteaux et flexion composée.
-- 16 scénarios d’interface desktop/mobile : confirmations, export de chapitres,
-  sauvegarde des cartouches, réouverture et calcul hors ligne / sans worker.
+- 205 tests TypeScript réussis, dont précision, numérotation hiérarchique,
+  extrema, remplissages, plans et exports CAD / LaTeX. Les 13 tests concernés
+  ont également été rejoués après l’ajustement final des étiquettes.
+- 4 scénarios d’interface desktop/mobile rejoués pour cette révision : absence
+  de chevauchement G/Q (une puis trois travées, dont une courte) et vrais
+  téléchargements PDF / Typst avec sélection des chapitres.
+- Validation numérique antérieure : 51 tests Python et références poteaux /
+  flexion composée ; aucun changement du moteur numérique dans cette révision.
+  Les 16 scénarios d’interface de la révision des cartouches restent référencés
+  dans l’historique.
 - Bundle de production testé avec la CSP Tauri, moteur WASM local et vrais PDF.
-- Les cinq notes d’exemple sont générées par l’application ; les cinq sources
+- Les six notes d’exemple sont générées par l’application ; les six sources
   Typst sont compilées indépendamment avec Arial.
 
 Exemples : [Poutre BA](report-detail-preview/poutre-flexion-els.pdf),
+[poutre continue, enveloppes et épures](report-detail-preview/poutre-continue-enveloppes.pdf),
 [Poteau BA](report-detail-preview/poteau-courbure.pdf),
 [poteau en rigidité nominale](report-detail-preview/poteau-rigidite.pdf),
 [compression, pivot C](report-detail-preview/poteau-compression-c.pdf),
@@ -136,6 +173,13 @@ Aperçus : [cartouche desktop](report-detail-preview/cartouche-desktop.png),
 [statuts poutre](report-detail-preview/poutre-verifications.png),
 [statuts poteau](report-detail-preview/poteau-recapitulatif.png),
 [plan avec crochets](report-detail-preview/poutre-plan-crochets.png).
+
+Aperçus de cette révision : [schéma mécanique](report-detail-preview/poutre-schema-mecanique.png),
+[enveloppes](report-detail-preview/poutre-enveloppes-annotees.png),
+[effort tranchant](report-detail-preview/poutre-effort-tranchant-annote.png),
+[épure cotée](report-detail-preview/poutre-epure-annotee.png),
+[workspace desktop](report-detail-preview/charges-workspace-desktop.png) et
+[workspace mobile](report-detail-preview/charges-workspace-mobile.png).
 
 Les données de ces notes sont illustratives ; les informations de projet et
 les exigences doivent être adaptées à chaque ouvrage.

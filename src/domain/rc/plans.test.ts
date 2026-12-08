@@ -185,7 +185,7 @@ describe("Reinforcement drawings retain calculated geometry", () => {
         expect(planTikz(plan)).not.toContain("\\\\");
         expect(
           plan.items.every((item) =>
-            item.kind === "line"
+            item.kind === "line" || item.kind === "polygon"
               ? item.points.every(
                   ([x, y]) => Number.isFinite(x) && Number.isFinite(y),
                 )

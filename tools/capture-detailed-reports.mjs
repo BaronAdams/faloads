@@ -47,6 +47,21 @@ try {
       },
     };
 
+    const continuous = structuredClone(beam);
+    continuous.section.bw_cm = 40;
+    continuous.spans.push({
+      ...structuredClone(continuous.spans[0]),
+      id: "span-continuous-2",
+      name: "Travée 2",
+      q_kN_m: 7,
+    });
+    continuous.supports.push({
+      ...structuredClone(continuous.supports[0]),
+      id: "support-continuous-3",
+    });
+    continuous.documentation.reference = "B2";
+    continuous.documentation.titleBlock.projectTitle =
+      "Poutre continue — exemple B2";
     const column = rcColumnDefaults();
     column.documentation = {
       reference: "P1",
@@ -94,6 +109,11 @@ try {
         "poutre-flexion-els",
         beam,
         "Poutre BA — flexion, effort tranchant et ELS",
+      ],
+      [
+        "poutre-continue-enveloppes",
+        continuous,
+        "Poutre BA continue — enveloppes et épures annotées",
       ],
       ["poteau-courbure", column, "Poteau BA — courbure nominale"],
       ["poteau-rigidite", stiffness, "Poteau BA — rigidité nominale"],

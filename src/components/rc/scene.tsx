@@ -490,6 +490,17 @@ export function RCScene({
           </text>
         </g>
       )}
+      {annotations && view === "structure" && m.spans.length > 1 && (
+        <text
+          x={80}
+          y={y - 116 * u}
+          fontSize={11 * u}
+          fill="var(--muted-foreground)"
+          pointerEvents="none"
+        >
+          Charges réparties · kN/m
+        </text>
+      )}
       {m.spans.map((s, i) => {
         const x1 = xs[i],
           x2 = xs[i + 1],
@@ -710,9 +721,32 @@ export function RCScene({
                   {compact ? `T${i + 1}` : s.name} · {fmt(s.ln_m, 2)} m
                 </text>
                 {!isDiagram && view === "structure" && (
-                  <text x={(x1 + x2) / 2} y={y - 80 * u}>
-                    G {fmt(s.g_kN_m, 1)} · Q {fmt(s.q_kN_m, 1)} kN/m
-                  </text>
+                  <g data-testid="rc-beam-load-labels" data-span={i}>
+                    {(["G", "Q"] as const).map((family, row) => {
+                      const label = `${family} = ${fmt(family === "G" ? s.g_kN_m : s.q_kN_m, 1)}${m.spans.length === 1 ? " kN/m" : ""}`;
+                      const available = Math.max(1, w - 18),
+                        naturalWidth = label.length * text * 0.62;
+                      return (
+                        <text
+                          key={family}
+                          data-load-family={family}
+                          x={(x1 + x2) / 2}
+                          y={y - (90 - row * 18) * u}
+                          fontSize={text}
+                          textLength={
+                            naturalWidth > available ? available : undefined
+                          }
+                          lengthAdjust={
+                            naturalWidth > available
+                              ? "spacingAndGlyphs"
+                              : undefined
+                          }
+                        >
+                          {label}
+                        </text>
+                      );
+                    })}
+                  </g>
                 )}
                 {view === "steel" && design && (
                   <>

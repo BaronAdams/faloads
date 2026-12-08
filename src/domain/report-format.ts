@@ -93,29 +93,52 @@ export function tableStatus(
 export function formatReport(input: CalculationReport): CalculationReport {
   return {
     ...input,
-    sections: input.sections.map((s) => ({
-      ...s,
-      blocks: s.blocks.map((b) => {
-        if (b.kind === "plan" || b.kind === "svg") return b;
-        if (b.kind === "formula")
-          return { ...b, latex: reportPrecision(b.latex, true) };
-        if (b.kind === "table")
-          return {
-            ...b,
-            rows: b.rows.map((row) =>
-              row.map((value) => reportPrecision(value)),
-            ),
-          };
-        if (b.kind === "calculation")
-          return {
-            ...b,
-            substitution: reportPrecision(b.substitution, true),
-            result: reportPrecision(b.result, true),
-            explanation: reportPrecision(b.explanation),
-            conclusion: b.conclusion && reportPrecision(b.conclusion),
-          };
-        return { ...b, text: reportPrecision(b.text) };
-      }),
-    })),
+    sections: input.sections.map((s, sectionIndex) => {
+      let subsection = 0,
+        calculation = 0,
+        insideHeading = false;
+      return {
+        ...s,
+        blocks: s.blocks.map((b) => {
+          if (b.kind === "plan" || b.kind === "svg") return b;
+          if (b.kind === "formula")
+            return { ...b, latex: reportPrecision(b.latex, true) };
+          if (b.kind === "table")
+            return {
+              ...b,
+              rows: b.rows.map((row) =>
+                row.map((value) => reportPrecision(value)),
+              ),
+            };
+          if (b.kind === "calculation") {
+            const number = insideHeading
+              ? `${sectionIndex + 1}.${subsection}.${++calculation}`
+              : `${sectionIndex + 1}.${++subsection}`;
+            return {
+              ...b,
+              number,
+              title: reportTitle(b.title),
+              substitution: reportPrecision(b.substitution, true),
+              result: reportPrecision(b.result, true),
+              explanation: reportPrecision(b.explanation),
+              conclusion: b.conclusion && reportPrecision(b.conclusion),
+            };
+          }
+          if (b.kind === "heading") {
+            insideHeading = true;
+            calculation = 0;
+            return {
+              ...b,
+              number: `${sectionIndex + 1}.${++subsection}`,
+              text: reportTitle(b.text),
+            };
+          }
+          return { ...b, text: reportPrecision(b.text) };
+        }),
+      };
+    }),
   };
 }
+
+export const reportTitle = (text: string) =>
+  text.replace(/^\s*\d+(?:\.\d+)*[a-z]?[.)]\s+/i, "");

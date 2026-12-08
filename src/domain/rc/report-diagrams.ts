@@ -13,66 +13,300 @@ const esc = (v: string) =>
         "'": "&apos;",
       })[c]!,
   );
+export type EnvelopeStation = { x: number; hi: number; lo: number };
+/** Keep exact case extrema and zeroes alongside the plotting mesh. */
+export function envelopeStations(
+  L: number,
+  i: number,
+  cases: any[],
+  field: "M" | "V",
+): EnvelopeStation[] {
+  const xs = new Set(Array.from({ length: 81 }, (_, j) => (L * j) / 80));
+  const add = (x: number) => {
+    if (Number.isFinite(x) && x > 0 && x < L) xs.add(x);
+  };
+  for (const c of cases) {
+    const q = c.q[i],
+      a = c.moments[i],
+      b = c.moments[i + 1],
+      B = (q * L) / 2 + (b - a) / L;
+    if (Math.abs(q) > 1e-12) {
+      add(B / q);
+      const discriminant = B * B + 2 * q * a;
+      if (discriminant >= 0) {
+        add((B - Math.sqrt(discriminant)) / q);
+        add((B + Math.sqrt(discriminant)) / q);
+      }
+    } else if (Math.abs(B) > 1e-12) add(-a / B);
+  }
+  return [...xs]
+    .sort((a, b) => a - b)
+    .map((x) => {
+      const values = cases.map((c) =>
+        field === "M"
+          ? (c.q[i] * x * (L - x)) / 2 +
+            c.moments[i] +
+            ((c.moments[i + 1] - c.moments[i]) * x) / L
+          : c.q[i] * (L / 2 - x) + (c.moments[i + 1] - c.moments[i]) / L,
+      );
+      return { x, hi: Math.max(...values), lo: Math.min(...values) };
+    });
+}
+export function strategicStations(data: EnvelopeStation[]): EnvelopeStation[] {
+  const selected = new Set([0, data.length - 1]);
+  for (const key of ["hi", "lo"] as const) {
+    selected.add(
+      data.reduce((best, p, j) => (p[key] > data[best][key] ? j : best), 0),
+    );
+    selected.add(
+      data.reduce((best, p, j) => (p[key] < data[best][key] ? j : best), 0),
+    );
+  }
+  return [...selected].sort((a, b) => a - b).map((i) => data[i]);
+}
+
 export function beamReportDiagrams(r: RCResult): ReportBlock[] {
   const lengths: number[] = r.effective_lengths_m,
     total = lengths.reduce((a, b) => a + b, 0);
-  const families = [
-    {
-      label: "Enveloppe des moments ELU · kN·m",
-      field: "M",
-      color: "#b02b37",
-      cases: r.cases,
-    },
-    {
-      label: "Enveloppe des efforts tranchants ELU · kN",
-      field: "V",
-      color: "#2b6ca3",
-      cases: r.cases,
-    },
-    {
-      label: "Enveloppe des moments ELS caractéristique · kN·m",
-      field: "M",
-      color: "#377e62",
-      cases: r.service_cases,
-    },
+  const families: [string, "M" | "V", string, any[]][] = [
+    ["Enveloppe des moments ELU", "M", "#b02b37", r.cases],
+    ["Enveloppe des efforts tranchants ELU", "V", "#2b6ca3", r.cases],
+    [
+      "Enveloppe des moments ELS caractéristique",
+      "M",
+      "#377e62",
+      r.service_cases,
+    ],
   ];
-  return families.map(({ label, field, color, cases }) => {
-    const spans = lengths.map((L, i) =>
-      Array.from({ length: 81 }, (_, j) => {
-        const x = (L * j) / 80;
-        const vals = cases.map((c: any) =>
-          field === "M"
-            ? (c.q[i] * x * (L - x)) / 2 +
-              c.moments[i] +
-              ((c.moments[i + 1] - c.moments[i]) * x) / L
-            : c.q[i] * (L / 2 - x) + (c.moments[i + 1] - c.moments[i]) / L,
-        );
-        return { x, hi: Math.max(...vals), lo: Math.min(...vals) };
-      }),
-    );
+  return families.flatMap(([label, field, color, cases]) => {
+    const spans = lengths.map((L, i) => envelopeStations(L, i, cases, field));
     const max = Math.max(0, ...spans.flatMap((s) => s.map((p) => p.hi))),
       min = Math.min(0, ...spans.flatMap((s) => s.map((p) => p.lo))),
       amp = Math.max(Math.abs(max), Math.abs(min), 1);
-    let body = `<rect width="700" height="240" fill="#fff"/><text x="32" y="23" font-size="13" fill="#26354e">${esc(label)}</text><text x="32" y="44" font-size="10" fill="#56637a">Max = ${esc(reportNumber(max))} · Min = ${esc(reportNumber(min))} · positif vers le haut</text><line x1="35" y1="140" x2="665" y2="140" stroke="#7b8797" stroke-width="1"/>`;
+    const left = 63,
+      right = 663,
+      baseline = 164,
+      scale = 78 / amp;
+    const sy = (value: number) => baseline - value * scale;
+    const line = (
+      x: number,
+      y: number,
+      X: number,
+      Y: number,
+      stroke: string,
+      width = 0.8,
+      dash = false,
+    ) =>
+      `<line x1="${x.toFixed(2)}" y1="${y.toFixed(2)}" x2="${X.toFixed(2)}" y2="${Y.toFixed(2)}" stroke="${stroke}" stroke-width="${width}"${dash ? ' stroke-dasharray="3 3"' : ""}/>`;
+    const txt = (
+      x: number,
+      y: number,
+      text: string,
+      size = 10,
+      anchor = "middle",
+      ink = "#26354e",
+    ) =>
+      `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}" text-anchor="${anchor}" fill="${ink}">${esc(text)}</text>`;
+    const unit = field === "M" ? "kN·m" : "kN",
+      symbol = field === "M" ? "M" : "V";
+    let body =
+      txt(18, 20, `${label} · ${unit}`, 13, "start") +
+      txt(
+        18,
+        40,
+        "Trait plein : max · pointillé : min · valeurs signées aux appuis et extrêmes",
+        10,
+        "start",
+        "#56637a",
+      );
+    for (const ordinate of [-amp, -amp / 2, 0, amp / 2, amp]) {
+      body +=
+        line(left, sy(ordinate), right, sy(ordinate), "#e3e8ee", 0.6) +
+        txt(
+          left - 8,
+          sy(ordinate) + 3,
+          reportNumber(ordinate),
+          9,
+          "end",
+          "#56637a",
+        );
+    }
+    const candidates: {
+      x: number;
+      y: number;
+      value: number;
+      station: number;
+      span: number;
+      point: string;
+    }[] = [];
+    const rows: string[][] = [];
     let offset = 0;
     spans.forEach((points, i) => {
-      for (const key of ["hi", "lo"] as const) {
-        const coords = points
-          .map(
-            (p) =>
-              `${(35 + ((offset + p.x) / total) * 630).toFixed(2)},${(140 - (p[key] / amp) * 75).toFixed(2)}`,
-          )
-          .join(" ");
-        body += `<polyline points="${coords}" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+      const sx = (x: number) => left + ((offset + x) / total) * (right - left);
+      for (const [key, positive] of [
+        ["hi", true],
+        ["lo", false],
+      ] as const) {
+        const coords = points.map(
+          (p) =>
+            `${sx(p.x).toFixed(2)},${sy(positive ? Math.max(0, p[key]) : Math.min(0, p[key])).toFixed(2)}`,
+        );
+        body += `<polygon data-diagram-fill="${key}" points="${sx(0).toFixed(2)},${baseline} ${coords.join(" ")} ${sx(lengths[i]).toFixed(2)},${baseline}" fill="${color}" fill-opacity="0.14" stroke="none"/>`;
+        body += `<polyline points="${points.map((p) => `${sx(p.x).toFixed(2)},${sy(p[key]).toFixed(2)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="1.5"${key === "lo" ? ' stroke-dasharray="4 3"' : ""}/>`;
       }
-      const x = 35 + (offset / total) * 630;
-      body += `<line x1="${x.toFixed(2)}" y1="59" x2="${x.toFixed(2)}" y2="220" stroke="#d6dce6" stroke-width="0.6"/><text x="${(35 + ((offset + lengths[i] / 2) / total) * 630).toFixed(2)}" y="237" text-anchor="middle" font-size="10" fill="#26354e">Travée ${i + 1} · ${esc(reportNumber(lengths[i]))} m</text>`;
+      const critical = strategicStations(points);
+      critical.forEach((p) => {
+        const point =
+          p.x < 1e-8
+            ? `A${i + 1} → T${i + 1}`
+            : Math.abs(p.x - lengths[i]) < 1e-8
+              ? `T${i + 1} → A${i + 2}`
+              : `Extrême T${i + 1}`;
+        rows.push([
+          point,
+          reportNumber(offset + p.x),
+          reportNumber(p.hi),
+          reportNumber(p.lo),
+        ]);
+        for (const value of [p.hi, p.lo])
+          candidates.push({
+            x: sx(p.x),
+            y: sy(value),
+            value,
+            station: offset + p.x,
+            span: i + 1,
+            point,
+          });
+      });
+      body += line(sx(0), 72, sx(0), 254, "#d6dce6", 0.6, true);
+      body += `<path d="M${sx(0).toFixed(2)},${baseline}l-4,7h8Z" fill="#fff" stroke="#56637a" stroke-width="0.8"/>`;
+      body += txt(
+        (sx(0) + sx(lengths[i])) / 2,
+        269,
+        `T${i + 1} · ${reportNumber(lengths[i])} m`,
+        10,
+      );
+      body += txt(
+        sx(0),
+        baseline + 19,
+        reportNumber(offset),
+        9,
+        "middle",
+        "#56637a",
+      );
       offset += lengths[i];
     });
-    return {
-      kind: "svg",
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 248">${body}</svg>`,
-    };
+    body +=
+      `<path d="M${right},${baseline}l-4,7h8Z" fill="#fff" stroke="#56637a" stroke-width="0.8"/>` +
+      txt(right, baseline + 19, reportNumber(total), 9);
+    body +=
+      line(left, baseline, right + 12, baseline, "#26354e", 1.2) +
+      line(left, 257, left, 64, "#26354e", 1.2);
+    body +=
+      `<path d="M${right + 12},${baseline}l-6,-3v6Z M${left},64l-3,6h6Z" fill="#26354e"/>` +
+      txt(right + 10, baseline + 34, "x (m)", 10) +
+      txt(left + 7, 65, `${symbol} (${unit})`, 10, "start");
+    // Reuse a single label at equal moments; preserve unequal shear limits on
+    // either side of an internal support and place them with leaders.
+    const unique = candidates
+      .filter(
+        (p, j) =>
+          candidates.findIndex(
+            (q) =>
+              Math.abs(q.station - p.station) < 1e-7 &&
+              Math.abs(q.value - p.value) < 1e-7,
+          ) === j,
+      )
+      .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    // Keep values clear of the abscissa ticks and the x-axis label as well as
+    // other values. In particular, negative shear at the final support must
+    // not overlap “x (m)”.
+    let station = 0;
+    const occupied: { x: number; y: number; w: number; h: number }[] = [
+      { x: right - 10, y: baseline + 24, w: 38, h: 15 },
+      ...[0, ...lengths].map((L) => {
+        station += L;
+        const label = reportNumber(station),
+          width = label.length * 5.5 + 6;
+        return {
+          x: left + (station / total) * (right - left) - width / 2,
+          y: baseline + 10,
+          w: width,
+          h: 14,
+        };
+      }),
+    ];
+    const overflow: string[] = [];
+    unique.forEach((p) => {
+      const label = reportNumber(p.value),
+        width = label.length * 5.5 + 6;
+      let placed = false;
+      for (const dy of p.value >= 0
+        ? [-12, -25, 15, -38, 28]
+        : [15, 28, -12, 41, -25]) {
+        for (const dx of [0, 24, -24, 48, -48]) {
+          const x = Math.max(
+              left + width / 2,
+              Math.min(right - width / 2, p.x + dx),
+            ),
+            y = p.y + dy,
+            box = { x: x - width / 2, y: y - 9, w: width, h: 13 };
+          if (
+            y < 73 ||
+            y > 249 ||
+            occupied.some(
+              (b) =>
+                box.x < b.x + b.w + 3 &&
+                box.x + box.w + 3 > b.x &&
+                box.y < b.y + b.h + 3 &&
+                box.y + box.h + 3 > b.y,
+            )
+          )
+            continue;
+          occupied.push(box);
+          body +=
+            line(p.x, p.y, x, y - 3, color, 0.6) +
+            txt(x, y, label, 9, "middle", color);
+          placed = true;
+          break;
+        }
+        if (placed) break;
+      }
+      body += `<circle data-critical-value="${p.value}" cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="2" fill="${color}"/>`;
+      if (!placed)
+        overflow.push(
+          `${p.point} · x=${reportNumber(p.station)} m : ${label} ${unit}`,
+        );
+    });
+    overflow.forEach((value, i) => {
+      body += txt(
+        18 + (i % 2) * 345,
+        293 + Math.floor(i / 2) * 15,
+        value,
+        9,
+        "start",
+        color,
+      );
+    });
+    const height = overflow.length
+      ? 310 + Math.ceil(overflow.length / 2) * 15
+      : 285;
+    return [
+      {
+        kind: "svg",
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 ${height}"><rect width="700" height="${height}" fill="#fff"/>${body}</svg>`,
+      },
+      {
+        kind: "table",
+        headers: [
+          "Point / côté d’appui",
+          "x structure (m)",
+          `${symbol} max (${unit})`,
+          `${symbol} min (${unit})`,
+        ],
+        rows,
+      },
+    ] as ReportBlock[];
   });
 }
 
@@ -123,14 +357,20 @@ export function structuralReportSketch(
     L.forEach((l, i) => {
       const a = positions[i],
         b = positions[i + 1];
-      if (r.permanent_kN_m[i] + r.variable_kN_m[i] > 0)
-        for (let j = 1; j <= 5; j++) {
-          const x = a + ((b - a) * j) / 6;
+      if (r.permanent_kN_m[i] + r.variable_kN_m[i] > 0) {
+        const intervals = Math.max(2, Math.ceil((b - a) / 32));
+        body +=
+          `<g data-distributed-load="${i}">` +
+          line(a, 66, b, 66, "#b02b37", 1.3);
+        for (let j = 0; j <= intervals; j++) {
+          const x = a + ((b - a) * j) / intervals;
           body +=
             line(x, 66, x, 99, "#b02b37") +
             line(x - 3, 93, x, 99, "#b02b37") +
             line(x + 3, 93, x, 99, "#b02b37");
         }
+        body += "</g>";
+      }
       body +=
         text((a + b) / 2, 159, `leff = ${reportNumber(l)} m`, 10) +
         text((a + b) / 2, 179, m.spans[i].name, 10);
