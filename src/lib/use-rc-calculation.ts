@@ -3,7 +3,14 @@ import { calculateRC, type RCResult } from "./rc-engine";
 import type { RCModel } from "@/domain/rc/model";
 import { studyAction } from "./study-events";
 export function useRCCalculation(model: RCModel) {
-  const signature = JSON.stringify(model),
+  const { documentation, ...engineering } = model;
+  const signature = JSON.stringify({
+      ...engineering,
+      requirements: {
+        cminDur_mm: documentation?.cminDur_mm,
+        fireRating: documentation?.fireRating,
+      },
+    }),
     latest = useRef(signature);
   latest.current = signature;
   const [snapshot, setSnapshot] = useState<{

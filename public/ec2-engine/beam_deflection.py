@@ -84,7 +84,7 @@ def solve_case(L,q,properties,model,phi,eps_cs,beta):
         records=[]
         for i,l in enumerate(L):
             xs=properties[i]['xs'];states=properties[i]['long' if phi else 'short'];short=properties[i]['short']
-            ks=[];zs=[];elastic=[];shrinks=[];ms=[];domain=True
+            ks=[];zs=[];elastic=[];shrinks=[];ms=[];domain=True;max_sigma_c=0.
             for j,x in enumerate(xs):
                 moment=value(q[i],l,m[i],m[i+1],x);neg=moment<0
                 s=states[j][neg];cr=short[j][neg]['Mcr_kNm']
@@ -93,11 +93,12 @@ def solve_case(L,q,properties,model,phi,eps_cs,beta):
                 inertia=s['I2_mm4'] if z else s['I1_mm4']
                 neutral=s['x2_mm'] if z else s['x1_mm']
                 sigma_c=abs(moment)*1e6*neutral/inertia
+                max_sigma_c=max(max_sigma_c,sigma_c)
                 # EC2 7.2(3): linear creep at QP sigma_c <= .45 fck.
                 if phi and sigma_c>.45*model['materials']['fck']+1e-8:domain=False
                 if s['alpha_e']*abs(moment)*1e6*s['steel_extreme_mm']/inertia>model['materials']['fyk']+1e-8:domain=False
             vs,angles=integrate_curvatures(xs,ks)
-            records.append(dict(xs=xs,v=vs,angles=angles,k=ks,zeta=zs,moment=ms,elastic=elastic,shrink=shrinks,domain=domain))
+            records.append(dict(xs=xs,v=vs,angles=angles,k=ks,zeta=zs,moment=ms,elastic=elastic,shrink=shrinks,domain=domain,max_sigma_c_MPa=max_sigma_c))
         residual=[]
         for j in unknown:
             residual.append(records[0]['angles'][0] if j==0 else records[-1]['angles'][-1] if j==len(L) else records[j-1]['angles'][-1]-records[j]['angles'][0])
@@ -152,13 +153,13 @@ def beam_deflections(m,r,options,layouts,intervals=160):
             short.append({neg:section_states(sec,*lay,E,fct,neg) for neg in [False,True]})
             long.append({neg:section_states(sec,*lay,E/(1+phi),fct,neg) for neg in [False,True]})
         properties.append(dict(xs=xs,short=short,long=long))
-    worst=[None]*len(L);failure=[None]*len(L);instant_worst=[None]*len(L)
+    worst=[None]*len(L);failure=[None]*len(L);instant_worst=[None]*len(L);sigma_worst=[0.]*len(L)
     for case in r['service_cases']:
         q=[r['permanent_kN_m'][i]+(options.get('psi2',.3)*r['variable_kN_m'][i] if case['pattern'][i] else 0) for i in range(len(L))]
         instant=solve_case(L,q,properties,m,0.,0.,1.)
         final=solve_case(L,q,properties,m,phi,shrink,.5)
         for i,l in enumerate(L):
-            rec=final['records'][i];j=max(range(len(rec['v'])),key=lambda j:abs(rec['v'][j]))
+            rec=final['records'][i];sigma_worst[i]=max(sigma_worst[i],rec['max_sigma_c_MPa']);j=max(range(len(rec['v'])),key=lambda j:abs(rec['v'][j]))
             a=abs(rec['v'][j]);ai=max(map(abs,instant['records'][i]['v']))
             ji=max(range(len(rec['v'])),key=lambda k:abs(instant['records'][i]['v'][k]))
             if instant_worst[i] is None or ai>instant_worst[i]['value']:
@@ -185,5 +186,5 @@ def beam_deflections(m,r,options,layouts,intervals=160):
             if worst[i] is None or a>worst[i]['final_cm']/100:worst[i]=item
     result=[failure[i] or worst[i] for i in range(len(L))]
     for i,c in enumerate(result):
-        c.update(instantaneous_cm=instant_worst[i]['value']*100,instantaneous_case=instant_worst[i]['case'],instantaneous_x_m=instant_worst[i]['x'])
+        c.update(sigma_c_qp_MPa=sigma_worst[i],sigma_c_qp_limit_MPa=.45*fck,instantaneous_cm=instant_worst[i]['value']*100,instantaneous_case=instant_worst[i]['case'],instantaneous_x_m=instant_worst[i]['x'])
     return result

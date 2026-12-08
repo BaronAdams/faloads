@@ -170,7 +170,7 @@ describe("Reinforcement drawings retain calculated geometry", () => {
       [column, cr],
     ] as const) {
       const plans = rcPlans(m, result, meta);
-      expect(plans.length).toBe(m.kind === "rc-column" ? 1 : 4);
+      expect(plans.length).toBe(m.kind === "rc-column" ? 1 : 6);
       for (const plan of plans) {
         const dxf = planDxf(plan),
           parsed = new DxfParser().parseSync(dxf)!;

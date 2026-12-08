@@ -561,3 +561,22 @@ html[data-runtime="desktop"] .project-workbench-shell .rc-workspace {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.rc-export-dialog details > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rc-export-dialog details[open] {
+  display: grid;
+  gap: 12px;
+}
+.rc-export-dialog [data-slot="dialog-footer"] {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  background: var(--background);
+  padding-top: 12px;
+  padding-bottom: 12px;
+}

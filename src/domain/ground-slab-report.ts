@@ -84,7 +84,7 @@ export function buildGroundSlabReport(
             "G total (kN/m²)",
             "Q (kN/m²)",
             "G + Q (kN/m²)",
-            "1,35G + 1,5Q (kN/m²)",
+            "1,35Gk + 1,5Qk (kN/m²)",
           ],
           [[r.selfWeight, r.G, m.live, r.els, r.elu]],
         ),
@@ -96,7 +96,7 @@ export function buildGroundSlabReport(
         formula(
           `g_{pp}=\\gamma h=${m.density}\\times${m.thicknessCm / 100}=${r.selfWeight}\\;\\mathrm{kN/m^2}`,
         ),
-        formula(`q_{ELU}=1.35G+1.5Q=${r.elu}\\;\\mathrm{kN/m^2}`),
+        formula(`q_{Ed}=1.35G_k+1.5Q_k=${r.elu}\\;\\mathrm{kN/m^2}`),
       ],
     },
     quantities: {

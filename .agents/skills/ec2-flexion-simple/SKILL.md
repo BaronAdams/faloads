@@ -101,6 +101,10 @@ PDF/Word en fin de réponse) :
 - Immédiatement après chaque formule : l'application numérique (AN) elle
   aussi en LaTeX avec les valeurs substituées, puis le résultat en gras ou
   encadré (`\boxed{}`)
+- Présenter les applications numériques avec au plus trois décimales ; utiliser
+  une notation scientifique pour les petites valeurs. Conserver les constantes
+  normatives et la précision interne du calcul ; ne jamais calculer les verdicts
+  à partir des nombres arrondis de la note.
 - Si une itération est nécessaire (ex. hauteur utile réelle différente de
   l'hypothèse initiale), la présenter explicitement comme telle (« Itération
   1 », « Itération 2 »), pas juste le résultat final

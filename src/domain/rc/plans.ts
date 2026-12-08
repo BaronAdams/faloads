@@ -37,6 +37,9 @@ export type PlanMetadata = {
   author: string;
   date: string;
   revision?: string;
+  organization?: string;
+  projectReference?: string;
+  checkedBy?: string;
 };
 const n = (x: number, d = 2) => Number(x.toFixed(d)).toString();
 const weights: Record<string, number> = {
@@ -172,7 +175,12 @@ function drawing(
     ],
     "FRAME",
   );
-  text(9, 190, "CaliSigma Structural", 3.1);
+  text(
+    9,
+    190,
+    (meta.organization?.trim() || "CaliSigma Structural").slice(0, 64),
+    3.1,
+  );
   text(9, 196, meta.project.slice(0, 76), 2.8);
   text(
     9,
@@ -186,7 +194,18 @@ function drawing(
   text(236, 193, `${number} / ${meta.revision || "A"}`, 2.3);
   text(178, 199, "ÉTABLI LE", 1.9);
   text(178, 203, meta.date, 2.1);
-  text(236, 200, "297 × 210 mm", 2.4);
+  text(
+    236,
+    199,
+    `Vérifié : ${meta.checkedBy?.trim() || "—"}`.slice(0, 32),
+    1.8,
+  );
+  text(
+    236,
+    203,
+    (meta.projectReference?.trim() || "297 × 210 mm").slice(0, 32),
+    2.1,
+  );
   return {
     plan: {
       title,
@@ -490,7 +509,43 @@ function scheduleContinuation(
   }
 }
 export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+  const title = m.documentation?.titleBlock;
+  meta = {
+    ...meta,
+    project: title?.projectTitle?.trim() || meta.project,
+    author: title?.drawnBy?.trim() || meta.author,
+    revision: title?.revision?.trim() || meta.revision,
+    date: title?.date?.trim() || meta.date,
+    organization: title?.organization,
+    projectReference: title?.projectReference,
+    checkedBy: title?.checkedBy,
+  };
   const plans: RCPlan[] = [];
+  const finish = () =>
+    plans.map((plan) => {
+      const override = title?.sheets?.[plan.number];
+      if (!override) return plan;
+      const number = override.number.trim() || plan.number;
+      const label = override.title.trim() || plan.title;
+      return {
+        ...plan,
+        number,
+        title: label,
+        items: plan.items.map((item) =>
+          item.kind !== "text"
+            ? item
+            : {
+                ...item,
+                text:
+                  item.text === plan.title
+                    ? label
+                    : item.text === `${plan.number} / ${meta.revision || "A"}`
+                      ? `${number} / ${meta.revision || "A"}`
+                      : item.text,
+              },
+        ),
+      };
+    });
   if (m.kind === "rc-column") {
     const H = m.geometry.l_m * 1000,
       s = scaleFor(H, 120),
@@ -632,7 +687,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
     if (trans.length > 5) {
       scheduleContinuation(plans, [], trans.slice(5), meta, "BA-P01-N");
     }
-    return plans;
+    return finish();
   }
   m.spans.forEach((span, i) => {
     const L = r.effective_lengths_m[i],
@@ -1038,7 +1093,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
     );
     plans.push(ep.plan);
   });
-  return plans;
+  return finish();
 }
 const accents: Record<string, string> = {
   é: "\\'{e}",

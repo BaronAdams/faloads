@@ -1,3 +1,9 @@
+import { TitleBlockFields } from "./documentation-fields";
+import type {
+  RCDocumentation,
+  TitleBlockData,
+} from "@/domain/rc/documentation";
+import { Input } from "@/components/ui/input";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
@@ -21,10 +27,12 @@ export function RCPlanExport({
   model,
   result,
   name,
+  onDocumentationChange,
 }: {
   model: RCModel;
   result?: RCResult;
   name: string;
+  onDocumentationChange?: (value: RCDocumentation) => void;
 }) {
   const { workspace } = useWorkspace();
   const [open, setOpen] = useState(false),
@@ -32,8 +40,37 @@ export function RCPlanExport({
     [format, setFormat] = useState<"pdf" | "dxf" | "tex">("pdf"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [titleBlock, setTitleBlock] = useState<TitleBlockData>(
+    model.documentation?.titleBlock ?? {},
+  );
+  const planModel = {
+    ...model,
+    documentation: { ...model.documentation, titleBlock },
+  };
+  const rawPlans = result
+    ? rcPlans(
+        {
+          ...model,
+          documentation: {
+            ...model.documentation,
+            titleBlock: {
+              ...model.documentation?.titleBlock,
+              sheets: undefined,
+            },
+          },
+        },
+        result,
+        {
+          project: name,
+          author: workspace.profile.name,
+          date: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }).format(
+            new Date(),
+          ),
+        },
+      )
+    : [];
   const plans = result
-    ? rcPlans(model, result, {
+    ? rcPlans(planModel, result, {
         project: name,
         author: workspace.profile.name,
         date: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }).format(
@@ -83,7 +120,8 @@ export function RCPlanExport({
           `Plan ${format.toUpperCase()}`,
         )
       ) {
-        toast.success("Plan exporté.");
+        onDocumentationChange?.({ ...model.documentation, titleBlock });
+        toast.success("Plan exporté et cartouche enregistré.");
         setOpen(false);
       }
     } catch (cause) {
@@ -107,6 +145,7 @@ export function RCPlanExport({
             );
             return;
           }
+          setTitleBlock(structuredClone(model.documentation?.titleBlock ?? {}));
           setSelected(0);
           setError("");
           setOpen(true);
@@ -155,6 +194,63 @@ export function RCPlanExport({
               </Button>
             ))}
           </div>
+          <details className="rc-form-group">
+            <summary>Modifier le cartouche</summary>
+            <TitleBlockFields
+              value={titleBlock}
+              disabled={busy}
+              onChange={setTitleBlock}
+            />
+            <div className="form-grid">
+              {(["number", "title"] as const).map((field) => (
+                <label className="field" key={field}>
+                  <span>
+                    {field === "number"
+                      ? "Numéro de la planche"
+                      : "Intitulé de la planche"}
+                  </span>
+                  <Input
+                    aria-label={
+                      field === "number"
+                        ? "Numéro de la planche"
+                        : "Intitulé de la planche"
+                    }
+                    value={
+                      titleBlock.sheets?.[rawPlans[selected]?.number]?.[
+                        field
+                      ] ??
+                      (field === "number"
+                        ? rawPlans[selected]?.number
+                        : rawPlans[selected]?.title) ??
+                      ""
+                    }
+                    disabled={busy}
+                    maxLength={field === "number" ? 40 : 160}
+                    onChange={(e) => {
+                      const raw = rawPlans[selected];
+                      if (!raw) return;
+                      setTitleBlock((v) => ({
+                        ...v,
+                        sheets: {
+                          ...v.sheets,
+                          [raw.number]: {
+                            number: raw.number,
+                            title: raw.title,
+                            ...v.sheets?.[raw.number],
+                            [field]: e.target.value,
+                          },
+                        },
+                      }));
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="hint">
+              Le cartouche est enregistré avec le projet après un export réussi.
+              Annuler conserve les informations précédentes.
+            </p>
+          </details>
           <fieldset className="rc-export-formats">
             <legend>Format du fichier</legend>
             {(["pdf", "dxf", "tex"] as const).map((f) => (

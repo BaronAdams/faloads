@@ -1,3 +1,4 @@
+import { RCDocumentationFields } from "./documentation-fields";
 import type { RCModel, RCColumnModel, RCAction } from "@/domain/rc/model";
 import { newRCAction } from "@/domain/rc/model";
 import {
@@ -14,13 +15,19 @@ import { Plus, Trash2, Copy } from "lucide-react";
 import { uid } from "@/lib/utils";
 import type { ReactNode } from "react";
 export type RCTab =
-  "geometry" | "materials" | "loads" | "detailing" | "analysis";
+  | "geometry"
+  | "materials"
+  | "loads"
+  | "detailing"
+  | "analysis"
+  | "documentation";
 export const rcTabs: { id: RCTab; label: string }[] = [
   { id: "geometry", label: "Géométrie" },
   { id: "materials", label: "Matériaux" },
   { id: "loads", label: "Actions" },
   { id: "detailing", label: "Armatures" },
   { id: "analysis", label: "Méthode" },
+  { id: "documentation", label: "Note et plans" },
 ];
 export function Toggle({
   label,
@@ -91,6 +98,15 @@ export function RCParameters({
       obj = obj[k];
     }
     obj[keys.at(-1)!] = value;
+    if (path.startsWith("spans.") && next.kind === "rc-beam") {
+      const span = next.spans[Number(keys[1])];
+      if (path.endsWith("g_kN_m")) delete span.g_breakdown;
+      else if (span.g_breakdown)
+        span.g_kN_m = Object.values(span.g_breakdown).reduce(
+          (sum: number, v) => sum + Number(v),
+          0,
+        );
+    }
     onChange(next);
   };
   const get = (path: string) => {
@@ -98,6 +114,7 @@ export function RCParameters({
       const key = path.split(".")[1];
       const defaults: Record<string, unknown> = {
         curvature: false,
+        psi1: 0.5,
         Ecm_MPa: 0,
         creep_phi: 2,
         shrinkage_micro: 300,
@@ -164,6 +181,14 @@ export function RCParameters({
   const toggle = (path: string, label: string) => (
     <Toggle label={label} checked={get(path)} onChange={(v) => set(path, v)} />
   );
+  if (tab === "documentation")
+    return (
+      <RCDocumentationFields
+        value={m.documentation ?? {}}
+        exposure={m.kind === "rc-beam" ? m.materials.exposure : undefined}
+        onChange={(documentation) => onChange({ ...m, documentation })}
+      />
+    );
   if (tab === "materials")
     return (
       <div className="form-stack">
@@ -256,6 +281,13 @@ export function RCParameters({
                 "Maîtriser la déformation par le rapport portée / hauteur utile (L/d)",
               )}
               <FormGrid>
+                {num(
+                  "serviceability.psi1",
+                  "Coefficient fréquent ψ1 de Q",
+                  undefined,
+                  0,
+                  1,
+                )}
                 {num(
                   "serviceability.psi2",
                   "Coefficient quasi permanent ψ2 de Q",
@@ -793,6 +825,43 @@ export function RCParameters({
                       10000,
                     )}
                   </FormGrid>
+                  <Toggle
+                    label={`Détailler les charges permanentes — travée ${i + 1}`}
+                    checked={!!s.g_breakdown}
+                    onChange={(enabled) => {
+                      const next = structuredClone(m);
+                      const span = next.spans[i];
+                      if (enabled)
+                        span.g_breakdown = {
+                          slabs: span.g_kN_m,
+                          finishes: 0,
+                          partitions: 0,
+                          other: 0,
+                        };
+                      else delete span.g_breakdown;
+                      onChange(next);
+                    }}
+                  />
+                  {s.g_breakdown && (
+                    <FormGrid>
+                      {(
+                        [
+                          ["slabs", "Planchers portés"],
+                          ["finishes", "Revêtements"],
+                          ["partitions", "Cloisons"],
+                          ["other", "Autres charges Gk"],
+                        ] as const
+                      ).map(([key, label]) =>
+                        num(
+                          `spans.${i}.g_breakdown.${key}`,
+                          `${label} — travée ${i + 1}`,
+                          "kN/m",
+                          0,
+                          10000,
+                        ),
+                      )}
+                    </FormGrid>
+                  )}
                 </Group>
               ))}
               <p className="hint">

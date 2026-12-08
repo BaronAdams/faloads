@@ -1,3 +1,10 @@
+import { reportNumber, formatReport } from "../report-format";
+import {
+  generalReportData,
+  geometryReportData,
+  constructiveReportData,
+} from "./report-context";
+import { beamReportDiagrams } from "./report-diagrams";
 import type {
   CalculationReport,
   ReportStep,
@@ -21,69 +28,90 @@ import {
 } from "./report-details";
 const f = (v: unknown): string =>
   typeof v === "number"
-    ? Number.isFinite(v)
-      ? v.toLocaleString("fr-FR", {
-          maximumFractionDigits: Math.abs(v) < 1 ? 5 : 3,
-        })
-      : "—"
+    ? reportNumber(v)
     : Array.isArray(v)
       ? v.map(f).join(" à ")
       : v == null
         ? "—"
         : String(v);
-const tex = (v: number) =>
-  Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : "0";
-export const rcReportSteps = (column: boolean): ReportStep[] => [
-  {
-    id: "model",
-    title: "Modèle et matériaux",
-    description: "Section, géométrie, matériaux et hypothèses EC2",
-  },
-  {
-    id: "loads",
-    title: "Actions et combinaisons",
-    description: column
-      ? "Effort normal, moments et combinaisons dimensionnantes"
-      : "G/Q, poids propre et dispositions d’exploitation",
-  },
-  {
-    id: "analysis",
-    title: column ? "Stabilité et cascade de calcul" : "Analyse et enveloppes",
-    description: column
-      ? "Élancement, imperfections et second ordre"
-      : "Trois moments, redistribution ou équilibre plastique",
-  },
-  {
-    id: "longitudinal",
-    title: "Armatures longitudinales",
-    description:
-      "Sections nécessaires, barres retenues et hauteur utile réelle",
-  },
-  {
-    id: "transverse",
-    title: column
-      ? "Cadres et recouvrements"
-      : "Effort tranchant, cadres et ancrages",
-    description: "Justification et dispositions constructives",
-  },
-  {
-    id: "service",
-    title: "Vérifications ELS",
-    description:
-      "Contraintes, maîtrise de la flèche et fissuration, avec leur domaine de validité",
-  },
-  {
-    id: "drawing",
-    title: "Plans de ferraillage et épures",
-    description: "Plans LaTeX A4 paysage, coupes annotées et cartouches",
-  },
-  {
-    id: "checks",
-    title: "Vérifications et limites",
-    description:
-      "Contrôles satisfaits, corrections nécessaires et domaine couvert",
-  },
-];
+const tex = (v: number) => reportNumber(v, true);
+export const rcReportSteps = (column: boolean): ReportStep[] =>
+  (column
+    ? [
+        [
+          "model",
+          "Données générales et hypothèses",
+          "Identification, normes, matériaux, durabilité et enrobage",
+        ],
+        [
+          "geometry",
+          "Géométrie et élancement",
+          "Section, liaisons, longueurs de flambement, rayons de giration et élancements",
+        ],
+        [
+          "loads",
+          "Descente de charges et sollicitations",
+          "Gk, Qk, NEd et moments du premier ordre dans les deux plans",
+        ],
+        [
+          "analysis",
+          "Imperfections et effets du second ordre",
+          "Excentricités, stabilité, courbure ou rigidité nominale",
+        ],
+        [
+          "longitudinal",
+          "Dimensionnement à l’ELU",
+          "Compression, flexion composée, acier théorique et ratios réglementaires",
+        ],
+        [
+          "transverse",
+          "Armatures transversales",
+          "Cadres, épingles et espacements des zones courantes et de nœud",
+        ],
+        [
+          "drawing",
+          "Dispositions constructives et récapitulatif",
+          "Barres réelles, recouvrements, feu si exigé, plans et vérifications",
+        ],
+      ]
+    : [
+        [
+          "model",
+          "Données générales et hypothèses",
+          "Ouvrage, normes, matériaux, durabilité et enrobage",
+        ],
+        [
+          "geometry",
+          "Géométrie et hauteur utile",
+          "Section rectangulaire ou en T, portées et centre de gravité des aciers",
+        ],
+        [
+          "loads",
+          "Charges et combinaisons d’actions",
+          "Gk, Qk, ELU et ELS caractéristique, fréquente et quasi permanente",
+        ],
+        [
+          "analysis",
+          "Sollicitations et courbes enveloppes",
+          "Méthode RDM, moments, efforts tranchants et décalage al",
+        ],
+        [
+          "longitudinal",
+          "Dimensionnement à l’ELU",
+          "Flexion simple, aciers minimaux et maximaux, effort tranchant et cadres",
+        ],
+        [
+          "service",
+          "Vérifications ELS",
+          "Contraintes, fissuration, flèche totale et domaine du calcul",
+        ],
+        [
+          "drawing",
+          "Dispositions constructives et plans",
+          "Nomenclature réelle, ancrages, crochets, arrêts de barres et récapitulatif",
+        ],
+      ]
+  ).map(([id, title, description]) => ({ id, title, description }));
 export function buildRCReport(
   project: Project,
   m: RCModel,
@@ -95,13 +123,24 @@ export function buildRCReport(
   const sections: CalculationReport["sections"] = [],
     column = m.kind === "rc-column";
   const add = (id: string, make: (b: ReportBlock[], full: boolean) => void) => {
-    const detail = selection[id];
+    const detail =
+      id === "transverse" && !column
+        ? selection.longitudinal || selection.transverse
+        : id === "checks"
+          ? selection.drawing || selection.checks
+          : id === "service" && column
+            ? false
+            : selection[id];
     if (!detail) return;
     const b: ReportBlock[] = [];
     make(b, detail === "full");
     sections.push({
       id,
-      title: rcReportSteps(column).find((s) => s.id === id)!.title,
+      title:
+        rcReportSteps(column).find((s) => s.id === id)?.title ??
+        (id === "checks"
+          ? "Récapitulatif des vérifications"
+          : "Effort tranchant et cadres"),
       detail,
       blocks: b,
     });
@@ -112,60 +151,21 @@ export function buildRCReport(
     b.push({ kind: "text", text: value });
   const formula = (b: ReportBlock[], latex: string) =>
     b.push({ kind: "formula", latex });
-  add("model", (b, full) => {
-    text(
-      b,
-      "EN 1992-1-1, première génération. Situation durable : γc = 1,50 ; γs = 1,15 ; αcc = 1. Les vérifications indiquées ne constituent pas une vérification complète de l’ouvrage.",
-    );
-    table(
-      b,
-      ["Paramètre", "Valeur"],
-      [
-        [
-          "Section",
-          column
-            ? m.section.type === "circ"
-              ? `Ø ${m.section.a_cm} cm`
-              : `${m.section.b_cm} × ${m.section.h_cm} cm`
-            : `${m.section.type === "t" ? "T" : "Rectangulaire"} : bw = ${m.section.bw_cm} cm ; h = ${m.section.h_cm} cm`,
-        ],
-        ["fck / fyk (MPa)", `${m.materials.fck} / ${m.materials.fyk}`],
-        ["fcd / fyd (MPa)", `${f(r.materials.fcd)} / ${f(r.materials.fyd)}`],
-        ["Enrobage nominal (mm)", m.detailing.cnom_mm],
-        ["Granulat maximal (mm)", m.detailing.dg_mm],
-      ],
-    );
-    if (!column && m.detailing.bar_selection) {
-      text(
-        b,
-        `Nomenclature ${m.detailing.bar_selection === "auto" ? "automatique économique" : `limitée à ${(m.detailing.allowed_diameters ?? [m.detailing.phi_l_mm]).map((p) => `HA${p}`).join(", ")}`} : au plus deux diamètres proches, rapport maximal 1,35. ${m.detailing.montage_mode === "manual" ? `Montage imposé HA${m.detailing.montage_phi_mm ?? 12}` : "Montage automatique : HA8 pour HA8–HA10 longitudinaux, HA10 pour HA12–HA16, HA12 à partir de HA20 ; référence au plus grand diamètre de la composition"}. Au moins deux barres, selon les colonnes occupées et les brins des cadres ; les aciers comprimés restent dimensionnés. Cette règle de montage est une convention de l’application.`,
-      );
-    }
-    if (full) {
-      normativeBasis(b, column);
-      materialDetails(b, m, r);
-      if (column)
-        table(
-          b,
-          ["Géométrie", "Valeur"],
-          [
-            ["Hauteur libre (m)", m.geometry.l_m],
-            ["Contreventé", m.geometry.braced ? "Oui" : "Non"],
-            ["Définition l0", m.geometry.effective],
-            ["Méthode de second ordre", m.options.second_order_method],
-            ["Coefficient final de fluage", m.materials.phi_inf_t0],
-          ],
-        );
-      else
-        table(
-          b,
-          ["Travée", "Portée nue (m)", "Portée efficace (m)"],
-          m.spans.map((s, i) => [s.name, s.ln_m, r.effective_lengths_m[i]]),
-        );
-    }
-  });
+  add("model", (b, full) => generalReportData(b, m, r, full));
+  add("geometry", (b, full) => geometryReportData(b, m, r, full));
   add("loads", (b, full) => {
     if (column) {
+      if (m.loads.mode === "direct")
+        text(
+          b,
+          "Les efforts sont fournis directement à l’ELU : aucun inventaire Gk/Qk ni dégression par étage n’est reconstitué artificiellement.",
+        );
+      else
+        text(
+          b,
+          "Gk et Qk sont les actions caractéristiques importées ou saisies pour ce niveau. La dégression éventuelle des charges d’exploitation doit déjà être appliquée dans le module de descente de charges ; elle n’est pas appliquée une seconde fois dans le dimensionnement.",
+        );
+      formula(b, "N_{Ed}=1.35G_k+1.5Q_k");
       table(
         b,
         ["Combinaison", "N tête (kN)", "N pied (kN)"],
@@ -216,9 +216,19 @@ export function buildRCReport(
     } else {
       table(
         b,
-        ["Travée", "G total (kN/m)", "Q (kN/m)"],
+        [
+          "Travée",
+          "Gk saisi (kN/m)",
+          "Poids propre (kN/m)",
+          "Gk total (kN/m)",
+          "Qk (kN/m)",
+        ],
         m.spans.map((s, i) => [
           s.name,
+          s.g_breakdown
+            ? Object.values(s.g_breakdown).reduce((a, b) => a + b, 0)
+            : s.g_kN_m,
+          r.self_weight_kN_m,
           r.permanent_kN_m[i],
           r.variable_kN_m[i],
         ]),
@@ -228,7 +238,46 @@ export function buildRCReport(
         `Poids propre : ${f(r.self_weight_kN_m)} kN/m. ${r.cases.length} disposition(s) ELU ; enveloppe ${m.analysis.patterned ? "de tous les damiers de Q" : "du chargement intégral"}.`,
       );
       if (full) {
-        formula(b, "q_{Ed,i}=1.35g_i+1.50q_i,\\qquad q_{ser,i}=g_i+q_i");
+        table(
+          b,
+          [
+            "Travée",
+            "Planchers (kN/m)",
+            "Revêtements (kN/m)",
+            "Cloisons (kN/m)",
+            "Autres Gk (kN/m)",
+          ],
+          m.spans.map((s) => [
+            s.name,
+            s.g_breakdown?.slabs ?? "Non détaillé",
+            s.g_breakdown?.finishes ?? "Non détaillé",
+            s.g_breakdown?.partitions ?? "Non détaillé",
+            s.g_breakdown?.other ?? "Non détaillé",
+          ]),
+        );
+        formula(
+          b,
+          "q_{Ed}=1.35G_k+1.5Q_k,\\quad q_{car}=G_k+Q_k,\\quad q_{freq}=G_k+\\psi_1Q_k,\\quad q_{qp}=G_k+\\psi_2Q_k",
+        );
+        text(
+          b,
+          `ψ1 = ${f(m.serviceability?.psi1 ?? 0.5)} ; ψ2 = ${f(m.serviceability?.psi2 ?? 0.3)} : à confirmer selon la catégorie d’usage. Gk et Qk sont ici des actions linéiques, exprimées en kN/m. Le détail des planchers, revêtements, cloisons et autres charges est repris lorsqu’il a été renseigné. Sans inventaire détaillé, seul le total Gk saisi est justifié par cette note.`,
+        );
+        table(
+          b,
+          ["Famille ELS", "Disposition", "Charges par travée (kN/m)"],
+          Object.entries(r.service_families ?? {}).flatMap(([family, cases]) =>
+            (cases as any[]).map((c) => [
+              {
+                characteristic: "Caractéristique",
+                frequent: "Fréquente",
+                quasipermanent: "Quasi permanente",
+              }[family as string] ?? family,
+              c.name,
+              c.q.map(f).join(" ; "),
+            ]),
+          ),
+        );
         table(
           b,
           ["Disposition", "qELU par travée (kN/m)", "Réactions (kN)"],
@@ -362,6 +411,23 @@ export function buildRCReport(
             ]),
           );
       }
+      if (full) {
+        b.push(...beamReportDiagrams(r));
+        table(
+          b,
+          ["Travée / côté", "Décalage al (m)"],
+          r.shear.flatMap((v: any, i: number) =>
+            v.critical.map((c: any) => [
+              `${i + 1} / ${c.side}`,
+              c.shift_mm / 1000,
+            ]),
+          ),
+        );
+        text(
+          b,
+          "La méthode des trois moments est une analyse élastique. La redistribution limitée est explicitement identifiée lorsqu’elle est activée. La répartition Caquot sélectionnable ici concerne les cadres ; elle ne constitue pas une analyse forfaitaire des moments selon une annexe nationale.",
+        );
+      }
       if (r.comparison.length) {
         table(
           b,
@@ -462,6 +528,27 @@ export function buildRCReport(
       );
       if (full) {
         beamFlexureDetails(b, m, r);
+        formula(b, "A_{s,max}=0.04A_c");
+        table(
+          b,
+          [
+            "Section",
+            "As min / requis (cm²)",
+            "As tendu réel (cm²)",
+            "As total / max (cm²)",
+            "Statut",
+          ],
+          [...r.spans, ...r.supports].map((v: any) => [
+            v.label,
+            `${f(v.As_min_mm2 / 100)} / ${f(v.As1_req_mm2 / 100)}`,
+            v.tension.area_mm2 / 100,
+            `${f((v.tension.area_mm2 + v.compression.area_mm2) / 100)} / ${f(v.As_max_mm2 / 100)}`,
+            v.tension.area_mm2 >= v.As1_req_mm2 - 1e-8 &&
+            v.tension.area_mm2 + v.compression.area_mm2 <= v.As_max_mm2 + 1e-8
+              ? "Satisfait"
+              : "Non satisfait",
+          ]),
+        );
         table(
           b,
           [
@@ -503,7 +590,7 @@ export function buildRCReport(
       if (full) {
         formula(
           b,
-          "s_{cl,t,max}=\\min(20\\phi_{l,min};b;0.40\\,\\mathrm{m}),\\quad s_{noeud}\\le0.6s_{cl,t,max}",
+          "s_{cl,t,max}=\\min(20\\phi_{l,min};b;h;0.40\\,\\mathrm{m}),\\quad s_{noeud}\\le0.6s_{cl,t,max}",
         );
         if (q.lap) {
           formula(
@@ -518,54 +605,6 @@ export function buildRCReport(
         }
       }
     } else {
-      if (r.stirrup_detail) {
-        const t = r.stirrup_detail;
-        text(
-          b,
-          `Cadres : crochets ${t.angle_deg}°, retours ${f(t.tail_mm / 10)} cm (minimum ${f(t.minimum_tail_mm / 10)} cm), mandrin intérieur ${f(t.mandrel_mm)} mm. EC2 8.3 et 8.5.`,
-        );
-        table(
-          b,
-          [
-            "Travée / groupe / côté",
-            "Forme",
-            "Développé (m)",
-            "Dm (mm)",
-            "Retour (cm)",
-            "État",
-          ],
-          r.bars.flatMap((s: any, i: number) =>
-            ["bottom", "top"].flatMap((nappe) =>
-              s[nappe].groups.flatMap((g: any) =>
-                Object.entries(g.end_details ?? {}).map(
-                  ([side, e]: [string, any]) => [
-                    `${i + 1} / ${nappe === "bottom" ? "bas" : "haut"} ${g.id} / ${side === "left" ? "g" : "d"}`,
-                    e.shape === "bend90"
-                      ? "Coude 90°"
-                      : e.compression
-                        ? "Droit comprimé"
-                        : "Droit",
-                    e.length_mm / 1000,
-                    e.mandrel_mm ?? "—",
-                    e.tail_mm ? e.tail_mm / 10 : "—",
-                    e.fits ? "Satisfait" : "À corriger",
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-        if (full) {
-          formula(
-            b,
-            "\\phi_{m,min}=4\\phi\\ (\\phi\\le16\\,\\mathrm{mm}),\\quad7\\phi\\ (\\phi>16\\,\\mathrm{mm}),\\quad\\phi_m\\ge\\frac{F_{bt}}{f_{cd}}\\left(\\frac1{a_b}+\\frac1{2\\phi}\\right)",
-          );
-          text(
-            b,
-            "Les longueurs des coudes sont mesurées sur leur ligne moyenne. Aucun coefficient favorable lié à la forme n’est retenu ; la pression dans le béton au départ du cintrage est contrôlée sans dispense par barre transversale. Les ancrages comprimés restent droits.",
-          );
-        }
-      }
       table(
         b,
         ["Travée / côté", "VEd (kN)", "VRd,max (kN)", "cot θ", "Cadres"],
@@ -581,10 +620,6 @@ export function buildRCReport(
       );
       if (full) {
         shearDetails(b, m, r);
-        formula(
-          b,
-          "l_{bd}=\\max(\\alpha_1\\alpha_2\\alpha_3\\alpha_4\\alpha_5l_{b,rqd};l_{b,min})",
-        );
         table(
           b,
           ["Travée", "Côté", "Pas (cm)", "Nombre", "Début / fin (m)"],
@@ -596,37 +631,6 @@ export function buildRCReport(
               z.count,
               `${f(z.start_m)} / ${f(z.end_m)}`,
             ]),
-          ),
-        );
-        table(
-          b,
-          ["Travée / nappe", "Barres", "Début (m)", "Fin (m)", "Longueur (m)"],
-          r.bars.flatMap((s: any, i: number) =>
-            ["bottom", "top"].flatMap((k) =>
-              s[k].groups.map((g: any) => [
-                `${i + 1} / ${k === "bottom" ? "bas" : "haut"}`,
-                `${g.count} HA${g.phi_mm}`,
-                g.start_m,
-                g.end_m,
-                g.length_m,
-              ]),
-            ),
-          ),
-        );
-        table(
-          b,
-          ["Appui", "lbd (m)", "Disponible (m)", "État"],
-          r.bars.flatMap((s: any, i: number) =>
-            ["bottom", "top"].flatMap((nappe) =>
-              ["left_end", "right_end"]
-                .filter((k) => s[nappe][k])
-                .map((k) => [
-                  `${i + 1} / ${nappe === "bottom" ? "bas" : "haut"} / ${k === "left_end" ? "gauche" : "droite"}`,
-                  s[nappe][k].lbd_mm / 1000,
-                  s[nappe][k].available_mm / 1000,
-                  s[nappe][k].fits ? "Satisfait" : "À corriger",
-                ]),
-            ),
           ),
         );
         if (r.flange.length) {
@@ -681,7 +685,8 @@ export function buildRCReport(
     );
     serviceabilityDetails(b, m, r, full);
   });
-  add("drawing", (b) => {
+  add("drawing", (b, full) => {
+    constructiveReportData(b, m, r, full);
     const date = new Intl.DateTimeFormat("fr-FR", {
       dateStyle: "short",
     }).format(new Date(generatedAt));
@@ -739,7 +744,34 @@ export function buildRCReport(
       text: s,
     })),
   });
-  return {
+  const chapters = rcReportSteps(column).flatMap((step) => {
+    const source = sections.find((s) => s.id === step.id);
+    if (!source) return [];
+    const blocks = [...source.blocks];
+    if (!column && step.id === "longitudinal") {
+      const shear = sections.find((s) => s.id === "transverse");
+      if (shear)
+        blocks.push(
+          {
+            kind: "heading",
+            text: "Effort tranchant et armatures transversales",
+          },
+          ...shear.blocks,
+        );
+    }
+    if (step.id === "drawing") {
+      const checks = sections.find((s) => s.id === "checks");
+      if (checks)
+        blocks.push(
+          { kind: "heading", text: "Récapitulatif des vérifications" },
+          ...checks.blocks,
+        );
+    }
+    return [{ ...source, title: step.title, blocks }];
+  });
+  const scope = sections.find((s) => s.id === "scope");
+  if (scope) chapters.push(scope);
+  return formatReport({
     project: project.name,
     type: column
       ? "Dimensionnement EC2 — poteau BA"
@@ -749,6 +781,6 @@ export function buildRCReport(
     method: column
       ? "Cascade compression / flexion composée / second ordre, EC2"
       : "Analyse de poutre et dimensionnement flexion / effort tranchant, EC2",
-    sections,
-  };
+    sections: chapters,
+  });
 }

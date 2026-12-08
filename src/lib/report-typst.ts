@@ -1,3 +1,8 @@
+import {
+  formatReport,
+  tableStatus,
+  statusColors,
+} from "@/domain/report-format";
 import type { CalculationReport, ReportBlock } from "@/domain/report";
 import { typography } from "@/domain/report-typography";
 import { latexSvg } from "./report-pdf";
@@ -54,19 +59,26 @@ ${block.conclusion ? `\n${text(block.conclusion)}` : ""}
     return `#align(center)[${image(block.svg, 430)}]\n\n`;
   if (!block.rows.length)
     return '#text(fill: rgb("56637a"))[Aucun élément de cette catégorie.]\n\n';
-  const cell = (s: string) => `[${text(s, 485 / block.headers.length - 12)}]`;
+  const cell = (s: string, row: number, col: number) => {
+    const status = tableStatus(block, row, col);
+    const content = text(s, 485 / block.headers.length - 12);
+    return status
+      ? `table.cell(fill: rgb("${statusColors[status].background.slice(1)}"))[#text(fill: rgb("${statusColors[status].foreground.slice(1)}"))[#strong[${content}]]]`
+      : `[${content}]`;
+  };
   return `#text(size: ${block.headers.length >= 7 ? 7 : 8}pt)[#table(
 columns: (${block.headers.map(() => "1fr").join(", ")}), inset: 5pt,
 stroke: (bottom: 0.35pt + rgb("d6dce6")),
 table.header(${block.headers.map((h) => `[#strong[${text(h, 485 / block.headers.length - 12)}]]`).join(", ")}),
-${block.rows.map((row) => row.map(cell).join(", ")).join(",\n")}
+${block.rows.map((row, ri) => row.map((s, ci) => cell(s, ri, ci)).join(", ")).join(",\n")}
 )]\n\n`;
 }
 
 /** Self-contained, offline Typst source. Formulae remain LaTeX-rendered vector
  * images, preserving the user's mathematical typography. No Typst packages or
  * CDN are needed. Arial must be available to the compiler; it is not bundled. */
-export async function generateReportTypst(report: CalculationReport) {
+export async function generateReportTypst(input: CalculationReport) {
+  const report = formatReport(input);
   const date = new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "short",
     timeStyle: "medium",

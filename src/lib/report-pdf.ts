@@ -1,3 +1,8 @@
+import {
+  formatReport,
+  tableStatus,
+  statusColors,
+} from "@/domain/report-format";
 import type {
   Content,
   ContentText,
@@ -156,8 +161,16 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
           fillColor: "#e8edf5",
           color: "#17243f",
         })),
-        ...block.rows.map((row) =>
-          row.map((text) => ({
+        ...block.rows.map((row, ri) =>
+          row.map((text, ci) => ({
+            ...(tableStatus(block, ri, ci)
+              ? {
+                  fillColor:
+                    statusColors[tableStatus(block, ri, ci)!].background,
+                  color: statusColors[tableStatus(block, ri, ci)!].foreground,
+                  bold: true,
+                }
+              : {}),
             ...pdfText(
               text,
               block.headers.length >= 7 ? 7 : 8,
@@ -181,9 +194,10 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
   };
 }
 export function reportDocument(
-  report: CalculationReport,
+  input: CalculationReport,
   plans?: Map<ReportBlock, string>,
 ): TDocumentDefinitions {
+  const report = formatReport(input);
   const date = new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "short",
     timeStyle: "medium",

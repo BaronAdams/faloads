@@ -22,7 +22,52 @@ try {
       await import("/src/domain/rc/model.ts");
     const beam = rcBeamDefaults();
     beam.analysis.construction = "posed";
+    beam.spans[0].g_breakdown = {
+      slabs: 5,
+      finishes: 1,
+      partitions: 2,
+      other: 0,
+    };
+    beam.documentation = {
+      reference: "B1",
+      level: "R+2",
+      grid: "A–B",
+      location: "Exemple de note — données illustratives",
+      nationalAnnex: "Valeurs recommandées EC2 — annexe du projet à confirmer",
+      structuralClass: "S4",
+      cminDur_mm: 25,
+      titleBlock: {
+        organization: "BET — exemple CaliSigma",
+        projectTitle: "Résidence — exemple B1",
+        projectReference: "EX-2026-042",
+        drawnBy: "Ingénieur",
+        checkedBy: "Contrôleur",
+        revision: "B",
+        date: "08/12/2026",
+      },
+    };
+
     const column = rcColumnDefaults();
+    column.documentation = {
+      reference: "P1",
+      level: "R+1",
+      grid: "B–2",
+      location: "Exemple de note — données illustratives",
+      nationalAnnex: "Valeurs recommandées EC2 — annexe à confirmer",
+      structuralClass: "S4",
+      exposure: "XC1",
+      cminDur_mm: 20,
+      titleBlock: {
+        organization: "BET — exemple CaliSigma",
+        projectTitle: "Résidence — exemple P1",
+        projectReference: "EX-2026-042",
+        drawnBy: "Ingénieur",
+        checkedBy: "Contrôleur",
+        revision: "B",
+        date: "08/12/2026",
+      },
+    };
+
     const stiffness = structuredClone(column);
     stiffness.options.second_order_method = "rigidite";
     const compressed = structuredClone(column);
@@ -93,8 +138,7 @@ try {
           updatedAt: new Date().toISOString(),
         };
         const selection = defaultReportSelection(type, model);
-        // The first note also exercises the full LaTeX landscape sheet pipeline.
-        if (model.kind !== "rc-beam") selection.drawing = false;
+        // Every complete BA note includes its actual LaTeX reinforcement plans.
         const report = buildRCReport(
           project,
           model,
@@ -243,6 +287,37 @@ try {
         path: `${out}/note-${phone ? "mobile" : "desktop"}.png`,
         animations: "disabled",
       });
+      await page.getByRole("button", { name: "Annuler", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
+        .click();
+      form = page.getByRole("dialog");
+      await form
+        .getByRole("button", { name: "Note et plans", exact: true })
+        .click();
+      for (const [label, value] of [
+        ["Repère de l’élément", "B1"],
+        ["Niveau de l’élément", "R+2"],
+        ["Bureau d’études / organisme", "BET — exemple CaliSigma"],
+        ["Intitulé de l’affaire", "Résidence — exemple B1"],
+        ["Référence de l’affaire", "EX-2026-042"],
+        ["Dessiné par", "Ingénieur"],
+        ["Vérifié par", "AB"],
+        ["Indice du plan", "B"],
+        ["Date du plan", "08/12/2026"],
+      ])
+        await form.getByLabel(label, { exact: true }).fill(value);
+      await form
+        .getByLabel("Bureau d’études / organisme", { exact: true })
+        .scrollIntoViewIfNeeded();
+      await form
+        .getByLabel("Date du plan", { exact: true })
+        .evaluate((node) => node.scrollIntoView({ block: "end" }));
+      await page.screenshot({
+        path: `${out}/cartouche-${phone ? "mobile" : "desktop"}.png`,
+        animations: "disabled",
+      });
+
       await page.close();
     }
   expect(errors).toEqual([]);

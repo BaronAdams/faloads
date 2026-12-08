@@ -64,6 +64,7 @@ const tabIcons: Record<RCTab, ProjectTool> = {
   loads: "loads",
   detailing: "reinforcement",
   analysis: "method",
+  documentation: "report",
 };
 export function RCProjectPage({
   type,
@@ -351,7 +352,14 @@ export function RCProjectPage({
             >
               <Settings />
             </IconButton>
-            <RCPlanExport model={model} result={result} name={name} />
+            <RCPlanExport
+              model={model}
+              result={result}
+              name={name}
+              onDocumentationChange={(documentation) =>
+                commit({ ...model, documentation })
+              }
+            />
             <div className="project-auxiliary-tools">
               <SectionTypes
                 value={model.sectionTypes}

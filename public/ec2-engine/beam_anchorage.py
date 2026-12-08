@@ -45,7 +45,7 @@ def end_anchorage(mat,phi,sigma,cover,clear,width,height,offset,det,side,good_bo
              available_mm=available,extension_mm=lbd,length_mm=lbd,rise_mm=0.,
              points_mm=[[0.,0.],[lbd,0.]],fits=lbd<=available+1e-8,
              source='EN 1992-1-1:2004, 8.3–8.4')
-    if compression or mode=='straight' or mode=='auto' and out['fits']:
+    if compression or mode=='straight':
         return out
     required=math.ceil(max(base['lb_rqd_mm'],base['minimum_mm'])/10)*10
     smallest=max(mandrel_min(phi),setting.get('mandrel_mm',0))
@@ -75,6 +75,7 @@ def end_anchorage(mat,phi,sigma,cover,clear,width,height,offset,det,side,good_bo
                   Fbt_kN=residual/1000,ab_mm=ab,points_mm=points)
         break
     if best:return best
+    if mode=='auto' and out['fits']:return dict(out,reason='Ancrage droit retenu : aucun coude vérifié ne tient dans la géométrie disponible.')
     # Keep an explicit failed straight detail rather than drawing a hook which
     # cannot fit, or marking a decorative curve as a verified anchorage.
     return dict(out,fits=False,bend_unavailable=True,

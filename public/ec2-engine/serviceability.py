@@ -85,8 +85,34 @@ def slenderness_control(section, mat, length, d_mm, required_mm2, compressed_mm2
 
 def apply_beam_serviceability(m,r):
     options=m.get('serviceability')
+    if m.get('serviceChecks'):
+        for section in r['spans']+r['supports']:
+            stress=section.get('service')
+            if not stress:continue
+            # An explicit conservative project check is shown for every
+            # exposure; the original ELU sizing profile remains unchanged.
+            stress['sigma_c_limit_MPa']=.6*r['materials']['fck']
+            stress['ok']=stress['ok'] and stress['sigma_c_MPa']<=stress['sigma_c_limit_MPa']+1e-8
+            # Split the original combined stress check into its two physical
+            # criteria so a passing steel stress cannot mask concrete failure.
+            for item in section.get('checks',[]):
+                if item['name'].startswith('Contraintes ELS'):
+                    item.update(name=item['name'].replace('Contraintes ELS','Traction des aciers ELS',1),ok=stress['sigma_s_MPa']<=stress['sigma_s_limit_MPa']+1e-8)
+            for item in r['checks']:
+                if item.get('element')==section['id'] and item['name'].startswith('Contraintes ELS'):
+                    item.update(name=item['name'].replace('Contraintes ELS','Traction des aciers ELS',1),ok=stress['sigma_s_MPa']<=stress['sigma_s_limit_MPa']+1e-8)
+            r['checks'].append(check('Compression du béton ELS caractéristique — '+section['label'],stress['sigma_c_MPa'],stress['sigma_c_limit_MPa'],stress['sigma_c_MPa']<=stress['sigma_c_limit_MPa']+1e-8,'MPa'))
+    from beam_design import moments,peak,value,case_record
+    r['service_families']={}
+    for family,factor in [('characteristic',1.),('frequent',(options or {}).get('psi1',.5)),('quasipermanent',(options or {}).get('psi2',.3))]:
+        if not 0<=factor<=1:raise ValueError('Coefficient ELS ψ hors domaine [0;1].')
+        records=[]
+        for case in r['service_cases']:
+            q=[g+(factor*r['variable_kN_m'][i] if case['pattern'][i] else 0) for i,g in enumerate(r['permanent_kN_m'])]
+            mm=moments(r['effective_lengths_m'],q,m['supports'][0]['condition'],m['supports'][-1]['condition'])
+            records.append(case_record(case['pattern'],r['effective_lengths_m'],q,mm,case['name']))
+        r['service_families'][family]=records
     if not options:return r
-    from beam_design import moments,peak,value
     sec=m['section'];mat=r['materials'];det=m['detailing'];L=r['effective_lengths_m']
     enabled=options.get('cracking',True);deflection=options.get('deflection',True)
     psi=options.get('psi2',.3);wmax=options.get('wmax_cm',.03)

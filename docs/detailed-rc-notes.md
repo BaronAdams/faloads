@@ -1,5 +1,10 @@
 # Notes BA détaillées et source Typst
 
+La [structure des sept chapitres et les cartouches modifiables](rc-report-specification.md)
+reprend les exigences du 8 décembre 2026. Les statuts sont colorés dans les PDF
+et sources Typst ; les applications numériques ont au plus trois décimales.
+
+
 La note Poutre BA / Poteau BA est proposée en démarche complète par défaut.
 Chaque étape reste sélectionnable en synthèse ou en détail. Les développements
 comprennent une explication, la référence, la formule, l’application numérique,
@@ -142,9 +147,9 @@ Aperçus : [démarche en flexion](report-detail-preview/poutre-demarche.png),
 
 ## Validation
 
-- 197 tests TypeScript, dont rendu des formules et substitutions pour rectangle,
+- 202 tests TypeScript, dont rendu des formules et substitutions pour rectangle,
   T, compression circulaire, flexion composée A/C et les deux méthodes de second ordre.
-- 47 tests numériques Python, 39 contrôles de références poteaux, et les
+- 51 tests numériques Python, 39 contrôles de références poteaux, et les
   références de flexion composée, intégration de courbures comparée aux solutions
   analytiques simple/encastrée/continue, raffinement de maillage et dépassement
   du domaine de fluage ; aucune modification des scripts sources des skills.

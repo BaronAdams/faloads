@@ -124,7 +124,11 @@ describe("Stepwise BA calculation notes", () => {
   });
   it("exports self-contained Typst with escaped text and no remote packages", async () => {
     const { report } = make(beam, 'Projet #panic("injection") [test] \\u1234');
-    report.sections = report.sections.filter((s) => s.id !== "drawing");
+    // This case tests Typst syntax and escaping; full vector drawing/font
+    // rendering is covered by the packaged browser and export tests.
+    report.sections = report.sections
+      .filter((s) => s.id !== "drawing")
+      .map((s) => ({ ...s, blocks: s.blocks.filter((b) => b.kind !== "svg") }));
     const source = await generateReportTypst(report);
     expect(source).toContain('font: "Arial"');
     expect(source).toContain('counter(page).display("1 / 1", both: true)');

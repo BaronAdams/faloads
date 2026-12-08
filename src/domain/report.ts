@@ -1,3 +1,4 @@
+import { reportNumber } from "./report-format";
 import { isRCModel } from "./rc/model";
 import { groundSlabSteps, buildGroundSlabReport } from "./ground-slab-report";
 import { rcReportSteps } from "./rc/report";
@@ -54,7 +55,12 @@ export type ReportBlock =
       conclusion?: string;
     }
   | { kind: "formula"; latex: string }
-  | { kind: "table"; headers: string[]; rows: string[][] }
+  | {
+      kind: "table";
+      headers: string[];
+      rows: string[][];
+      statuses?: (import("./report-format").VerificationStatus | null)[][];
+    }
   | { kind: "svg"; svg: string }
   | { kind: "plan"; plan: import("./rc/plans").RCPlan };
 export type CalculationReport = {
@@ -278,15 +284,14 @@ export const defaultReportSelection = (
       isRCModel(data) ? "full" : "summary",
     ]),
   );
-const f = (n: number, d = 3) => {
-  if (!Number.isFinite(n)) throw Error("Une valeur du calcul n’est pas finie.");
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d }).format(
-    Math.abs(n) < 0.5 * 10 ** -d ? 0 : n,
-  );
+const f = (value: number, _digits = 3) => {
+  if (!Number.isFinite(value))
+    throw Error("Une valeur du calcul n’est pas finie.");
+  return reportNumber(value);
 };
-const n = (v: number) => {
-  if (!Number.isFinite(v)) throw Error("Expression numérique invalide.");
-  return Number(v.toPrecision(7)).toString();
+const n = (value: number) => {
+  if (!Number.isFinite(value)) throw Error("Expression numérique invalide.");
+  return reportNumber(value, true);
 };
 const txt = (text: string): ReportBlock => ({ kind: "text", text });
 const eq = (latex: string): ReportBlock => ({ kind: "formula", latex });
@@ -1074,11 +1079,11 @@ export function buildCalculationReport(
       ],
       [
         eq(String.raw`G_{cum,i}=G_i+G_{cum,i-1}`),
-        eq(String.raw`N_{ELU}=1.35G_{cum}+1.5Q_{red}`),
+        eq(String.raw`N_{Ed}=1.35G_{k,cum}+1.5Q_{k,red}`),
         eq(
           m.quasi
             ? String.raw`N_{ELS,qp}=G_{cum}+\sum_j\psi_{2,j}Q_j`
-            : String.raw`N_{ELS}=G_{cum}+Q_{red}`,
+            : String.raw`N_{ELS}=G_{k,cum}+Q_{k,red}`,
         ),
         txt(
           m.quasi
@@ -1087,7 +1092,7 @@ export function buildCalculationReport(
         ),
         ...rows.map((r, i) =>
           eq(
-            String.raw`N_{ELU,${i + 1}}=1.35\times${n(r.g)}+1.5\times${n(r.q)}=${n(r.nElu)}\;\mathrm{kN}`,
+            String.raw`N_{Ed,${i + 1}}=1.35\times${n(r.g)}+1.5\times${n(r.q)}=${n(r.nElu)}\;\mathrm{kN}`,
           ),
         ),
       ],
@@ -1350,7 +1355,7 @@ export function buildCalculationReport(
       [
         eq(String.raw`G_{cum,i}=G_{local,i}+G_{superieur,i}`),
         eq(
-          String.raw`N_{ELS}=G_{cum}+Q_{red},\quad N_{ELU}=1.35G_{cum}+1.5Q_{red}`,
+          String.raw`N_{ELS}=G_{k,cum}+Q_{k,red},\quad N_{Ed}=1.35G_{k,cum}+1.5Q_{k,red}`,
         ),
         txt(
           `Dégression : ${reductionOptions.find((o) => o.value === m.reduction)?.label}. Les Q bruts sont conservés par catégorie et origine avant réduction.`,
@@ -1702,7 +1707,7 @@ export function buildCalculationReport(
         [table(["Charge ELU · kN/m pour une bande de 1 m"], [[q]])],
         [
           eq(
-            String.raw`q_{ELU}=1.35G+1.5Q=1.35\times${n(m.g)}+1.5\times${n(m.q)}=${n(q)}`,
+            String.raw`q_{Ed}=1.35G_k+1.5Q_k=1.35\times${n(m.g)}+1.5\times${n(m.q)}=${n(q)}`,
           ),
         ],
       );

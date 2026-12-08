@@ -1,3 +1,4 @@
+import { reportNumber } from "../report-format";
 import type { ReportBlock } from "../report";
 import type { RCModel, RCBeamModel, RCColumnModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
@@ -8,14 +9,9 @@ import type { RCResult } from "@/lib/rc-engine";
 const n = (x: number) => {
   if (!Number.isFinite(x))
     throw Error("Trace de calcul incomplète ou non finie.");
-  return Number(x.toPrecision(7))
-    .toString()
-    .replace(/e([+-]?\d+)/, "\\times10^{$1}");
+  return reportNumber(x, true);
 };
-const plain = (x: number) =>
-  Number(x.toPrecision(6)).toLocaleString("fr-FR", {
-    maximumSignificantDigits: 6,
-  });
+const plain = (x: number) => reportNumber(x);
 const heading = (b: ReportBlock[], text: string) =>
   b.push({ kind: "heading", text });
 const prose = (b: ReportBlock[], text: string) =>
@@ -729,12 +725,39 @@ export function serviceStressDetails(
       b,
       "3. Contraintes du béton et de l’acier",
       "EC2 7.2 ; combinaison caractéristique",
-      "Les contraintes proviennent du moment de service et du ferraillage réellement présent à la section. La limitation du béton à 0,6 fck n’est activée que pour les classes d’exposition couvertes par ce profil.",
+      "Les contraintes proviennent du moment de service et du ferraillage réellement présent à la section. La note applique conservativement la borne 0,6 fck à toutes les expositions ; l’EC2 la recommande notamment pour XD, XF et XS. Le profil ELU de dimensionnement conserve ses propres hypothèses.",
       "\\sigma_c=10^{-3}M_{ser}x/I,\\qquad\\sigma_s=\\alpha_e10^{-3}M_{ser}|d-x|/I",
       `\\sigma_s=${n(r.materials.ae)}\\times10^{-3}\\times${n(s.Mser_kNm)}\\frac{|${n(d)}-${n(q.x_mm / 1000)}|}{${n(q.I_mm4 * 1e-12)}}`,
       `\\sigma_c=${n(q.sigma_c_MPa)}\\,\\mathrm{MPa},\\quad\\sigma_s=${n(q.sigma_s_MPa)}\\,\\mathrm{MPa}`,
       `Limite acier : ${q.sigma_s_limit_MPa} MPa. ${q.sigma_c_limit_MPa == null ? "Pas de limitation du béton activée dans ce profil ; cela ne vaut pas vérification générale du fluage non linéaire." : `Limite béton : ${q.sigma_c_limit_MPa} MPa.`} ${q.ok ? "Contrôle calculé satisfait." : "Contrôle non satisfait."}`,
     );
+    b.push({
+      kind: "table",
+      headers: [
+        "Contrôle ELS caractéristique",
+        "Valeur (MPa)",
+        "Limite (MPa)",
+        "Statut",
+      ],
+      rows: [
+        [
+          "Compression du béton : σc ≤ 0,6 fck",
+          plain(q.sigma_c_MPa),
+          plain(0.6 * r.materials.fck),
+          q.sigma_c_MPa <= 0.6 * r.materials.fck + 1e-8
+            ? "Satisfait"
+            : "Non satisfait",
+        ],
+        [
+          "Traction des aciers : σs ≤ 0,8 fyk",
+          plain(q.sigma_s_MPa),
+          plain(0.8 * r.materials.fyk),
+          q.sigma_s_MPa <= 0.8 * r.materials.fyk + 1e-8
+            ? "Satisfait"
+            : "Non satisfait",
+        ],
+      ],
+    });
   }
 }
 
@@ -756,6 +779,27 @@ export function serviceabilityDetails(
     return;
   }
   for (const s of data.assumptions) prose(b, s);
+  if (data.curvature?.length)
+    b.push({
+      kind: "table",
+      headers: [
+        "Vérification du fluage linéaire",
+        "σc,QP max (MPa)",
+        "0,45 fck (MPa)",
+        "Statut",
+      ],
+      rows: data.curvature.map((c: any) => [
+        c.label,
+        c.sigma_c_qp_MPa == null ? "Non calculé" : plain(c.sigma_c_qp_MPa),
+        plain(0.45 * r.materials.fck),
+        c.sigma_c_qp_MPa == null
+          ? "Non vérifié"
+          : c.sigma_c_qp_MPa <= 0.45 * r.materials.fck + 1e-8
+            ? "Satisfait"
+            : "Non satisfait",
+      ]),
+    });
+
   b.push({
     kind: "table",
     headers: ["Section / contrôle", "Valeur", "Limite", "État"],

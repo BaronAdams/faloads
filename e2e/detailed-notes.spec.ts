@@ -67,7 +67,7 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
   await dialog
     .getByRole("button", { name: "Tout retirer", exact: true })
     .click();
-  for (const name of ["Armatures longitudinales", "Vérifications ELS"]) {
+  for (const name of ["Dimensionnement à l’ELU", "Vérifications ELS"]) {
     await dialog.getByRole("checkbox", { name, exact: false }).check();
     await dialog
       .getByRole("group", { name: "Détail · " + name, exact: true })
@@ -102,7 +102,7 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
   expect(source).toContain("après pose des cloisons");
   expect(source).toMatch(/fissuration/i);
   expect(source).toContain('font: "Arial"');
-  expect(source).not.toContain("Plans de ferraillage et épures");
+  expect(source).not.toContain("Dispositions constructives et plans");
   await page.reload();
   await parameters(page);
   await page

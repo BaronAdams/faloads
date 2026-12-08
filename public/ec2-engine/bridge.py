@@ -149,11 +149,32 @@ def run_column(m):
     r['diagrams'] = column_diagrams(m, inp)
     return r
 
+def document_requirements(m,r):
+    doc=m.get('documentation') or {}
+    if m['kind']=='rc-column':
+        layout=r['reinforcement']['layout']
+        phi=max(layout.get('phi',0),layout.get('phi_i',0))
+    else:phi=max(g['phi_mm'] for bar in r['bars'] for key in ['bottom','top'] for g in bar[key]['groups'])
+    dur=doc.get('cminDur_mm');delta=m['detailing'].get('coverDev_mm',10)
+    required=max(phi,dur or 0,10)+delta
+    r['cover']=dict(phi_max_mm=phi,cmin_b_mm=phi,cmin_dur_mm=dur,delta_mm=delta,required_mm=required,provided_mm=m['detailing']['cnom_mm'],verified=dur is not None,ok=dur is not None and m['detailing']['cnom_mm']>=required-1e-8)
+    if dur is not None:
+        r['checks'].append(dict(name='Enrobage nominal — adhérence et cmin,dur fourni',value=m['detailing']['cnom_mm'],limit=required,unit='mm',ok=m['detailing']['cnom_mm']>=required-1e-8))
+    if doc.get('fireRating'):
+        r['checks'].append(dict(name='Résistance au feu '+doc['fireRating']+' — non vérifiée',value=None,limit=None,unit='',ok=False))
+        r['scope_complete']=False
+        r['limits'].append('Résistance au feu '+doc['fireRating']+' exigée : vérification EN 1992-1-2 non exécutée.')
+    r['all_ok']=all(c['ok'] for c in r['checks'])
+    return r
+
 def compute(m):
     if m.get('legacy') and not m['legacy'].get('reviewed'):
         raise ValueError('Vérifiez et confirmez les données provenant de l’ancienne étude avant de calculer.')
-    if m['kind']=='rc-column':return run_column(m)
-    if m['kind']=='rc-beam':return apply_beam_serviceability(m,beam_run(m))
+    if m['kind']=='rc-column':return document_requirements(m,run_column(m))
+    if m['kind']=='rc-beam':
+        spans=[dict(s,g_kN_m=sum(s['g_breakdown'].values())) if s.get('g_breakdown') is not None else s for s in m['spans']]
+        m=dict(m,spans=spans)
+        return document_requirements(m,apply_beam_serviceability(m,beam_run(m)))
     raise ValueError('Type de dimensionnement inconnu.')
 
 def compute_json(text):

@@ -62,7 +62,10 @@ test("Arial can be imported once, validated, and reused for PDF publishing", asy
       .getByRole("button", { name: "Tout retirer", exact: true })
       .click();
     await dialog
-      .getByRole("checkbox", { name: "Modèle et matériaux", exact: false })
+      .getByRole("checkbox", {
+        name: "Données générales et hypothèses",
+        exact: false,
+      })
       .check();
     const download = page.waitForEvent("download");
     await dialog
@@ -206,7 +209,7 @@ test("EC2 beam requires construction, applies a transaction, computes bars and e
     .getByRole("button", { name: "Préparer la note de calcul", exact: true })
     .click();
   dialog = page.getByRole("dialog", { name: "Préparer la note de calcul" });
-  await expect(dialog.getByRole("checkbox")).toHaveCount(8);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(7);
   await expect(
     dialog.getByRole("checkbox", { name: "Vérifications ELS", exact: false }),
   ).toBeChecked();
@@ -214,7 +217,7 @@ test("EC2 beam requires construction, applies a transaction, computes bars and e
     .getByRole("button", { name: "Tout retirer", exact: true })
     .click();
   await dialog
-    .getByRole("checkbox", { name: "Armatures longitudinales", exact: false })
+    .getByRole("checkbox", { name: "Dimensionnement à l’ELU", exact: false })
     .check();
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: /Générer le PDF/ }).click();

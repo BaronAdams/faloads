@@ -138,14 +138,14 @@ describe("EC2 modules use a real, scoped numerical result", () => {
     [column, cr],
     [beam, br],
   ] as const)(
-    "builds all eight selectable chapters and valid local LaTeX",
+    "builds the seven requested selectable chapters and valid local LaTeX",
     (m, r) => {
       const project = p(m),
         steps = reportSteps(project.type, m),
         selection = Object.fromEntries(
           steps.map((s) => [s.id, "full" as const]),
         );
-      expect(steps).toHaveLength(8);
+      expect(steps).toHaveLength(7);
       const report = buildRCReport(
         project,
         m,
@@ -154,7 +154,7 @@ describe("EC2 modules use a real, scoped numerical result", () => {
         "Bureau d’études",
         "2026-11-26T10:00:00Z",
       );
-      expect(report.sections).toHaveLength(9);
+      expect(report.sections).toHaveLength(8);
       expect(report.sections.at(-1)?.id).toBe("scope");
       const formulas = report.sections
         .flatMap((s) => s.blocks)

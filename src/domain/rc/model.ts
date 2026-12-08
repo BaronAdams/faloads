@@ -1,3 +1,4 @@
+import { documentationSchema } from "./documentation";
 import { z } from "zod";
 import { sectionTypesSchema, sectionCatalogue } from "../section-types";
 import { uid } from "@/lib/utils";
@@ -57,6 +58,7 @@ const action = z.object({
     .max(30),
 });
 const common = {
+  documentation: documentationSchema.optional(),
   version: z.literal(1),
   sectionTypes: sectionTypesSchema,
   legacy: z
@@ -256,6 +258,14 @@ export const rcBeamSchema = z
           name: z.string().min(1).max(80),
           ln_m: positive.min(0.2).max(50),
           g_kN_m: f.min(0).max(10000),
+          g_breakdown: z
+            .object({
+              slabs: f.min(0).max(10000),
+              finishes: f.min(0).max(10000),
+              partitions: f.min(0).max(10000),
+              other: f.min(0).max(10000),
+            })
+            .optional(),
           q_kN_m: f.min(0).max(10000),
         }),
       )
@@ -278,6 +288,7 @@ export const rcBeamSchema = z
         cracking: z.boolean(),
         deflection: z.boolean(),
         psi2: f.min(0).max(1),
+        psi1: f.min(0).max(1).optional(),
         wmax_cm: f.min(0.005).max(0.1),
         partitions: z.boolean(),
         curvature: z.boolean().optional(),
@@ -422,6 +433,7 @@ export function rcBeamDefaults(fck = 25): RCBeamModel {
       cracking: true,
       deflection: true,
       psi2: 0.3,
+      psi1: 0.5,
       wmax_cm: 0.03,
       partitions: false,
       curvature: true,
