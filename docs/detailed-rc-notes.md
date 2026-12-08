@@ -13,6 +13,20 @@ comprennent une explication, la référence, la formule, l’application numéri
 le résultat et la conclusion. Les valeurs proviennent de la trace du moteur ;
 les formules du document ne sont pas un second moteur de dimensionnement.
 
+Les textes des notes Poutre BA et Poteau BA, les formules et les annotations
+sont noirs. Les courbes et armatures gardent leurs couleurs, ainsi que les fonds
+des cellules de vérification. Le rendu reconnaît les commandes LaTeX simples
+suivies d’indices, les fragments délimités et les variantes de lettres grecques ;
+le PDF contrôle les glyphes disponibles dans les fontes Arial réellement utilisées.
+
+Le poteau détaille Fc, σs, Fs, As calculé, minimum et besoin de compression
+simple. En flexion composée, chaque combinaison / plan possède ses états
+d’équilibre N/M, contraintes signées, aire requise par face et enveloppe finale,
+puis le calcul de la nomenclature réelle et du taux d’armatures. Les états
+proviennent du moteur d’interaction source réévalué aux aires déjà obtenues ;
+le ferraillage et les verdicts restent inchangés. Les combinaisons axiales sont
+notées NEd / NELS,qp en kN ; les efforts directs ne sont pas recombinés comme G/Q.
+
 ## Couverture
 
 - Matériaux : résistances de calcul, traction du béton et déformation de plastification.
@@ -136,7 +150,8 @@ nécessite ses propres données et son référentiel applicable.
 | Poteau : courbure nominale                      | [PDF](report-detail-preview/poteau-courbure.pdf)            | [Typst](report-detail-preview/poteau-courbure.typ)            |
 | Poteau : rigidité nominale                      | [PDF](report-detail-preview/poteau-rigidite.pdf)            | [Typst](report-detail-preview/poteau-rigidite.typ)            |
 | Compression / pivot C, sans recouvrement        | [PDF](report-detail-preview/poteau-compression-c.pdf)       | [Typst](report-detail-preview/poteau-compression-c.typ)       |
-| Flexion composée / cas A                        | [PDF](report-detail-preview/poteau-flexion-composee-a.pdf)  | [Typst](report-detail-preview/poteau-flexion-composee-a.typ)  |
+| Compression simple circulaire                   | [PDF](report-detail-preview/poteau-compression-simple.pdf)  | [Typst](report-detail-preview/poteau-compression-simple.typ)  |
+| Flexion composée avec second ordre              | [PDF](report-detail-preview/poteau-flexion-composee-a.pdf)  | [Typst](report-detail-preview/poteau-flexion-composee-a.typ)  |
 
 Le [PDF compilé indépendamment par Typst](report-detail-preview/poutre-flexion-els-typst.pdf)
 montre aussi les plans A4 paysage et leur pied de page. La pagination peut
@@ -158,23 +173,28 @@ exportés en LaTeX et en DXF. Dans le workspace, les annotations G/Q sont
 séparées sur [desktop](report-detail-preview/charges-workspace-desktop.png)
 et sur [mobile](report-detail-preview/charges-workspace-mobile.png).
 
+Les nouveaux développements sont visibles sur les captures de
+[compression simple](report-detail-preview/poteau-compression-simple-calcul.png),
+[flexion composée](report-detail-preview/poteau-flexion-composee-calcul.png),
+[combinaisons axiales](report-detail-preview/poteau-combinaisons.png) et
+[symboles grecs](report-detail-preview/poteau-symboles.png).
+
 ## Validation
 
-- 205 tests TypeScript, dont numérotation et diagrammes annotés, rendu des formules
+- 207 tests TypeScript, dont symboles grecs / LaTeX, texte noir, numérotation et diagrammes annotés, rendu des formules
   et substitutions pour rectangle, T, compression circulaire, flexion composée
-  A/C et les deux méthodes de second ordre. Les 13 tests concernés passent
-  également après l’ajustement final des positions d’annotations.
-- Validation numérique antérieure : 51 tests Python, 39 contrôles de références poteaux, et les
+  A/C et les deux méthodes de second ordre. Les 18 tests concernés passent
+  également après les ajustements de présentation et de pagination.
+- 53 tests Python, 39 contrôles de références poteaux, et les
   références de flexion composée, intégration de courbures comparée aux solutions
   analytiques simple/encastrée/continue, raffinement de maillage et dépassement
   du domaine de fluage ; aucune modification des scripts sources des skills.
 - Vérifications du bundle de production : WASM local, restrictions CSP Tauri et
   téléchargement d’un vrai PDF pour poutre et poteau.
-- 4 scénarios d’interface rejoués sur desktop/mobile : absence de chevauchement
-  G/Q sur des travées de largeurs différentes, choix des chapitres et vrais exports
-  PDF / Typst. Les essais antérieurs couvrent les paramètres ELS persistants,
+- 2 scénarios d’interface rejoués sur desktop/mobile : choix des chapitres et vrais exports
+  PDF / Typst. Les essais antérieurs couvrent l’absence de chevauchement G/Q, les paramètres ELS persistants,
   le calcul hors ligne et le fallback sans worker.
-- Compilation effective des six sources avec Typst 0.15.1 et Arial ; inspection
+- Compilation effective des sept sources avec Typst 0.15.1 et Arial ; inspection
   des pages, des formules, des plans et de leurs pieds de page.
 
 Les paramètres de fluage et de retrait sont visibles sur

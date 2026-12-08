@@ -85,6 +85,15 @@ try {
 
     const stiffness = structuredClone(column);
     stiffness.options.second_order_method = "rigidite";
+    const compressionSimple = structuredClone(column);
+    compressionSimple.section.type = "circ";
+    compressionSimple.geometry.l_m = 1.5;
+    compressionSimple.geometry.effective = "lengths";
+    compressionSimple.geometry.l0y_m = 0.8;
+    compressionSimple.geometry.l0z_m = 0.8;
+    compressionSimple.loads.mode = "direct";
+    compressionSimple.loads.self_weight = false;
+    compressionSimple.loads.direct.NEd_kN = 2500;
     const compressed = structuredClone(column);
     compressed.section.b_cm = 40;
     compressed.section.h_cm = 45;
@@ -116,18 +125,23 @@ try {
         "Poutre BA continue — enveloppes et épures annotées",
       ],
       ["poteau-courbure", column, "Poteau BA — courbure nominale"],
+      [
+        "poteau-compression-simple",
+        compressionSimple,
+        "Poteau BA — compression simple, section circulaire",
+      ],
       ["poteau-rigidite", stiffness, "Poteau BA — rigidité nominale"],
       ["poteau-compression-c", compressed, "Poteau BA — compression, pivot C"],
       [
         "poteau-flexion-composee-a",
         combined,
-        "Poteau BA — flexion composée, cas A",
+        "Poteau BA — flexion composée avec second ordre",
       ],
     ];
   });
   const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
   for (const [key, model, name] of models.filter(
-    ([key]) => !only || key === only,
+    ([key]) => !only || only.split(",").includes(key),
   )) {
     const result = JSON.parse(
       execFileSync("python3", ["public/ec2-engine/bridge.py"], {

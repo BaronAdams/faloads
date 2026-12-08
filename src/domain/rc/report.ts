@@ -165,12 +165,37 @@ export function buildRCReport(
           b,
           "Gk et Qk sont les actions caractéristiques importées ou saisies pour ce niveau. La dégression éventuelle des charges d’exploitation doit déjà être appliquée dans le module de descente de charges ; elle n’est pas appliquée une seconde fois dans le dimensionnement.",
         );
-      formula(b, "N_{Ed}=1.35G_k+1.5Q_k");
+      if (m.loads.mode === "actions") {
+        formula(
+          b,
+          "N_{Ed}=1.35\\sum N_{G,k}+1.5N_{Q,k,1}+1.5\\sum_{i>1}\\psi_{0,i}N_{Q,k,i}",
+        );
+        formula(b, "N_{ELS,qp}=\\sum N_{G,k}+\\sum_i\\psi_{2,i}N_{Q,k,i}");
+        text(
+          b,
+          "Les symboles NEd et NELS désignent des efforts normaux en kN, jamais des charges linéiques q. NELS,qp est l’effort quasi permanent utilisé pour le fluage ; ce résultat ne constitue pas une vérification des contraintes ELS du poteau.",
+        );
+      } else {
+        formula(b, "N_{Ed}=N_{Ed,saisi}+1.35G_{pp}");
+        text(
+          b,
+          "Gpp vaut zéro si le poids propre est désactivé. Les efforts ELU saisis ne sont pas recombinés comme des charges caractéristiques.",
+        );
+        if (m.loads.direct.qp_enabled)
+          formula(b, "N_{ELS,qp}=N_{qp,saisi}+G_{pp}");
+      }
       table(
         b,
-        ["Combinaison", "N tête (kN)", "N pied (kN)"],
+        ["Combinaison", "NEd tête (kN)", "NEd pied (kN)"],
         r.combinations.map((c: any) => [c.name, c.N_top_kN, c.N_base_kN]),
       );
+      const qp = r.cases?.find((c: any) => Number.isFinite(c.N_qp));
+      if (qp)
+        table(
+          b,
+          ["Combinaison de service", "NELS,qp au pied (kN)"],
+          [["Quasi permanente — fluage", qp.N_qp]],
+        );
       text(
         b,
         m.loads.self_weight
@@ -178,10 +203,6 @@ export function buildRCReport(
           : "Poids propre du poteau exclu par l’utilisateur.",
       );
       if (full) {
-        formula(
-          b,
-          "N_{Ed}=1.35\\sum G_k+1.5Q_{k,1}+1.5\\sum_{i>1}\\psi_{0,i}Q_{k,i}",
-        );
         if (m.loads.mode === "actions")
           table(
             b,
@@ -468,7 +489,7 @@ export function buildRCReport(
         columnFlexureDetails(b, m, r);
         formula(
           b,
-          "A_{s,min}=\\max\\left(0.10\\frac{N_{Ed}}{f_{yd}};0.002A_c\\right),\\qquad A_{s,max}=0.04A_c",
+          "A_{s,min}=\\max\\left(\\frac{N_{Ed}}{f_{yd}};20A_c\\right),\\qquad A_{s,max}=400A_c",
         );
         formula(
           b,

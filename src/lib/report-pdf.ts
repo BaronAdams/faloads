@@ -45,7 +45,7 @@ export function latexSvg(latex: string, fontSize = 10, maxWidth = 490) {
     height = (width * box[3]) / box[2];
   return {
     svg: svg
-      .replace(/currentColor/g, "#17243f")
+      .replace(/currentColor/g, "#000000")
       .replace(/width="[^"]*"/, `width="${width}"`)
       .replace(/height="[^"]*"/, `height="${height}"`),
     width,
@@ -59,13 +59,16 @@ export function pdfText(
   s: string,
   fontSize = 9,
   maxWidth = 490,
+  supports?: (text: string) => boolean,
 ): ContentText | ContentSvg {
-  const style = typography(s);
+  const style = typography(s, { supports });
   if (style.kind === "latex") {
     const math = latexSvg(style.latex, fontSize, maxWidth);
     return { svg: math.svg, width: math.width, height: math.height };
   }
   return {
+    color: "#000000",
+    fontSize,
     text: style.runs.map((r) => ({
       text: wrap(r.text),
       ...(r.script ? { [r.script]: true } : {}),
@@ -73,13 +76,18 @@ export function pdfText(
     })),
   };
 }
-function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
+function blockContent(
+  block: Exclude<ReportBlock, { kind: "plan" }>,
+  supports?: (text: string) => boolean,
+): Content {
+  const label = (s: string, size = 9, width = 490) =>
+    pdfText(s, size, width, supports);
   if (block.kind === "heading")
     return {
-      text: `${block.number ? block.number + " " : ""}${block.text}`,
+      ...label(`${block.number ? block.number + " " : ""}${block.text}`, 11),
       fontSize: 11,
       bold: true,
-      color: "#17243f",
+      color: "#000000",
       margin: [0, 13, 0, 5],
       headlineLevel: 2,
     };
@@ -98,30 +106,30 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
       margin: [0, 6, 0, 9],
       stack: [
         {
-          text: `${block.number ? block.number + " " : ""}${block.title}`,
+          ...label(`${block.number ? block.number + " " : ""}${block.title}`),
           bold: true,
-          color: "#17243f",
+          color: "#000000",
           margin: [0, 0, 0, 3],
         },
         {
-          text: block.reference,
+          ...label(block.reference, 7),
           fontSize: 7,
-          color: "#56637a",
+          color: "#000000",
           margin: [0, 0, 0, 4],
         },
-        { ...pdfText(block.explanation), margin: [0, 0, 0, 4] } as Content,
+        { ...label(block.explanation), margin: [0, 0, 0, 4] } as Content,
         math(block.formula),
-        { text: "Application numérique", fontSize: 7, color: "#56637a" },
+        { text: "Application numérique", fontSize: 7, color: "#000000" },
         math(block.substitution),
         math(`\\boxed{${block.result}}`),
         ...(block.conclusion
-          ? [{ ...pdfText(block.conclusion), margin: [0, 2, 0, 0] } as Content]
+          ? [{ ...label(block.conclusion), margin: [0, 2, 0, 0] } as Content]
           : []),
       ],
     };
   }
   if (block.kind === "text")
-    return { ...pdfText(block.text), margin: [0, 4, 0, 8] } as Content;
+    return { ...label(block.text), margin: [0, 4, 0, 8] } as Content;
   if (block.kind === "formula") {
     const math = latexSvg(block.latex);
     return {
@@ -141,7 +149,7 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
   if (!block.rows.length)
     return {
       text: "Aucun élément de cette catégorie dans le modèle.",
-      color: "#56637a",
+      color: "#000000",
       margin: [0, 4, 0, 8],
     };
   return {
@@ -152,14 +160,14 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
       widths: block.headers.map(() => "*"),
       body: [
         block.headers.map((text) => ({
-          ...pdfText(
+          ...label(
             text,
             block.headers.length >= 7 ? 7 : 8,
             511 / block.headers.length - 9,
           ),
           bold: true,
           fillColor: "#e8edf5",
-          color: "#17243f",
+          color: "#000000",
         })),
         ...block.rows.map((row, ri) =>
           row.map((text, ci) => ({
@@ -167,11 +175,11 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
               ? {
                   fillColor:
                     statusColors[tableStatus(block, ri, ci)!].background,
-                  color: statusColors[tableStatus(block, ri, ci)!].foreground,
+                  color: "#000000",
                   bold: true,
                 }
               : {}),
-            ...pdfText(
+            ...label(
               text,
               block.headers.length >= 7 ? 7 : 8,
               511 / block.headers.length - 9,
@@ -196,6 +204,7 @@ function blockContent(block: Exclude<ReportBlock, { kind: "plan" }>): Content {
 export function reportDocument(
   input: CalculationReport,
   plans?: Map<ReportBlock, string>,
+  supports?: (text: string) => boolean,
 ): TDocumentDefinitions {
   const report = formatReport(input);
   const date = new Intl.DateTimeFormat("fr-FR", {
@@ -205,23 +214,35 @@ export function reportDocument(
   const content: Content[] = [
     { text: "CaliSigma Structural", style: "brand" },
     { text: "Note de calcul", style: "documentTitle" },
-    { text: wrap(report.project), style: "projectTitle" },
-    { text: report.type, style: "subtitle" },
     {
-      text: `Auteur / agence : ${report.author.trim() || "Non renseigné"}`,
+      ...pdfText(wrap(report.project), 16, 490, supports),
+      style: "projectTitle",
+    },
+    { ...pdfText(report.type, 11, 490, supports), style: "subtitle" },
+    {
+      ...pdfText(
+        `Auteur / agence : ${report.author.trim() || "Non renseigné"}`,
+        9,
+        490,
+        supports,
+      ),
       margin: [0, 10, 0, 3],
     },
-    { text: `Établie le ${date}`, color: "#56637a", margin: [0, 0, 0, 10] },
-    { text: report.method, style: "method" },
+    { text: `Établie le ${date}`, color: "#000000", margin: [0, 0, 0, 10] },
+    { ...pdfText(report.method, 9, 490, supports), style: "method" },
     {
       text: "Contenu de la note",
       style: "sectionTitle",
       margin: [0, 15, 0, 8],
     },
     {
-      ol: report.sections.map(
-        (s) =>
+      ol: report.sections.map((s) =>
+        pdfText(
           `${s.title} · ${s.detail === "full" ? "démarche complète" : "synthèse"}`,
+          9,
+          490,
+          supports,
+        ),
       ),
       margin: [0, 0, 0, 18],
     },
@@ -230,16 +251,20 @@ export function reportDocument(
     s.blocks.some((b) => b.kind === "plan" || b.kind === "calculation"),
   );
   const sheets: ReportBlock[] = [];
+  const chapterStarts = new Set<string>();
   for (const [i, s] of report.sections.entries()) {
-    const heading: ContentText = {
-      text: `${i + 1}. ${s.title}`,
+    const id = `report-chapter-${i}`;
+    if (
+      technical &&
+      (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id))
+    )
+      chapterStarts.add(id);
+    const heading = {
+      id,
+      ...pdfText(`${i + 1}. ${s.title}`, 13, 490, supports),
       style: "sectionTitle",
       headlineLevel: 1,
-      ...(technical &&
-      (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id))
-        ? { pageBreak: "before" as const }
-        : {}),
-    };
+    } as Content;
     // Short prose sections (in particular the scope of an estimate) must keep
     // their heading and paragraphs together, even at the bottom of a page.
     if (
@@ -253,9 +278,15 @@ export function reportDocument(
     ) {
       content.push({
         stack: [
-          heading,
+          // The group already keeps its heading and paragraphs together.
+          // A callback on a nested heading can discard pdfmake's temporary
+          // unbreakable layout, losing content and leaving an empty page.
+          {
+            ...pdfText(`${i + 1}. ${s.title}`, 13, 490, supports),
+            style: "sectionTitle",
+          } as Content,
           ...s.blocks.map((block) =>
-            blockContent(block as { kind: "text"; text: string }),
+            blockContent(block as { kind: "text"; text: string }, supports),
           ),
         ],
         unbreakable: true,
@@ -268,12 +299,12 @@ export function reportDocument(
         sheets.push(block);
         continue;
       }
-      content.push(blockContent(block));
+      content.push(blockContent(block, supports));
     }
     if (s.blocks.some((b) => b.kind === "plan"))
       content.push({
         text: "Les planches A4 paysage avec cartouche sont jointes en fin de note.",
-        color: "#56637a",
+        color: "#000000",
       });
   }
   for (const block of sheets) {
@@ -312,33 +343,48 @@ export function reportDocument(
       font: "Arial",
       fontSize: 9,
       lineHeight: 1.2,
-      color: "#26354e",
+      color: "#000000",
     },
     styles: {
-      brand: { fontSize: 11, color: "#3e6fce", margin: [0, 0, 0, 12] },
+      brand: { fontSize: 11, color: "#000000", margin: [0, 0, 0, 12] },
       documentTitle: { fontSize: 24, margin: [0, 0, 0, 6] },
       projectTitle: { fontSize: 16, margin: [0, 0, 0, 4] },
-      subtitle: { fontSize: 11, color: "#56637a" },
-      method: { fontSize: 9, color: "#3e4c63", margin: [0, 4, 0, 8] },
+      subtitle: { fontSize: 11, color: "#000000" },
+      method: { fontSize: 9, color: "#000000", margin: [0, 4, 0, 8] },
       sectionTitle: {
         fontSize: 13,
         bold: true,
-        color: "#17243f",
+        color: "#000000",
         margin: [0, 14, 0, 6],
       },
     },
     footer: (page, total) => ({
       margin: [42, page > total - sheets.length ? 35 : 12, 42, 0],
       fontSize: 7,
-      color: "#56637a",
+      color: "#000000",
       columns: [
         { text: "CaliSigma Structural", width: 115 },
         { text: `Générée le ${date}`, alignment: "center", width: "*" },
         { text: `Page ${page} / ${total}`, alignment: "right", width: 70 },
       ],
     }),
-    pageBreakBefore: (current, following) =>
-      !!current.headlineLevel && following.length === 0,
+    // A trailing table margin may already have advanced to a fresh page.
+    // Do not add another chapter break when that page has no content yet.
+    pageBreakBefore: (current, following, _next, previous) => {
+      const page = current.startPosition?.pageNumber;
+      // pdfmake includes ancestor stacks in `previous`, even when they started
+      // on an earlier page and have painted nothing on this fresh page.
+      const hasContent =
+        page != null &&
+        previous.some(
+          (node) => !node.stack && node.startPosition?.pageNumber === page,
+        );
+      return (
+        hasContent &&
+        (chapterStarts.has(current.id ?? "") ||
+          (!!current.headlineLevel && following.length === 0))
+      );
+    },
     content,
   };
 }
@@ -389,7 +435,15 @@ export async function generateReportPdf(
       if (block.kind === "plan")
         plans.set(block, plans.get(report.sections[i].blocks[j])!);
     }
-  const definition = reportDocument(prepared, plans);
+  const { arialFonts } = await import("./arial-fonts");
+  const faces = Object.values(await arialFonts());
+  const supports = (text: string) =>
+    faces.every((face) =>
+      Array.from(text).every(
+        (c) => /\s|\u200b/.test(c) || face.font.charToGlyphIndex(c) > 0,
+      ),
+    );
+  const definition = reportDocument(prepared, plans, supports);
   if (onlyPlans) {
     definition.pageOrientation = "landscape";
     definition.pageMargins = 0;

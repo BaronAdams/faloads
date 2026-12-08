@@ -1293,7 +1293,8 @@ export function planTikz(
 ): string {
   const body = plan.items
     .map((p) => {
-      const color = PLAN_COLORS[p.layer] ?? "#111111";
+      const color =
+        p.kind === "text" ? "#000000" : (PLAN_COLORS[p.layer] ?? "#111111");
       const ink = `{rgb,255:red,${parseInt(color.slice(1, 3), 16)};green,${parseInt(color.slice(3, 5), 16)};blue,${parseInt(color.slice(5, 7), 16)}}`;
       const style = `draw=${ink},line width=${weights[p.layer] ?? 0.18}mm${p.kind === "line" && p.dash ? ",dashed" : ""}`;
       if (p.kind === "polygon")

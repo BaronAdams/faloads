@@ -59,6 +59,32 @@ nom d’une contrainte d’acier.
 Les moteurs sources des skills poteau / compression / flexion composée restent
 inchangés et leurs empreintes sont toujours vérifiées par les tests.
 
+### Développement du calcul des aciers du poteau
+
+La compression simple détaille séparément Fc, la contrainte de l’acier sous
+εc2 = 2 ‰ (400 MPa au maximum dans ce domaine), Fs = max(NEd − Fc ; 0),
+As calculé, les deux termes du minimum réglementaire et le besoin retenu.
+L’étape indique si elle est informative ou effectivement retenue par la cascade.
+
+La flexion composée présente les actions et la géométrie de la section critique
+pour chaque combinaison et chaque plan, la compatibilité des déformations,
+les contraintes signées des nappes, la résultante du béton et les équilibres
+de N et M. L’aire requise par face est expliquée à partir de l’état du moteur
+d’interaction, puis enveloppée dans les deux plans. Le calcul de la section
+réelle distingue les barres d’angle et intermédiaires, ou les barres réparties
+sur le cercle, et contrôle le taux d’armatures.
+
+L’adaptateur réévalue le moteur source aux aires déjà requises et retenues pour
+exposer ces états ; il n’ajoute pas un autre algorithme de dimensionnement et
+ne change ni les sections d’acier ni les verdicts. La référence pédagogique
+du cours reste identifiée séparément ; les contraintes sont signées même si
+une nappe devient tendue sous un effort normal de compression.
+
+Les combinaisons de poteau emploient **NEd et NELS,qp en kN**. Les efforts ELU
+saisis directement ne sont pas recombinés comme des actions caractéristiques ;
+le poids propre éventuel est ajouté une seule fois. NELS,qp sert au fluage et
+ne constitue pas une nouvelle vérification des contraintes ELS.
+
 ## Précision et présentation communes aux notes
 
 - Les sous-parties de **tous les types de notes** portent une numérotation
@@ -74,7 +100,14 @@ inchangés et leurs empreintes sont toujours vérifiées par les tests.
 - Les cellules de statut sont vertes pour « Satisfait / Vérifié / Oui », rouges
   pour « Non satisfait / À corriger / Non vérifié ». Une description physique
   comme « Non fissurée » n’est pas interprétée comme un échec.
-- Texte Arial et expressions mathématiques vectorielles LaTeX ; footer avec
+- Texte Arial **noir**, y compris les titres, références, formules, annotations
+  et pieds de page. Les courbes, remplissages et barres conservent leurs couleurs ;
+  les cellules de statut conservent leur fond vert/rouge avec du texte noir.
+  Les commandes simples suivies d’indices (`\lambda_{lim}`, `\varphi_{ef}`),
+  fragments LaTeX et lettres grecques sont rendus au lieu d’imprimer leur source.
+  Le PDF vérifie aussi la présence des caractères dans les vraies fontes Arial
+  importées et utilise le rendu mathématique si un caractère manque.
+- Expressions mathématiques vectorielles LaTeX ; footer avec
   nom de l’application, date/heure et pagination, y compris sur les plans.
 - NEd = 1,35 Gk + 1,5 Qk est la forme de base de l’effort normal ; les actions
   multiples conservent leurs coefficients ψ0. Pour les poutres et dallages,
@@ -147,26 +180,31 @@ silencieusement les coefficients mécaniques du profil actuel.
 
 ## Vérification et aperçus
 
-- 205 tests TypeScript réussis, dont précision, numérotation hiérarchique,
-  extrema, remplissages, plans et exports CAD / LaTeX. Les 13 tests concernés
-  ont également été rejoués après l’ajustement final des étiquettes.
-- 4 scénarios d’interface desktop/mobile rejoués pour cette révision : absence
-  de chevauchement G/Q (une puis trois travées, dont une courte) et vrais
-  téléchargements PDF / Typst avec sélection des chapitres.
-- Validation numérique antérieure : 51 tests Python et références poteaux /
-  flexion composée ; aucun changement du moteur numérique dans cette révision.
-  Les 16 scénarios d’interface de la révision des cartouches restent référencés
+- 207 tests TypeScript réussis, dont symboles grecs, LaTeX, texte noir,
+  numérotation, formules détaillées et export. Les 18 tests concernés ont été
+  rejoués après les derniers ajustements de présentation et de pagination.
+- 53 tests Python réussis, ainsi que les références poteaux et flexion composée.
+  Les tests supplémentaires contrôlent les équilibres de N/M des états exposés
+  et l’absence de modification du ferraillage source.
+- 2 scénarios desktop/mobile rejoués : vrais téléchargements PDF / Typst avec
+  sélection des chapitres. Les essais G/Q et cartouches restent référencés
   dans l’historique.
 - Bundle de production testé avec la CSP Tauri, moteur WASM local et vrais PDF.
-- Les six notes d’exemple sont générées par l’application ; les six sources
+- Les sept notes d’exemple sont générées par l’application ; les sept sources
   Typst sont compilées indépendamment avec Arial.
 
 Exemples : [Poutre BA](report-detail-preview/poutre-flexion-els.pdf),
 [poutre continue, enveloppes et épures](report-detail-preview/poutre-continue-enveloppes.pdf),
 [Poteau BA](report-detail-preview/poteau-courbure.pdf),
+[compression simple](report-detail-preview/poteau-compression-simple.pdf),
 [poteau en rigidité nominale](report-detail-preview/poteau-rigidite.pdf),
 [compression, pivot C](report-detail-preview/poteau-compression-c.pdf),
-[flexion composée A](report-detail-preview/poteau-flexion-composee-a.pdf).
+[flexion composée avec second ordre](report-detail-preview/poteau-flexion-composee-a.pdf).
+
+Nouveaux aperçus : [calcul en compression simple](report-detail-preview/poteau-compression-simple-calcul.png),
+[calcul d’acier par face en flexion composée](report-detail-preview/poteau-flexion-composee-calcul.png),
+[combinaisons en N](report-detail-preview/poteau-combinaisons.png) et
+[symboles des imperfections](report-detail-preview/poteau-symboles.png).
 
 Aperçus : [cartouche desktop](report-detail-preview/cartouche-desktop.png),
 [cartouche mobile](report-detail-preview/cartouche-mobile.png),

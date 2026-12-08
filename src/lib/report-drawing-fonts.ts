@@ -21,7 +21,7 @@ export async function renderReportDrawing(svg: string) {
     const g = doc.createElementNS("http://www.w3.org/2000/svg", "g");
     if (text.hasAttribute("transform"))
       g.setAttribute("transform", text.getAttribute("transform")!);
-    g.setAttribute("fill", text.getAttribute("fill") ?? "#17243f");
+    g.setAttribute("fill", "#000000");
     if (t.kind === "latex") {
       const math = latexSvg(t.latex, size),
         m = new DOMParser().parseFromString(

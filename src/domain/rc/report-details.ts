@@ -305,7 +305,22 @@ export function columnStabilityDetails(
     headers: ["Paramètre d’imperfection", "Valeur"],
     rows: Object.entries(imp)
       .filter(([, v]) => typeof v === "number")
-      .map(([k, v]) => [k, n(v as number)]),
+      .map(([k, v]) => [
+        (
+          {
+            theta0: "\\theta_0",
+            alpha_h: "\\alpha_h",
+            alpha_m: "\\alpha_m",
+            theta_i: "\\theta_i",
+            ei_min_m: "e_{i,min} (m)",
+            ei_y_m: "e_{i,y} (m)",
+            ei_z_m: "e_{i,z} (m)",
+            h_total_m: "Hauteur totale (m)",
+            m_elements: "Nombre d’éléments",
+          } as Record<string, string>
+        )[k] ?? k,
+        plain(v as number),
+      ]),
   });
   for (const [i, c] of r.cases.entries()) {
     heading(b, `${c.combo} — plan ${c.plane}`);
@@ -476,16 +491,43 @@ export function columnFlexureDetails(
     "Compression centrée : étape de la cascade, et non dispense automatique",
   );
   const N = Math.max(...r.combinations.map((c: any) => c.N_base_kN));
+  const Fc = 1000 * Ac * mat.fcd,
+    sigma = Math.min(400, mat.fyd),
+    AsCalc = (10 * Math.max(0, N - Fc)) / sigma,
+    AsMinN = N / mat.fyd,
+    AsMinConcrete = 20 * Ac,
+    AsMin = Math.max(AsMinN, AsMinConcrete),
+    AsCompression = Math.max(AsCalc, AsMin);
   calc(
     b,
-    "Résultante du béton et besoin d’acier en compression",
-    "EC2 6.1 ; déformation uniforme εc2 = 2 ‰",
-    "Cette estimation de compression centrée n’est retenue que si la cascade l’autorise et si l’excentricité minimale et la stabilité sont justifiées. Sinon elle est informative, et le dimensionnement en flexion composée gouverne.",
-    "F_c=10^3A_cf_{cd},\\quad\\sigma_s=\\min(E_s\\varepsilon_{c2};f_{yd}),\\quad A_{s,calc}=10\\frac{\\max(N_{Ed}-F_c;0)}{\\sigma_s}",
+    "Résistance du béton et contrainte des aciers en compression simple",
+    "EC2 3.1.7, 3.2.7 et 6.1 ; déformation uniforme",
+    "L’effort normal de calcul est comparé à la résultante du béton. Sous la déformation uniforme de 2 ‰, la contrainte de l’acier vaut au plus 400 MPa : elle n’est pas automatiquement égale à fyd. Cette étape n’est retenue que si la cascade autorise la compression simple ; sinon elle reste informative.",
+    "F_c=10^3A_cf_{cd},\\quad\\sigma_s=\\min(E_s\\varepsilon_{c2};f_{yd})",
     `F_c=10^3\\times${n(Ac)}\\times${n(mat.fcd)},\\quad\\sigma_s=\\min(200000\\times0.002;${n(mat.fyd)})`,
-    `F_c=${n(1000 * Ac * mat.fcd)}\\,\\mathrm{kN},\\quad A_{s,calc}=${n((10 * Math.max(0, N - 1000 * Ac * mat.fcd)) / Math.min(400, mat.fyd))}\\,\\mathrm{cm^2}`,
+    `F_c=${n(Fc)}\\,\\mathrm{kN},\\quad\\sigma_s=${n(sigma)}\\,\\mathrm{MPa}`,
     `Niveau final de la cascade : ${r.circular ? "compression centrée, section circulaire" : r.final_stage}. Le ferraillage final reste celui indiqué dans la synthèse.`,
   );
+  calc(
+    b,
+    "Effort restant à reprendre et section d’acier calculée",
+    "EC2 6.1 ; équilibre sous compression centrée",
+    "Le terme négatif éventuel NEd − Fc est ramené à zéro : le béton suffisant en résistance ne dispense jamais du minimum d’armatures. Le facteur 10 convertit kN et MPa en cm².",
+    "F_s=\\max(N_{Ed}-F_c;0),\\qquad A_{s,calc}=10F_s/\\sigma_s",
+    `F_s=\\max(${n(N)}-${n(Fc)};0),\\quad A_{s,calc}=10\\times${n(Math.max(0, N - Fc))}/${n(sigma)}`,
+    `F_s=${n(Math.max(0, N - Fc))}\\,\\mathrm{kN},\\quad A_{s,calc}=${n(AsCalc)}\\,\\mathrm{cm^2}`,
+  );
+  calc(
+    b,
+    "Minimum réglementaire et besoin retenu en compression simple",
+    "EC2 9.5.2 (9.12N)",
+    "Les deux termes du minimum sont calculés séparément, puis comparés au besoin de résistance. Ac est exprimée en m² et les sections d’acier en cm². La limite courante de 4 % du béton reste distincte du maximum en recouvrement.",
+    "A_{s,min}=\\max\\left(\\frac{N_{Ed}}{f_{yd}};20A_c\\right),\\quad A_{s,req,comp}=\\max(A_{s,calc};A_{s,min})",
+    `A_{s,min}=\\max\\left(${n(N)}/${n(mat.fyd)};20\\times${n(Ac)}\\right)=\\max(${n(AsMinN)};${n(AsMinConcrete)})`,
+    `A_{s,min}=${n(AsMin)}\\,\\mathrm{cm^2},\\quad A_{s,req,comp}=${n(AsCompression)}\\,\\mathrm{cm^2}`,
+    "Ce besoin de compression simple ne remplace pas le dimensionnement sous N et M lorsque la cascade passe en flexion composée.",
+  );
+  columnInteractionDetails(b, r, Ac);
   if (r.circular || !r.fc_reference?.elu) return;
   const ref = r.fc_reference,
     e = ref.elu,
@@ -554,7 +596,7 @@ export function columnFlexureDetails(
     const s = e.state;
     prose(
       b,
-      "Cas comprimé du cours : les pivots B et C décrivent le champ des déformations. Le diagramme parabole-rectangle est intégré avec fcd EC2. La section est résolue par équilibre de N et du moment ; aucun coefficient BAEL de résistance n’est ajouté.",
+      "Compression avec moment dans la référence du cours : le champ des déformations et les contraintes signées déterminent si chaque nappe est tendue ou comprimée. Le diagramme parabole-rectangle est intégré avec fcd EC2. La section est résolue par équilibre de N et du moment ; aucun coefficient BAEL de résistance n’est ajouté.",
     );
     calc(
       b,
@@ -578,13 +620,27 @@ export function columnFlexureDetails(
       );
     calc(
       b,
-      "4. Équilibre des deux nappes comprimées",
+      "4. Équilibre des deux nappes longitudinales",
       "EC2 6.1 ; armatures symétriques χ = 1 dans ce projet",
       "La contrainte de chaque nappe est issue de sa déformation. Le mot « tendue » n’est pas appliqué à une nappe qui reste comprimée au pivot C.",
       "N_{Ed}=F_c+0.1A_{sc}\\sigma_{sc}+0.1A_s\\sigma_s",
       `N_{Ed}=${n(s.Fc_kN)}+0.1\\times${n(e.Asc_cm2)}\\times${n(s.sigma_sc_MPa)}+0.1\\times${n(e.As_cm2)}\\times${n(s.sigma_s_MPa)}`,
       `A_{sc}=${n(e.Asc_cm2)}\\,\\mathrm{cm^2},\\quad A_s=${n(e.As_cm2)}\\,\\mathrm{cm^2}`,
     );
+    if (e.Asc_cm2 > 1e-9) {
+      const chi = e.As_cm2 / e.Asc_cm2,
+        denominator = s.sigma_sc_MPa + chi * s.sigma_s_MPa;
+      if (Math.abs(denominator) > 1e-8)
+        calc(
+          b,
+          "Section d’acier issue de l’équilibre normal",
+          "EC2 6.1 ; référence du cours, contraintes signées",
+          "Le rapport χ = As/Asc fixe le partage entre les nappes. Une fois l’axe neutre résolu avec les deux équilibres, l’effort restant après la contribution du béton donne l’aire de la nappe Asc. Ce résultat pédagogique reste distinct du ferraillage symétrique enveloppé dans tous les plans.",
+          "A_{sc}=10\\frac{N_{Ed}-F_c}{\\sigma_{sc}+\\chi\\sigma_s},\\quad A_s=\\chi A_{sc}",
+          `A_{sc}=10\\frac{${n(ref.N_kN)}-${n(s.Fc_kN)}}{${n(s.sigma_sc_MPa)}+${n(chi)}\\times(${n(s.sigma_s_MPa)})}`,
+          `A_{sc}=${n(e.Asc_cm2)}\\,\\mathrm{cm^2},\\quad A_s=${n(e.As_cm2)}\\,\\mathrm{cm^2}`,
+        );
+    }
   }
   heading(b, "Justification finale avec le ferraillage retenu");
   for (const v of r.verification.sections) {
@@ -609,6 +665,125 @@ export function columnFlexureDetails(
         : "La section critique n’est pas justifiée.",
     );
   }
+}
+
+/** Actual final symmetric design, distinct from the optional course example. */
+function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
+  const q = r.reinforcement,
+    layout = q.layout;
+  if (!r.circular) {
+    heading(
+      b,
+      "Flexion composée — calcul des aciers retenus par combinaison et plan",
+    );
+    prose(
+      b,
+      "Le moteur cherche la plus petite aire identique sur les deux faces résistantes qui vérifie MRd(NEd) ≥ MEd. Il résout l’équilibre normal pour la position de l’axe neutre, puis recherche l’aire par dichotomie. Les données ci-dessous sont réévaluées par le même moteur d’interaction aux aires requises et réelles ; elles ne proviennent pas de la référence pédagogique présentée ensuite.",
+    );
+    for (const v of r.verification.sections) {
+      const t = v.design_trace;
+      if (!t) {
+        prose(
+          b,
+          `${v.combo}, plan ${v.plane} : relancer le calcul pour obtenir la trace détaillée du ferraillage final.`,
+        );
+        continue;
+      }
+      heading(b, `${v.combo} — plan ${v.plane}, ${t.section}`);
+      const a = t.As_face_req_cm2,
+        st = t.required;
+      calc(
+        b,
+        "Actions et géométrie de la section résistante",
+        "EC2 6.1 ; compression positive, moments au centre du béton",
+        "Le moment inclut les imperfections et le second ordre lorsque ce dernier est requis. Le moment transporté autour de la nappe à la profondeur d sert uniquement à écrire l’équilibre de section.",
+        "M_{Ed,A}=M_{Ed,G}+N_{Ed}(d-h/2)",
+        `M_{Ed,A}=${n(t.MEd_kNm)}+${n(t.NEd_kN)}(${n(t.d_m)}-${n(t.h_m)}/2)`,
+        `M_{Ed,A}=${n(t.MEd_kNm + t.NEd_kN * (t.d_m - t.h_m / 2))}\\,\\mathrm{kN\\,m}`,
+        `Section : b = ${plain(t.b_m)} m ; h = ${plain(t.h_m)} m ; d = ${plain(t.d_m)} m ; d’ = ${plain(t.dp_m)} m. NEd = ${plain(t.NEd_kN)} kN ; MEd = ${plain(t.MEd_kNm)} kN·m.`,
+      );
+      if (a == null || !st) {
+        prose(
+          b,
+          "Le moteur n’a pas trouvé d’état d’équilibre admissible pour l’aire requise. Aucun détail de résistance fictif n’est présenté pour ce cas.",
+        );
+        continue;
+      }
+      calc(
+        b,
+        "Compatibilité des déformations et contraintes des deux nappes",
+        "EC2 3.1.7, 3.2.7 et 6.1 ; parabole-rectangle et palier horizontal",
+        "La coordonnée y part de la fibre comprimée. Les contraintes d’acier sont signées : positives en compression, négatives en traction. Le moteur applique le champ de déformation du pivot B ou C selon la position de x.",
+        "\\varepsilon_s(y)=\\varepsilon_{haut}(x)\\frac{x-y}{x},\\quad\\sigma_s=\\max[-f_{yd};\\min(f_{yd};E_s\\varepsilon_s)]",
+        `x=${n(st.x_m)}\\,\\mathrm m,\\quad\\varepsilon_{sc}=${n(st.epsilon_sc)},\\quad\\varepsilon_s=${n(st.epsilon_s)}`,
+        `\\sigma_{sc}=${n(st.sigma_sc_MPa)}\\,\\mathrm{MPa},\\quad\\sigma_s=${n(st.sigma_s_MPa)}\\,\\mathrm{MPa}`,
+      );
+      calc(
+        b,
+        "Résultante du béton et équilibres de N et M",
+        "EC2 6.1 ; intégration du diagramme comprimé",
+        "Le béton tendu est négligé. La résultante et son centre de pression proviennent de l’intégration du diagramme parabole-rectangle. Les mêmes aires par face sont utilisées dans les deux équations ; les unités sont kN, m, MPa et cm².",
+        "N_{Rd}=F_c+0.1A(\\sigma_{sc}+\\sigma_s),\\quad M_{Rd,A}=F_c(d-y_c)+0.1A\\sigma_{sc}(d-d')",
+        `N_{Rd}=${n(st.Fc_kN)}+0.1\\times${n(a)}(${n(st.sigma_sc_MPa)}+${n(st.sigma_s_MPa)})`,
+        `N_{Rd}=${n(st.N_kN)}\\,\\mathrm{kN},\\quad M_{Rd,A}=${n(st.MA_kNm)}\\,\\mathrm{kN\\,m}`,
+        `Fc = ${plain(st.Fc_kN)} kN ; yc = ${plain(st.yc_m)} m. Sous cet effort normal, MRd au centre du béton = ${plain(st.MRd_kNm)} kN·m.`,
+      );
+      if (a > 1e-9 && Math.abs(st.sigma_sc_MPa) > 1e-9)
+        calc(
+          b,
+          "Section d’acier calculée par face résistante",
+          "EC2 6.1 ; solution numérique symétrique sous NEd et MEd",
+          "À la solution, l’équilibre du moment permet de relire l’aire obtenue par dichotomie. x et les contraintes dépendent eux-mêmes de cette aire : cette expression n’est donc pas une formule directe indépendante du calcul d’équilibre.",
+          "A=10\\frac{M_{Ed,A}-F_c(d-y_c)}{\\sigma_{sc}(d-d')}",
+          `A=10\\frac{${n(st.MA_kNm)}-${n(st.Fc_kN)}(${n(t.d_m)}-${n(st.yc_m)})}{${n(st.sigma_sc_MPa)}(${n(t.d_m)}-${n(t.dp_m)})}`,
+          `A_{s,face,req}=${n(a)}\\,\\mathrm{cm^2},\\quad 2A=${n(2 * a)}\\,\\mathrm{cm^2}`,
+        );
+      else
+        prose(
+          b,
+          `Besoin de résistance par face : ${plain(a)} cm². Le minimum réglementaire et la disposition des barres restent à appliquer, même si le besoin calculé est nul.`,
+        );
+    }
+  }
+  heading(b, "Enveloppe des besoins et choix des barres réelles");
+  if (!r.circular)
+    calc(
+      b,
+      "Enveloppe des aciers dans les deux plans",
+      "EC2 6.1 et 9.5.2 ; armatures symétriques du modèle",
+      "Le besoin par face est enveloppé sur toutes les sections et combinaisons de chaque plan. Le maximum des besoins totaux des deux plans et du minimum réglementaire est retenu. La disposition doit aussi satisfaire séparément le besoin de chaque face.",
+      "A_{s,req}=\\max(2A_{face,y};2A_{face,z};A_{s,min})",
+      `A_{s,req}=\\max(2\\times${n(q.As_face_req_y_cm2)};2\\times${n(q.As_face_req_z_cm2)};${n(q.As_min_tot_cm2)})`,
+      `A_{s,req}=${n(q.As_req_tot_cm2)}\\,\\mathrm{cm^2}`,
+    );
+  const phi = layout.phi,
+    phiI = layout.phi_i ?? phi,
+    realFormula = r.circular
+      ? "A_{s,reel}=n\\frac{\\pi\\phi^2}{400}"
+      : "A_{s,reel}=4\\frac{\\pi\\phi_c^2}{400}+(n-4)\\frac{\\pi\\phi_i^2}{400}";
+  calc(
+    b,
+    "Nomenclature et section réellement disposée",
+    "EC2 8.2 et 9.5.2 ; diamètres en mm, aires en cm²",
+    (r.circular
+      ? "Les barres longitudinales sont réparties sur le périmètre de la section circulaire. "
+      : "Les barres d’angle et les barres intermédiaires sont comptées sans doublon. ") +
+      "La disposition est contrôlée vis-à-vis des besoins par face, du minimum total, de l’enrobage et des espacements. Le mode de vérification conserve les barres imposées ; il ne les optimise pas silencieusement.",
+    realFormula,
+    r.circular
+      ? `A_{s,reel}=${n(layout.n)}\\frac{\\pi\\times${n(phi)}^2}{400}`
+      : `A_{s,reel}=4\\frac{\\pi\\times${n(phi)}^2}{400}+${n(layout.n - 4)}\\frac{\\pi\\times${n(phiI)}^2}{400}`,
+    `A_{s,reel}=${n(layout.As_prov)}\\,\\mathrm{cm^2},\\quad A_{s,req}=${n(q.As_req_tot_cm2)}\\,\\mathrm{cm^2}`,
+  );
+  calc(
+    b,
+    "Taux d’armatures et maximum en zone courante",
+    "EC2 9.5.2 ; limite courante, recouvrement traité séparément",
+    "La section réelle est comparée à la limite de 4 % du béton. Les longueurs sont en m et les aires d’acier en cm². La présence de plus d’acier que le minimum ne suffit pas : les vérifications de résistance et de stabilité doivent également être satisfaites.",
+    "A_{s,max}=400A_c,\\qquad\\rho=\\frac{10^{-4}A_{s,reel}}{A_c}",
+    `A_{s,max}=400\\times${n(Ac)},\\quad\\rho=10^{-4}\\times${n(layout.As_prov)}/${n(Ac)}`,
+    `A_{s,max}=${n(400 * Ac)}\\,\\mathrm{cm^2},\\quad\\rho=${n((layout.As_prov / (10000 * Ac)) * 100)}\\,\\%`,
+  );
 }
 
 export function shearDetails(b: ReportBlock[], m: RCBeamModel, r: RCResult) {

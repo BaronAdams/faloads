@@ -58,6 +58,35 @@ def column_diagrams(m, inp):
         out.append(row)
     return out
 
+def column_design_trace(r):
+    """Explain the source solver's final steel demand without changing it.
+
+    Re-evaluate its unchanged interaction engine at the reported required and
+    retained face areas; never run a second reinforcement selection algorithm.
+    """
+    layout=r['reinforcement']['layout']
+    for case in r['verification']['sections']:
+        section=max(case['sections'], key=lambda s: (s['As_req_face'] is None, s['As_req_face'] or 0, s['M']))
+        plane=r['geometry']['plane_'+case['plane']]
+        h=plane['dim_cm']/100
+        b=r['section']['Ac_cm2']/10000/h
+        dp=r['section']['d_prime_cm']/100
+        engine=COL.FC.RectEngine(b,h,h-dp,dp,r['materials']['fcd'],r['materials']['fyd'])
+        N=r['cases'][case['case']]['N']
+        def state(area):
+            if area is None:return None
+            st=engine.capacity(N/1000,area/10000,area/10000)
+            if st is None:return None
+            return dict(x_m=st['x'],yc_m=st['yc'],Fc_kN=st['Fc']*1000,N_kN=st['N']*1000,
+                        MA_kNm=st['MA']*1000,MRd_kNm=(st['MA']-N/1000*(h-dp-h/2))*1000,
+                        epsilon_sc=engine.eps(st['x'],dp),epsilon_s=engine.eps(st['x'],h-dp),
+                        sigma_sc_MPa=st['sigma_sc'],sigma_s_MPa=st['sigma_s'])
+        case['design_trace']=dict(section=section['name'],b_m=b,h_m=h,d_m=h-dp,dp_m=dp,
+                                  NEd_kN=N,MEd_kNm=section['M'],As_face_req_cm2=section['As_req_face'],
+                                  As_face_real_cm2=layout['layer_'+case['plane']],
+                                  required=state(section['As_req_face']),retained=state(layout['layer_'+case['plane']]))
+    return r
+
 def run_column(m):
     inp=column_input(m)
     if m['section']['type']=='circ':
@@ -147,7 +176,7 @@ def run_column(m):
                  'Vérifications séparées dans les deux plans ; la flexion déviée EC2 5.8.9 n’est pas vérifiée.','ELS, feu, séisme et formule particulière de l’annexe nationale française non calculés.','Ferraillage symétrique ; les barres intermédiaires ne contribuent pas à MRd et à Is.','Durabilité de l’enrobage à confirmer : le tableau des cmin,dur n’est pas embarqué.']
     if biaxial:r['warnings'].append('Des moments sont présents dans les deux plans : une vérification complémentaire de flexion déviée est nécessaire avant de conclure.')
     r['diagrams'] = column_diagrams(m, inp)
-    return r
+    return column_design_trace(r)
 
 def document_requirements(m,r):
     doc=m.get('documentation') or {}

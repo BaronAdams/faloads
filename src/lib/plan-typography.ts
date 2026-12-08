@@ -3,7 +3,6 @@ import { planTikz } from "@/domain/rc/plans";
 import { typography, type TextRun } from "@/domain/report-typography";
 import { arialFonts, type ArialFace } from "./arial-fonts";
 import { renderTikz } from "./tikz";
-import { PLAN_COLORS } from "@/domain/rc/plan-data";
 const pt = 72.27 / 25.4;
 type Label = Extract<PlanPrimitive, { kind: "text" }>;
 function arialPaths(runs: TextRun[], face: ArialFace, size: number) {
@@ -48,9 +47,7 @@ export async function renderRcPlan(plan: RCPlan) {
     });
     if (t.kind === "latex") return p.latex ?? `$${t.latex}$`;
     const a = arialPaths(t.runs, face, p.size * pt);
-    const id =
-      labels.push({ paths: a.paths, fill: PLAN_COLORS[p.layer] ?? "#111111" }) -
-      1;
+    const id = labels.push({ paths: a.paths, fill: "#000000" }) - 1;
     // Reserve Arial's real metrics in TeX. The raw SVG carries Arial outlines;
     // mathematical nodes are still typeset by the unchanged TeX engine.
     const f = (v: number) => Math.max(0, v).toFixed(4);

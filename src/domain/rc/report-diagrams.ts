@@ -104,9 +104,9 @@ export function beamReportDiagrams(r: RCResult): ReportBlock[] {
       text: string,
       size = 10,
       anchor = "middle",
-      ink = "#26354e",
+      _ink = "#000000",
     ) =>
-      `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}" text-anchor="${anchor}" fill="${ink}">${esc(text)}</text>`;
+      `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}" text-anchor="${anchor}" fill="#000000">${esc(text)}</text>`;
     const unit = field === "M" ? "kN·m" : "kN",
       symbol = field === "M" ? "M" : "V";
     let body =
@@ -203,7 +203,7 @@ export function beamReportDiagrams(r: RCResult): ReportBlock[] {
       line(left, baseline, right + 12, baseline, "#26354e", 1.2) +
       line(left, 257, left, 64, "#26354e", 1.2);
     body +=
-      `<path d="M${right + 12},${baseline}l-6,-3v6Z M${left},64l-3,6h6Z" fill="#26354e"/>` +
+      `<path d="M${right + 12},${baseline}l-6,-3v6Z M${left},64l-3,6h6Z" fill="#000000"/>` +
       txt(right + 10, baseline + 34, "x (m)", 10) +
       txt(left + 7, 65, `${symbol} (${unit})`, 10, "start");
     // Reuse a single label at equal moments; preserve unequal shear limits on
@@ -324,7 +324,7 @@ export function structuralReportSketch(
   ) =>
     `<line x1="${x.toFixed(2)}" y1="${y.toFixed(2)}" x2="${X.toFixed(2)}" y2="${Y.toFixed(2)}" stroke="${color}" stroke-width="${width}"/>`;
   const text = (x: number, y: number, value: string, size = 11) =>
-    `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" font-size="${size}" fill="#26354e">${esc(value)}</text>`;
+    `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" font-size="${size}" fill="#000000">${esc(value)}</text>`;
   let body = `<rect width="700" height="225" fill="#fff"/>`;
   if (m.kind === "rc-beam") {
     const L: number[] = r.effective_lengths_m,

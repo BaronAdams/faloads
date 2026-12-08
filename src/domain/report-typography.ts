@@ -26,6 +26,8 @@ const indices: Record<string, [string, string]> = {
   MEd: ["M", "Ed"],
   MRd: ["M", "Rd"],
   NEd: ["N", "Ed"],
+  NELS: ["N", "ELS"],
+  NELU: ["N", "ELU"],
   NRd: ["N", "Rd"],
   VEd: ["V", "Ed"],
   VRdc: ["V", "Rd,c"],
@@ -73,6 +75,12 @@ const greek: Record<string, string> = {
   Φ: "Phi",
   Ψ: "Psi",
   Ω: "Omega",
+  ϕ: "varphi",
+  ϑ: "vartheta",
+  ϵ: "epsilon",
+  ϱ: "varrho",
+  ς: "varsigma",
+  µ: "mu",
 };
 const scripts: Record<string, [string, "sub" | "sup"]> = {};
 Array.from("₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎").forEach(
@@ -195,9 +203,27 @@ export function typography(
   text: string,
   options: { latex?: string; supports?: (text: string) => boolean } = {},
 ): Typography {
+  // Simple TeX (\lambda, \varphi, \mathrm...) and delimited fragments must
+  // reach MathJax too, not be escaped and printed as ordinary Arial text.
+  const fragments = /\$([^$\n]+)\$|\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+  const matches = [...text.matchAll(fragments)];
+  if (matches.length && !options.latex) {
+    let start = 0,
+      latex = "";
+    for (const match of matches) {
+      latex += runsLatex(textRuns(text.slice(start, match.index)));
+      latex += `{${match[1] ?? match[2] ?? match[3]}}`;
+      start = match.index! + match[0].length;
+    }
+    return {
+      kind: "latex",
+      latex: latex + runsLatex(textRuns(text.slice(start))),
+    };
+  }
   const runs = textRuns(text);
   const math =
     /[α-ωΑ-Ω₀-₉⁰¹²³⁴-⁹_^=<>≤≥≠≈±√∫∑∞ℝ]/u.test(text) ||
+    Object.keys(greek).some((letter) => text.includes(letter)) ||
     runs.some((r) => r.script);
   // Ordinary words distinguish prose/mixed labels from standalone mathematical notation.
   const ordinary =
@@ -209,8 +235,9 @@ export function typography(
       ?.filter((w) => !["HA", "ELU", "ELS"].includes(w.toUpperCase())) ?? [];
   const designation =
     /\bHA\s*\d/i.test(text) || /^(ELU|ELS|G|Q)$/.test(text.trim());
-  const advanced =
-    /\\(?:frac|sqrt|sum|int|begin|dfrac|tfrac|overline|hat)\b|[√∫∑]/.test(text);
+  const texCommand =
+    /\\(?:alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega|frac|sqrt|sum|int|begin|dfrac|tfrac|overline|bar|hat|mathrm|mathcal|text|times|cdot|leq?|geq?|max|min|quad|qquad)(?![A-Za-z])/;
+  const advanced = texCommand.test(text) || /[√∫∑]/.test(text);
   const covered = runs.every((r) =>
     (options.supports ?? arialSupports)(r.text),
   );

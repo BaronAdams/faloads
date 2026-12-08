@@ -52,4 +52,33 @@ describe("PDF typography", () => {
       expect(latexSvg(advanced.latex).svg).not.toContain("merror");
     }
   });
+  it("renders simple Greek TeX commands, delimited formulae and variant Greek glyphs", () => {
+    for (const s of [
+      String.raw`\varphi_{ef}`,
+      String.raw`\lambda_{lim}`,
+      String.raw`$N_{Ed}$`,
+      String.raw`Contrôle : \(\lambda\leq\lambda_{lim}\)`,
+      "ϕ",
+      "ϑ",
+      "µ",
+    ]) {
+      const t = typography(s);
+      expect(t.kind).toBe("latex");
+      if (t.kind === "latex") {
+        expect(t.latex).not.toContain("textbackslash");
+        expect(t.latex).not.toContain("$");
+        const svg = latexSvg(t.latex).svg;
+        expect(svg).not.toContain("merror");
+        expect(svg).toContain("data-c=");
+      }
+    }
+    const fallback = pdfText(
+      "Contrôle φef = 2",
+      9,
+      490,
+      (s) => !s.includes("φ"),
+    );
+    expect(fallback).toHaveProperty("svg");
+    expect(latexSvg(String.raw`\lambda`).svg).toContain('fill="#000000"');
+  });
 });

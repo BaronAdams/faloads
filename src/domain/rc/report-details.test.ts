@@ -73,7 +73,7 @@ describe("Stepwise BA calculation notes", () => {
   ] as const)(
     "renders every formula and numerical substitution: %s",
     (_name, m) => {
-      const { report } = make(m);
+      const { report, r } = make(m);
       const calculations = report.sections
         .flatMap((s) => s.blocks)
         .filter((b) => b.kind === "calculation");
@@ -98,6 +98,35 @@ describe("Stepwise BA calculation notes", () => {
       const serialized = JSON.stringify(report);
       expect(serialized).toContain("BAEL");
       expect(serialized).toContain("première génération");
+      if (m.kind === "rc-column") {
+        const steel = report.sections.find((s) => s.id === "longitudinal")!;
+        const labels = steel.blocks
+          .filter((b) => b.kind === "calculation")
+          .map((b) => (b.kind === "calculation" ? b.title : ""));
+        expect(labels).toContain(
+          "Effort restant à reprendre et section d’acier calculée",
+        );
+        expect(labels).toContain(
+          "Minimum réglementaire et besoin retenu en compression simple",
+        );
+        expect(labels).toContain("Nomenclature et section réellement disposée");
+        if (!r.circular) {
+          expect(labels).toContain(
+            "Résultante du béton et équilibres de N et M",
+          );
+          expect(labels).toContain("Enveloppe des aciers dans les deux plans");
+          for (const c of r.verification.sections) {
+            const t = c.design_trace;
+            expect(t).toBeTruthy();
+            if (t.required) expect(t.required.N_kN).toBeCloseTo(t.NEd_kN, 5);
+          }
+        }
+        const loads = JSON.stringify(
+          report.sections.find((s) => s.id === "loads"),
+        );
+        expect(loads).toContain("N_{Ed}");
+        expect(loads).not.toMatch(/q_\{|qEL[SU]/);
+      }
     },
   );
   it("keeps summaries short and distinguishes stress, cracking and deflection exemptions", () => {

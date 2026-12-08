@@ -145,3 +145,79 @@ it("numbers subsections and their calculations consistently, including repeated 
   expect(typst).toContain('#strong[1.2.1 #text("Béton")]');
   expect(typst).toContain('= 2. #text("Géométrie")');
 });
+
+it("renders mathematical headings/references and uses black text while retaining status backgrounds", async () => {
+  const report: CalculationReport = {
+    project: "Poteau",
+    author: "",
+    type: "Poteau BA",
+    method: "EC2",
+    generatedAt: "2026-12-08T08:00:00Z",
+    sections: [
+      {
+        id: "steel",
+        title: "Aciers",
+        detail: "full",
+        blocks: [
+          { kind: "heading", text: String.raw`Contrôle $\lambda_{lim}$` },
+          {
+            kind: "calculation",
+            title: "Fluage",
+            reference: "EC2 — φef",
+            explanation: "Calcul détaillé du coefficient",
+            formula: String.raw`\varphi_{ef}=2`,
+            substitution: "2=2",
+            result: "2",
+          },
+          { kind: "table", headers: ["État"], rows: [["Satisfait"]] },
+        ],
+      },
+    ],
+  };
+  const doc = reportDocument(report, undefined, (s) => !s.includes("φ"));
+  const serialized = JSON.stringify(doc);
+  expect(serialized).toContain('data-c=\\"1D706\\"');
+  expect(serialized).not.toContain('"text":"EC2 — φef"');
+  expect(serialized).not.toMatch(/#(?:26354e|17243f|56637a|3e6fce)/);
+  expect(serialized).toContain('"fillColor":"#dff2e4"');
+  expect(doc.defaultStyle?.color).toBe("#000000");
+  const chapter = {
+    id: "report-chapter-0",
+    headlineLevel: 1,
+    startPosition: { pageNumber: 2 },
+  } as Parameters<NonNullable<typeof doc.pageBreakBefore>>[0];
+  expect(doc.pageBreakBefore?.(chapter, [], [], [])).toBe(false);
+  expect(
+    doc.pageBreakBefore?.(
+      chapter,
+      [],
+      [],
+      [{ ...chapter, id: "same-page-stack", stack: true }],
+    ),
+  ).toBe(false);
+  expect(
+    doc.pageBreakBefore?.(
+      chapter,
+      [],
+      [],
+      [
+        {
+          ...chapter,
+          id: "root-stack",
+          startPosition: { ...chapter.startPosition, pageNumber: 1 },
+        },
+      ],
+    ),
+  ).toBe(false);
+  expect(
+    doc.pageBreakBefore?.(
+      chapter,
+      [],
+      [],
+      [{ ...chapter, id: "cover", stack: false }],
+    ),
+  ).toBe(true);
+  const typst = await generateReportTypst(report);
+  expect(typst).toContain('fill: rgb("000000")');
+  expect(typst).not.toMatch(/26354e|17243f|56637a|3e6fce/);
+});

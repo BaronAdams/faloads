@@ -43,13 +43,13 @@ function block(block: Exclude<ReportBlock, { kind: "plan" }>) {
   if (block.kind === "calculation")
     return `#block(breakable: false, above: 7pt, below: 9pt)[
 #strong[${block.number ? block.number + " " : ""}${text(block.title)}] #linebreak()
-#text(size: 7pt, fill: rgb("56637a"))[${text(block.reference)}]
+#text(size: 7pt, fill: rgb("000000"))[${text(block.reference)}]
 
 ${text(block.explanation)}
 
 ${math(block.formula)}
 
-#text(size: 7pt, fill: rgb("56637a"))[Application numérique]
+#text(size: 7pt, fill: rgb("000000"))[Application numérique]
 
 ${math(block.substitution)}
 
@@ -59,12 +59,12 @@ ${block.conclusion ? `\n${text(block.conclusion)}` : ""}
   if (block.kind === "svg")
     return `#align(center)[${image(block.svg, 430)}]\n\n`;
   if (!block.rows.length)
-    return '#text(fill: rgb("56637a"))[Aucun élément de cette catégorie.]\n\n';
+    return '#text(fill: rgb("000000"))[Aucun élément de cette catégorie.]\n\n';
   const cell = (s: string, row: number, col: number) => {
     const status = tableStatus(block, row, col);
     const content = text(s, 485 / block.headers.length - 12);
     return status
-      ? `table.cell(fill: rgb("${statusColors[status].background.slice(1)}"))[#text(fill: rgb("${statusColors[status].foreground.slice(1)}"))[#strong[${content}]]]`
+      ? `table.cell(fill: rgb("${statusColors[status].background.slice(1)}"))[#text(fill: rgb("000000"))[#strong[${content}]]]`
       : `[${content}]`;
   };
   return `#text(size: ${block.headers.length >= 7 ? 7 : 8}pt)[#table(
@@ -84,25 +84,25 @@ export async function generateReportTypst(input: CalculationReport) {
     dateStyle: "short",
     timeStyle: "medium",
   }).format(new Date(report.generatedAt));
-  const footer = `#text(size: 7pt, fill: rgb("56637a"))[#grid(columns: (115pt, 1fr, 75pt), [CaliSigma Structural], [#align(center)[#text(${str("Générée le " + date)})]], [#align(right)[Page #counter(page).display("1 / 1", both: true)]])]`;
+  const footer = `#text(size: 7pt, fill: rgb("000000"))[#grid(columns: (115pt, 1fr, 75pt), [CaliSigma Structural], [#align(center)[#text(${str("Générée le " + date)})]], [#align(right)[Page #counter(page).display("1 / 1", both: true)]])]`;
   const source = [
     "// CaliSigma Structural — source reproductible. Compiler avec Typst >= 0.13.",
     "// Installer Arial ou utiliser --font-path vers les fichiers Arial licenciés.",
     "// Les formules et les dessins sont des SVG vectoriels incorporés ; aucune ressource distante.",
     `#set document(title: ${str(report.project + " — Note de calcul")}, author: ${str(report.author || "CaliSigma Structural")})`,
-    `#set text(font: "Arial", size: 9pt, fill: rgb("26354e"), lang: "fr")`,
+    `#set text(font: "Arial", size: 9pt, fill: rgb("000000"), lang: "fr")`,
     `#set par(leading: 0.65em, justify: false)`,
     `#set heading(numbering: none)`,
-    `#show heading.where(level: 1): set text(size: 13pt, fill: rgb("17243f"))`,
-    `#show heading.where(level: 2): set text(size: 11pt, fill: rgb("17243f"))`,
+    `#show heading.where(level: 1): set text(size: 13pt, fill: rgb("000000"))`,
+    `#show heading.where(level: 2): set text(size: 11pt, fill: rgb("000000"))`,
     `#set page(paper: "a4", margin: (x: 42pt, top: 45pt, bottom: 48pt), footer: context [${footer}])`,
-    `#text(size: 11pt, fill: rgb("3e6fce"))[CaliSigma Structural]\n\n#text(size: 24pt)[Note de calcul]\n\n#text(size: 16pt)[${text(report.project)}]\n\n${text(report.type)}\n\n${text("Auteur / agence : " + (report.author.trim() || "Non renseigné"))}\n\n${text("Établie le " + date)}\n\n${text(report.method)}\n\n`,
+    `#text(size: 11pt, fill: rgb("000000"))[CaliSigma Structural]\n\n#text(size: 24pt)[Note de calcul]\n\n#text(size: 16pt)[${text(report.project)}]\n\n${text(report.type)}\n\n${text("Auteur / agence : " + (report.author.trim() || "Non renseigné"))}\n\n${text("Établie le " + date)}\n\n${text(report.method)}\n\n`,
     "#outline(title: [Contenu de la note], depth: 2)\n\n",
   ];
   const sheets: Extract<ReportBlock, { kind: "plan" }>[] = [];
   for (const [sectionIndex, s] of report.sections.entries()) {
     source.push(
-      `= ${sectionIndex + 1}. ${text(s.title)}\n\n#text(size: 7pt, fill: rgb("56637a"))[${s.detail === "full" ? "Démarche complète" : "Synthèse"}]\n\n`,
+      `= ${sectionIndex + 1}. ${text(s.title)}\n\n#text(size: 7pt, fill: rgb("000000"))[${s.detail === "full" ? "Démarche complète" : "Synthèse"}]\n\n`,
     );
     for (const b of s.blocks) {
       if (b.kind === "plan") {
