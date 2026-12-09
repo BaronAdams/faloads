@@ -1,0 +1,40 @@
+name: Publish public demonstration
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Application revision of the existing release
+        required: true
+      tag:
+        description: Existing application release tag
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      APPLICATION_REVISION: ${{ inputs.revision }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the demo matches the released application
+        run: |
+          git fetch origin "$APPLICATION_REVISION"
+          gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha' > release-sha.txt
+          test "$(cat release-sha.txt)" = "$APPLICATION_REVISION"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          assert json.loads(Path('docs/demo-preview/manifest.json').read_text())['revision'] == os.environ['APPLICATION_REVISION']
+          PY
+          git diff --exit-code "$APPLICATION_REVISION" HEAD -- src public src-tauri package.json package-lock.json index.html vite.config.ts
+      - name: Assemble all reviewed screenshots and calculation notes
+        run: python3 tools/package-demo-assets.py
+      - name: Publish direct downloads on the application release
+        run: |
+          gh release upload "$RELEASE_TAG" artifacts/demo-release/* --clobber
+          gh release edit "$RELEASE_TAG" --notes-file docs/demo-preview/RELEASE.md

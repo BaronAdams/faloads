@@ -1,0 +1,113 @@
+{
+  "application": "CaliSigma Structural",
+  "revision": "c46fa0b75b2997068b2a506a205fa4aaa7ce4955",
+  "generatedAt": "2026-12-09T13:13:03.449Z",
+  "capture": "Application React réelle ; runtime Tauri simulé pour afficher les layouts natifs dans Chromium.",
+  "projects": [
+    {
+      "id": "demo-beam",
+      "type": "beam",
+      "name": "Poutre de plancher — analyse",
+      "imageDesktop": "desktop/01-beam.png",
+      "imageMobile": "mobile/01-beam.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-frame",
+      "type": "frame",
+      "name": "Portique du hall — analyse",
+      "imageDesktop": "desktop/02-frame.png",
+      "imageMobile": "mobile/02-frame.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-column-load",
+      "type": "column-load",
+      "name": "Poteau P1 — descente de charges",
+      "imageDesktop": "desktop/03-column-load.png",
+      "imageMobile": "mobile/03-column-load.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-wall-load",
+      "type": "wall-load",
+      "name": "Voile V1 — descente de charges",
+      "imageDesktop": "desktop/04-wall-load.png",
+      "imageMobile": "mobile/04-wall-load.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-building",
+      "type": "building",
+      "name": "Résidence R+2 — modèle structural",
+      "imageDesktop": "desktop/05-building.png",
+      "imageMobile": "mobile/05-building.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-column",
+      "type": "column",
+      "name": "Poteau P1 — flexion composée",
+      "imageDesktop": "desktop/06-column.png",
+      "imageMobile": "mobile/06-column.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-beam-size",
+      "type": "beam-size",
+      "name": "Poutre B1 — béton armé",
+      "imageDesktop": "desktop/07-beam-size.png",
+      "imageMobile": "mobile/07-beam-size.png",
+      "scope": "Module de calcul"
+    },
+    {
+      "id": "demo-wall",
+      "type": "wall",
+      "name": "Voile V2 — pré-étude",
+      "imageDesktop": "desktop/08-wall.png",
+      "imageMobile": "mobile/08-wall.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    },
+    {
+      "id": "demo-stairs",
+      "type": "stairs",
+      "name": "Escalier du hall — pré-étude",
+      "imageDesktop": "desktop/09-stairs.png",
+      "imageMobile": "mobile/09-stairs.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    },
+    {
+      "id": "demo-ground-slab",
+      "type": "ground-slab",
+      "name": "Dallage atelier — pré-étude",
+      "imageDesktop": "desktop/10-ground-slab.png",
+      "imageMobile": "mobile/10-ground-slab.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    },
+    {
+      "id": "demo-slab",
+      "type": "slab",
+      "name": "Plancher haut — pré-étude",
+      "imageDesktop": "desktop/11-slab.png",
+      "imageMobile": "mobile/11-slab.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    },
+    {
+      "id": "demo-retaining",
+      "type": "retaining",
+      "name": "Mur de soutènement — pré-étude",
+      "imageDesktop": "desktop/12-retaining.png",
+      "imageMobile": "mobile/12-retaining.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    },
+    {
+      "id": "demo-footing",
+      "type": "footing",
+      "name": "Semelle S1 — pré-étude",
+      "imageDesktop": "desktop/13-footing.png",
+      "imageMobile": "mobile/13-footing.png",
+      "scope": "Pré-étude / estimation : pas un dimensionnement BA complet."
+    }
+  ],
+  "captureWorkingTreeMatchesRevision": true
+}
