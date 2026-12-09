@@ -125,6 +125,8 @@ try {
         }
         if (t.id === "beam-size") {
           data.section.bw_cm = 40;
+          data.analysis.construction = "monolithic";
+          data.analysis.redistribution = true;
           data.spans.push({
             ...structuredClone(data.spans[0]),
             id: "demo-span-2",
@@ -137,6 +139,7 @@ try {
           });
         }
         w.guides[t.id] = { completed: true, step: 99 };
+        w.guides[`${t.id}:ec2-v1`] = { completed: true, step: 99 };
         return {
           id: "demo-" + t.id,
           type: t.id,
@@ -149,6 +152,21 @@ try {
       return w.projects.map((p) => ({ id: p.id, type: p.type, name: p.name }));
     });
     await page.reload();
+    manifest.projects = projects.map((p, index) => ({
+      ...p,
+      imageDesktop: `desktop/${String(index + 1).padStart(2, "0")}-${p.type}.png`,
+      imageMobile: `mobile/${String(index + 1).padStart(2, "0")}-${p.type}.png`,
+      scope: [
+        "wall",
+        "stairs",
+        "ground-slab",
+        "slab",
+        "retaining",
+        "footing",
+      ].includes(p.type)
+        ? "Pré-étude / estimation : pas un dimensionnement BA complet."
+        : "Module de calcul",
+    }));
     for (const [index, p] of projects.entries()) {
       if (only && !only.includes(p.type)) continue;
       console.log("CAPTURE", mode, p.type);
@@ -194,6 +212,11 @@ try {
         );
       }
       const file = `${String(index + 1).padStart(2, "0")}-${p.type}.png`;
+      await page.locator(".project-header-toolbar").evaluateAll((elements) =>
+        elements.forEach((el) => {
+          el.scrollLeft = 0;
+        }),
+      );
       await page.mouse.move(0, 0);
       await page.waitForTimeout(300);
       await page.screenshot({
@@ -252,21 +275,6 @@ try {
           .click();
       }
       if (!mobile) {
-        manifest.projects.push({
-          ...p,
-          imageDesktop: `desktop/${file}`,
-          imageMobile: `mobile/${file}`,
-          scope: [
-            "wall",
-            "stairs",
-            "ground-slab",
-            "slab",
-            "retaining",
-            "footing",
-          ].includes(p.type)
-            ? "Pré-étude / estimation : pas un dimensionnement BA complet."
-            : "Module de calcul",
-        });
         if (!["column", "beam-size"].includes(p.type)) {
           const bytes = await page.evaluate(async (id) => {
             const [
@@ -316,7 +324,12 @@ try {
         );
   }
   writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
-  console.log("OK", manifest.projects.length, "types, desktop + mobile");
+  console.log(
+    "OK",
+    manifest.projects.length,
+    "types au catalogue ; modes capturés :",
+    captureModes.map((mobile) => (mobile ? "mobile" : "desktop")).join(", "),
+  );
 } finally {
   await browser.close();
 }
