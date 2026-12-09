@@ -115,6 +115,20 @@ describe("Stepwise BA calculation notes", () => {
             "Résultante du béton et équilibres de N et M",
           );
           expect(labels).toContain("Enveloppe des aciers dans les deux plans");
+          expect(labels).toContain("Intégration de la zone de béton comprimée");
+          expect(labels).toContain(
+            "Application numérique de l’équilibre du moment",
+          );
+          expect(labels).toContain(
+            "Vérification avec les aciers réellement disposés",
+          );
+          if (
+            r.reinforcement.As_face_req_y_cm2 > 0 ||
+            r.reinforcement.As_face_req_z_cm2 > 0
+          )
+            expect(labels.some((title) => title.startsWith("Lecture de"))).toBe(
+              true,
+            );
           for (const c of r.verification.sections) {
             const t = c.design_trace;
             expect(t).toBeTruthy();

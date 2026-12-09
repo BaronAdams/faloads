@@ -96,6 +96,17 @@
   gap: 8px;
   font-size: 12px;
 }
+.report-summary-notice {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.report-summary-notice p {
+  margin: 0 0 8px;
+}
 .report-progress svg {
   flex: none;
   width: 18px;

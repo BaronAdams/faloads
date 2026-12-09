@@ -43,7 +43,7 @@ try {
         drawnBy: "Ingénieur",
         checkedBy: "Contrôleur",
         revision: "B",
-        date: "08/12/2026",
+        date: "09/12/2026",
       },
     };
 
@@ -79,7 +79,7 @@ try {
         drawnBy: "Ingénieur",
         checkedBy: "Contrôleur",
         revision: "B",
-        date: "08/12/2026",
+        date: "09/12/2026",
       },
     };
 
@@ -338,7 +338,7 @@ try {
         ["Dessiné par", "Ingénieur"],
         ["Vérifié par", "AB"],
         ["Indice du plan", "B"],
-        ["Date du plan", "08/12/2026"],
+        ["Date du plan", "09/12/2026"],
       ])
         await form.getByLabel(label, { exact: true }).fill(value);
       await form

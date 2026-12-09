@@ -69,11 +69,39 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
     .click();
   for (const name of ["Dimensionnement à l’ELU", "Vérifications ELS"]) {
     await dialog.getByRole("checkbox", { name, exact: false }).check();
-    await dialog
-      .getByRole("group", { name: "Détail · " + name, exact: true })
-      .getByRole("radio", { name: "Démarche complète", exact: true })
-      .check();
+    await expect(
+      dialog
+        .getByRole("group", { name: "Détail · " + name, exact: true })
+        .getByRole("radio", { name: "Démarche complète", exact: true }),
+    ).toBeChecked();
   }
+  await dialog
+    .getByRole("group", {
+      name: "Détail · Dimensionnement à l’ELU",
+      exact: true,
+    })
+    .getByRole("radio", { name: "Synthèse", exact: true })
+    .check();
+  await expect(
+    dialog.getByText(
+      "Les formules et leurs applications numériques ne seront pas incluses.",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await dialog
+    .getByRole("button", {
+      name: "Détailler le calcul des aciers",
+      exact: true,
+    })
+    .click();
+  await expect(
+    dialog
+      .getByRole("group", {
+        name: "Détail · Dimensionnement à l’ELU",
+        exact: true,
+      })
+      .getByRole("radio", { name: "Démarche complète", exact: true }),
+  ).toBeChecked();
   const pdfEvent = page.waitForEvent("download");
   await dialog
     .getByRole("button", { name: "Générer le PDF", exact: true })

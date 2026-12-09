@@ -39,6 +39,27 @@ class ColumnReportTrace(unittest.TestCase):
                         self.assertAlmostEqual(force, t['NEd_kN'], places=5)
                         self.assertAlmostEqual(moment, state['MA_kNm'], places=5)
                         self.assertAlmostEqual(moment - t['NEd_kN'] * (t['d_m'] - t['h_m'] / 2), state['MRd_kNm'], places=5)
+                        # Closed integrals printed by the note must reproduce
+                        # the unchanged source engine's concrete resultant.
+                        x, h, b = state['x_m'], t['h_m'], t['b_m']
+                        if x <= h:
+                            Fc = 1000 * 17/21 * b * x * result['materials']['fcd']
+                            yc = 99/238 * x
+                        else:
+                            lam = 4 / (7*x/h - 3)
+                            psi = 1 - 4*lam**2/21
+                            Fc = 1000 * psi * b * h * result['materials']['fcd']
+                            yc = h * (.5 - 8*lam**2/49) / psi
+                        self.assertAlmostEqual(Fc, state['Fc_kN'], places=6)
+                        self.assertAlmostEqual(yc, state['yc_m'], places=9)
+                        s1, s2 = state['sigma_sc_MPa'], state['sigma_s_MPa']
+                        if s2 < -1e-9:
+                            recovered = (10*Fc + area*s1 - 10*t['NEd_kN'])/(-s2)
+                        elif abs(s1+s2) > 1e-9:
+                            recovered = 10*(t['NEd_kN']-Fc)/(s1+s2)
+                        else:
+                            continue
+                        self.assertAlmostEqual(recovered, area, places=5)
                     if t['As_face_req_cm2'] > 1e-8:
                         self.assertAlmostEqual(t['required']['MRd_kNm'], t['MEd_kNm'], delta=1e-5)
 

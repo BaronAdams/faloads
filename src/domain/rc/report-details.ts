@@ -718,6 +718,33 @@ function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
         `x=${n(st.x_m)}\\,\\mathrm m,\\quad\\varepsilon_{sc}=${n(st.epsilon_sc)},\\quad\\varepsilon_s=${n(st.epsilon_s)}`,
         `\\sigma_{sc}=${n(st.sigma_sc_MPa)}\\,\\mathrm{MPa},\\quad\\sigma_s=${n(st.sigma_s_MPa)}\\,\\mathrm{MPa}`,
       );
+      prose(
+        b,
+        a <= 1e-9
+          ? "Le besoin de résistance est nul : cet état décrit la capacité du béton sans aciers calculés, et non un état sous le seul moment appliqué. Le minimum et les barres réelles sont vérifiés ensuite."
+          : st.sigma_s_MPa < 0
+            ? "État résistant partiellement comprimé : la nappe à la profondeur d est tendue. Son effort intervient avec un signe négatif dans l’équilibre normal."
+            : "État résistant avec deux nappes comprimées : les deux efforts d’acier s’ajoutent à la résultante du béton. La contrainte de chaque nappe est calculée ; elle n’est pas imposée égale à fyd.",
+      );
+      const partialConcrete = st.x_m <= t.h_m,
+        lambda = 4 / ((7 * st.x_m) / t.h_m - 3),
+        psi = 1 - (4 * lambda ** 2) / 21,
+        delta = (0.5 - (8 * lambda ** 2) / 49) / psi;
+      calc(
+        b,
+        "Intégration de la zone de béton comprimée",
+        "EC2 3.1.7 ; parabole-rectangle n = 2, fck ≤ 50 MPa",
+        partialConcrete
+          ? "L’axe neutre est dans la section. L’intégration comprend le palier supérieur sur 3x/7 et la parabole sur 4x/7. Les coefficients ci-dessous sont ceux du diagramme réellement intégré par le moteur."
+          : "L’axe neutre est hors de la section. Le pivot C fixe la déformation à 2 ‰ au niveau 3h/7. Les coefficients ψ et δG résultent de l’intégration sur la hauteur h.",
+        partialConcrete
+          ? "F_c=10^3\\frac{17}{21}bxf_{cd},\\quad y_c=\\frac{99}{238}x"
+          : "\\lambda=\\frac{4}{7x/h-3},\\quad\\psi=1-\\frac{4\\lambda^2}{21},\\quad\\delta_G=\\frac{1/2-8\\lambda^2/49}{\\psi},\\quad F_c=10^3\\psi bhf_{cd},\\quad y_c=\\delta_Gh",
+        partialConcrete
+          ? `F_c=10^3\\times\\frac{17}{21}\\times${n(t.b_m)}\\times${n(st.x_m)}\\times${n(r.materials.fcd)},\\quad y_c=\\frac{99}{238}\\times${n(st.x_m)}`
+          : `\\lambda=${n(lambda)},\\quad\\psi=${n(psi)},\\quad\\delta_G=${n(delta)},\\quad F_c=10^3\\times${n(psi)}\\times${n(t.b_m)}\\times${n(t.h_m)}\\times${n(r.materials.fcd)}`,
+        `F_c=${n(st.Fc_kN)}\\,\\mathrm{kN},\\quad y_c=${n(st.yc_m)}\\,\\mathrm m`,
+      );
       calc(
         b,
         "Résultante du béton et équilibres de N et M",
@@ -727,6 +754,15 @@ function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
         `N_{Rd}=${n(st.Fc_kN)}+0.1\\times${n(a)}(${n(st.sigma_sc_MPa)}+${n(st.sigma_s_MPa)})`,
         `N_{Rd}=${n(st.N_kN)}\\,\\mathrm{kN},\\quad M_{Rd,A}=${n(st.MA_kNm)}\\,\\mathrm{kN\\,m}`,
         `Fc = ${plain(st.Fc_kN)} kN ; yc = ${plain(st.yc_m)} m. Sous cet effort normal, MRd au centre du béton = ${plain(st.MRd_kNm)} kN·m.`,
+      );
+      calc(
+        b,
+        "Application numérique de l’équilibre du moment",
+        "EC2 6.1 ; moment autour de la nappe à la profondeur d",
+        "L’effort de la nappe située à d ne crée aucun moment autour de cette même nappe. Le retour au centre du béton retranche le moment de transport de NEd.",
+        "M_{Rd,A}=F_c(d-y_c)+0.1A\\sigma_{sc}(d-d'),\\quad M_{Rd,G}=M_{Rd,A}-N_{Ed}(d-h/2)",
+        `M_{Rd,A}=${n(st.Fc_kN)}(${n(t.d_m)}-${n(st.yc_m)})+0.1\\times${n(a)}\\times${n(st.sigma_sc_MPa)}(${n(t.d_m)}-${n(t.dp_m)})`,
+        `M_{Rd,A}=${n(st.MA_kNm)}\\,\\mathrm{kN\\,m},\\quad M_{Rd,G}=${n(st.MRd_kNm)}\\,\\mathrm{kN\\,m}`,
       );
       if (a > 1e-9 && Math.abs(st.sigma_sc_MPa) > 1e-9)
         calc(
@@ -742,6 +778,40 @@ function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
         prose(
           b,
           `Besoin de résistance par face : ${plain(a)} cm². Le minimum réglementaire et la disposition des barres restent à appliquer, même si le besoin calculé est nul.`,
+        );
+      if (a > 1e-9) {
+        const tension = st.sigma_s_MPa < -1e-9,
+          denominator = st.sigma_sc_MPa + st.sigma_s_MPa;
+        if (tension || Math.abs(denominator) > 1e-9)
+          calc(
+            b,
+            tension
+              ? "Lecture de l’acier tendu par l’équilibre normal"
+              : "Lecture des deux nappes comprimées par l’équilibre normal",
+            "EC2 6.1 ; mêmes contraintes signées et même solution d’équilibre",
+            tension
+              ? "Avec σt = −σs > 0, on calcule d’abord l’acier fictif associé aux efforts comprimés, puis on retranche la contribution de NEd. Il s’agit d’une relecture de la solution symétrique As1 = As2 = A, pas d’un second dimensionnement indépendant."
+              : "Le modèle impose χ = As1/As2 = 1. L’équilibre normal permet de retrouver l’aire par face avec les contraintes effectivement atteintes. Cette relation ne suppose pas la plastification des deux nappes.",
+            tension
+              ? "\\mathcal A_{s1}=\\frac{10F_c+A\\sigma_{sc}}{\\sigma_t},\\quad A_{s1}=\\mathcal A_{s1}-\\frac{10N_{Ed}}{\\sigma_t}"
+              : "A_{s2}=\\frac{10(N_{Ed}-F_c)}{\\sigma_{sc}+\\chi\\sigma_s},\\quad\\chi=1,\\quad A_{s1}=\\chi A_{s2}",
+            tension
+              ? `A_{s1}=\\frac{10\\times${n(st.Fc_kN)}+${n(a)}\\times${n(st.sigma_sc_MPa)}-10\\times${n(t.NEd_kN)}}{${n(-st.sigma_s_MPa)}}`
+              : `A_{s2}=\\frac{10(${n(t.NEd_kN)}-${n(st.Fc_kN)})}{${n(st.sigma_sc_MPa)}+${n(st.sigma_s_MPa)}}`,
+            `A_{s1}=A_{s2}=${n(a)}\\,\\mathrm{cm^2}`,
+          );
+      }
+      const real = t.retained;
+      if (real)
+        calc(
+          b,
+          "Vérification avec les aciers réellement disposés",
+          "EC2 6.1 ; nouvel équilibre de section sous le même NEd",
+          "Le remplacement de l’aire théorique par les barres choisies déplace l’axe neutre et modifie les contraintes. Le moteur recalcule donc la capacité avec l’aire réelle par face ; il ne multiplie pas simplement le moment théorique par un ratio d’aires.",
+          "M_{Rd,G}=F_{c,reel}(d-y_{c,reel})+0.1A_{face,reel}\\sigma_{sc,reel}(d-d')-N_{Ed}(d-h/2)",
+          `M_{Rd,G}=${n(real.Fc_kN)}(${n(t.d_m)}-${n(real.yc_m)})+0.1\\times${n(t.As_face_real_cm2)}\\times${n(real.sigma_sc_MPa)}(${n(t.d_m)}-${n(t.dp_m)})-${n(t.NEd_kN)}(${n(t.d_m)}-${n(t.h_m)}/2)`,
+          `M_{Rd,G}=${n(real.MRd_kNm)}\\,\\mathrm{kN\\,m}${real.MRd_kNm + 1e-6 >= t.MEd_kNm ? "\\ge " : "<"}M_{Ed,G}=${n(t.MEd_kNm)}\\,\\mathrm{kN\\,m}`,
+          `Aire réelle de la face dans ce plan : ${plain(t.As_face_real_cm2)} cm² ; x réel = ${plain(real.x_m)} m ; σsc réel = ${plain(real.sigma_sc_MPa)} MPa ; σs réel = ${plain(real.sigma_s_MPa)} MPa. Cette vérification par plan ne remplace pas les autres contrôles du poteau.`,
         );
     }
   }

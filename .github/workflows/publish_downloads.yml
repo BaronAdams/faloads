@@ -80,9 +80,9 @@ jobs:
           import os
           from pathlib import Path
           Path('release-notes.md').write_text('CaliSigma Structural — version de prévisualisation.\n\n'
-              '- Montage automatique HA8 / HA10 / HA12 suivant les longitudinaux.\n'
-              '- Ancrages droits et coudes à 90°, crochets de cadres à 90° ou 135°.\n'
-              '- Plans PDF/LaTeX et DXF cotés, avec longueurs développées et mandrins.\n\n'
+              '- Notes BA détaillées : compression simple, interaction N–M, aciers théoriques et réels.\n'
+              '- Formules, applications numériques et vérifications des barres retenues.\n'
+              '- Le mode Démarche complète est conservé lors de la sélection des chapitres BA.\n\n'
               'Windows : installateur ou archive portable. Android : APK ARM64. '
               'macOS : DMG universel. Linux : DEB ou AppImage. '
               '**iOS : simulateur Intel uniquement, pas une application installable sur iPhone.**\n\n'
@@ -92,6 +92,6 @@ jobs:
             git fetch --tags origin
             test "$(git rev-list -n 1 "$RELEASE_TAG")" = "$RELEASE_REVISION"
           else
-            gh release create "$RELEASE_TAG" --target "$RELEASE_REVISION" --prerelease --title 'CaliSigma Structural — ancrages et crochets' --notes-file release-notes.md
+            gh release create "$RELEASE_TAG" --target "$RELEASE_REVISION" --prerelease --title 'CaliSigma Structural — notes BA détaillées' --notes-file release-notes.md
           fi
           gh release upload "$RELEASE_TAG" downloads/* --clobber

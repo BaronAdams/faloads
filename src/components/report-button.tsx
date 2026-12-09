@@ -34,7 +34,10 @@ export function ReportButton({ project }: { project: Project }) {
     defaultReportSelection(project.type, project.data),
   );
   const definitions = reportSteps(project.type, project.data),
-    selected = definitions.filter((s) => selection[s.id]);
+    selected = definitions.filter((s) => selection[s.id]),
+    defaults = defaultReportSelection(project.type, project.data),
+    condensedSteel =
+      defaults.longitudinal === "full" && selection.longitudinal === "summary";
   const show = () => {
     if (document.querySelector('[role="dialog"][data-state="open"]')) {
       toast.info(
@@ -171,7 +174,9 @@ export function ReportButton({ project }: { project: Project }) {
                     onChange={(e) =>
                       setSelection({
                         ...selection,
-                        [s.id]: e.target.checked ? "summary" : false,
+                        [s.id]: e.target.checked
+                          ? defaults[s.id] || "summary"
+                          : false,
                       })
                     }
                   />
@@ -211,6 +216,25 @@ export function ReportButton({ project }: { project: Project }) {
               </div>
             ))}
           </div>
+          {condensedSteel && (
+            <div className="report-summary-notice" role="status">
+              <p>
+                Le chapitre « Dimensionnement à l’ELU » est en mode Synthèse.
+                Les formules et leurs applications numériques ne seront pas
+                incluses.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  setSelection({ ...selection, longitudinal: "full" })
+                }
+              >
+                Détailler le calcul des aciers
+              </Button>
+            </div>
+          )}
           <p className="hint">
             PDF A4 · expressions LaTeX · tableaux paginés · date et heure de
             génération et numéros de page. Les méthodes simplifiées restent
