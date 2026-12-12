@@ -5,6 +5,7 @@ import { useCompactViewport } from "@/lib/runtime";
 import { fmt } from "@/lib/utils";
 import { columnStirrups } from "@/domain/rc/visual-data";
 import { SpacingProbe } from "./spacing-probe";
+import { TorsionActions } from "./torsion-actions";
 import { rcBeamGeometry } from "@/domain/rc/diagram-reading";
 import { RCColumnDiagram } from "./diagram-probe";
 import { beamBarSegments, linkPaths } from "@/domain/rc/bending";
@@ -18,6 +19,7 @@ export type RCView =
   | "steel"
   | "M"
   | "V"
+  | "T"
   | "redistributed"
   | "cutoff"
   | "N"
@@ -279,6 +281,7 @@ export function RCScene({
   selection,
   annotations = true,
   combo = 0,
+  loadPlane = "y",
 }: {
   model: RCModel;
   result?: RCResult;
@@ -286,6 +289,7 @@ export function RCScene({
   selection: string | null;
   annotations?: boolean;
   combo?: number;
+  loadPlane?: "y" | "z";
 }) {
   const { height: H, units: u } = useCanvasGeometry(),
     compact = useCompactViewport();
@@ -299,7 +303,7 @@ export function RCScene({
     const mid = compact ? 330 : 280,
       cy = compact ? 300 * u : H / 2 - 15;
     const ex = compact ? 750 : 680,
-      et = compact ? 150 * u : Math.max(100, H * 0.17),
+      et = compact ? 200 * u : Math.max(170, H * 0.23),
       eh = compact
         ? Math.min(H - et - 110 * u, 350 * u)
         : Math.min(350, H - et - 80),
@@ -393,6 +397,72 @@ export function RCScene({
             stroke={orange}
             strokeWidth={2 * u}
           />
+          {view === "structure" && (
+            <g
+              data-testid="rc-horizontal-load-drawing"
+              fontSize={11 * u}
+              strokeWidth={1.6 * u}
+              fill="none"
+            >
+              {m.loads.mode === "actions" &&
+                m.loads.actions.flatMap((a, ai) =>
+                  a.transverse
+                    .filter((l) => l.plane === loadPlane)
+                    .map((load, li) => {
+                      const amount =
+                        load.type === "point" ? load.F_kN : load.q_kN_m;
+                      if (!amount) return null;
+                      const color = loadPlane === "y" ? blue : "#bb8de8";
+                      const tip = amount > 0 ? ex - ew / 2 : ex + ew / 2;
+                      const start = tip + (amount > 0 ? -65 : 65) * u;
+                      const yy = et + eh - load.z_m * scaleY;
+                      const arrow = (y: number) => (
+                        <path
+                          d={`M${start},${y}H${tip}m${(amount > 0 ? -7 : 7) * u},${-4 * u}l${(amount > 0 ? 7 : -7) * u},${4 * u}l${(amount > 0 ? -7 : 7) * u},${4 * u}`}
+                        />
+                      );
+                      return (
+                        <g
+                          key={load.id}
+                          stroke={color}
+                          data-testid="rc-horizontal-force"
+                        >
+                          {load.type === "point"
+                            ? arrow(yy)
+                            : Array.from({ length: 7 }, (_, j) => (
+                                <g key={j}>{arrow(et + (eh * j) / 6)}</g>
+                              ))}
+                          {annotations && (
+                            <text
+                              x={start + (amount > 0 ? -8 : 8) * u}
+                              y={
+                                (load.type === "point" ? yy : et + eh / 2) +
+                                (ai * 18 + li * 16) * u
+                              }
+                              fill={color}
+                              stroke="none"
+                              fontSize={11 * u}
+                              textAnchor={amount > 0 ? "end" : "start"}
+                            >
+                              {a.category} · {fmt(amount, 1)}{" "}
+                              {load.type === "point" ? "kN" : "kN/m"}
+                            </text>
+                          )}
+                          <title>{`${a.name} · ${amount} ${load.type === "point" ? "kN" : "kN/m"} · ${load.type === "point" ? `hauteur ${load.z_m} m` : "sur toute la hauteur"} · plan M${loadPlane}`}</title>
+                        </g>
+                      );
+                    }),
+                )}
+              <path
+                stroke="var(--foreground)"
+                d={
+                  m.geometry.static_scheme === "console"
+                    ? `M${ex - 45 * u},${et + eh}h${90 * u}m${-80 * u},0l${-8 * u},${8 * u}m${25 * u},${-8 * u}l${-8 * u},${8 * u}m${25 * u},${-8 * u}l${-8 * u},${8 * u}`
+                    : `M${ex + ew / 2},${et}l${12 * u},${-8 * u}v${16 * u}zM${ex + ew / 2},${et + eh}l${12 * u},${-8 * u}v${16 * u}z`
+                }
+              />
+            </g>
+          )}
         </g>
         {annotations && (
           <g fontSize={text} fill="var(--foreground)">
@@ -466,22 +536,24 @@ export function RCScene({
     <g>
       {isDiagram && (
         <g fontSize={text} fill="var(--foreground)" textAnchor="middle">
-          <text x={500} y={compact ? 125 * u : y - 155 * u}>
-            {compact
-              ? view === "cutoff"
-                ? "Épure d’arrêt des barres"
-                : view === "redistributed"
-                  ? "M · après redistribution · ELU"
-                  : view === "M"
-                    ? "M · avant redistribution · ELU"
-                    : "V · enveloppe retenue · ELU"
-              : view === "cutoff"
-                ? "Épure d’arrêt · enveloppe décalée (pointillés) / résistance ancrée (orange)"
-                : view === "redistributed"
-                  ? "Enveloppe M après redistribution · ELU"
-                  : view === "M"
-                    ? "Enveloppe M élastique avant redistribution · ELU"
-                    : "Enveloppe V retenue · ELU"}
+          <text x={500} y={(compact ? 125 : 105) * u}>
+            {view === "T"
+              ? "T · enveloppe de torsion · ELU · kN·m"
+              : compact
+                ? view === "cutoff"
+                  ? "Épure d’arrêt des barres"
+                  : view === "redistributed"
+                    ? "M · après redistribution · ELU"
+                    : view === "M"
+                      ? "M · avant redistribution · ELU"
+                      : "V · enveloppe retenue · ELU"
+                : view === "cutoff"
+                  ? "Épure d’arrêt · enveloppe décalée (pointillés) / résistance ancrée (orange)"
+                  : view === "redistributed"
+                    ? "Enveloppe M après redistribution · ELU"
+                    : view === "M"
+                      ? "Enveloppe M élastique avant redistribution · ELU"
+                      : "Enveloppe V retenue · ELU"}
             {compact && view === "cutoff" && (
               <tspan x={500} dy={18 * u}>
                 Bleu : MEd décalé · orange : MRd
@@ -511,7 +583,9 @@ export function RCScene({
               ...traces[i].map((p) =>
                 view === "V"
                   ? Math.max(Math.abs(p.Vmax_kN), Math.abs(p.Vmin_kN))
-                  : p.Mmax_kNm,
+                  : view === "T"
+                    ? Math.max(Math.abs(p.Mmax_kNm), Math.abs(p.Mmin_kNm))
+                    : p.Mmax_kNm,
               ),
             )
           : 0;
@@ -526,9 +600,9 @@ export function RCScene({
             <rect
               data-selection-bounds
               x={x1 + 2}
-              y={y - depth / 2}
+              y={isDiagram ? y : y - depth / 2}
               width={w - 4}
-              height={depth}
+              height={isDiagram ? 0.8 * u : depth}
               fill={isDiagram ? "transparent" : "var(--muted)"}
               fillOpacity=".6"
               stroke="var(--foreground)"
@@ -549,6 +623,17 @@ export function RCScene({
                   );
                 })}
               </g>
+            )}
+            {view === "structure" && (
+              <TorsionActions
+                model={m}
+                index={i}
+                x1={x1}
+                x2={x2}
+                y={y}
+                u={u}
+                annotations={annotations}
+              />
             )}
             {r && view === "steel" && (
               <>
@@ -628,13 +713,17 @@ export function RCScene({
                   <g key={String(upper)}>
                     <polygon
                       points={`${x1},${y} ${line} ${x2},${y}`}
-                      fill={view !== "V" ? blue : green}
+                      fill={
+                        view === "T" ? "#bb8de8" : view !== "V" ? blue : green
+                      }
                       fillOpacity=".10"
                     />
                     <polyline
                       points={line}
                       fill="none"
-                      stroke={view !== "V" ? blue : green}
+                      stroke={
+                        view === "T" ? "#bb8de8" : view !== "V" ? blue : green
+                      }
                       strokeWidth={1.8 * u}
                     />
                   </g>
@@ -767,8 +856,13 @@ export function RCScene({
                 {isDiagram && view !== "cutoff" && design && (
                   <text
                     x={(x1 + x2) / 2}
-                    y={y - plottedPeak * amp - 16 * u}
-                    fill={view !== "V" ? blue : green}
+                    y={Math.max(
+                      (compact ? 153 : 133) * u,
+                      y - plottedPeak * amp - 16 * u,
+                    )}
+                    fill={
+                      view === "T" ? "#bb8de8" : view !== "V" ? blue : green
+                    }
                   >
                     {fmt(plottedPeak, 1)} {view !== "V" ? "kN·m" : "kN"}
                   </text>

@@ -1,0 +1,78 @@
+{
+  "units": "m-kN-kNm-MPa-mm-cm2",
+  "torsion_type": "equilibrium",
+  "cot_theta": 1.0,
+  "d_m": 1.0,
+  "geometry": {
+    "kind": "single_cell_box",
+    "b_m": 4.0,
+    "h_m": 1.1,
+    "t_top_m": 0.25,
+    "t_bottom_m": 0.3,
+    "t_left_m": 0.3,
+    "t_right_m": 0.3,
+    "c_axis_m": 0.04
+  },
+  "materials": {
+    "fck_MPa": 30.0,
+    "fyk_MPa": 500.0,
+    "alpha_cc": 1.0,
+    "gamma_c": 1.5,
+    "gamma_s": 1.15
+  },
+  "actions": {
+    "case_id": "caisson-ELU-section-donnee",
+    "source": "Cours pp.421-429 : efforts donnes par analyse externe, M non fourni donc exclu",
+    "T_kNm": 290.0,
+    "V_kN": 1720.0,
+    "M_kNm": null,
+    "N_kN": 0.0
+  },
+  "shear_result": {
+    "source_skill": "ec2-effort-tranchant",
+    "evidence": "course_reference",
+    "case_id": "caisson-ELU-section-donnee",
+    "cot_theta": 1.0,
+    "fck_MPa": 30.0,
+    "fyk_MPa": 500.0,
+    "fcd_MPa": 20.0,
+    "fywd_MPa": 434.7826086956522,
+    "d_m": 1.0,
+    "z_m": 0.9,
+    "VEd_full_kN": 1720.0,
+    "VEd_steel_kN": 1531.0,
+    "VRdmax_kN": 2851.2000000000003,
+    "VRdc_kN": 256.0,
+    "Asw_s_total_cm2_m": 39.12555555555555,
+    "wall_distribution": {
+      "left": 0.5,
+      "right": 0.5
+    }
+  },
+  "ties": [
+    {
+      "walls": [
+        "left",
+        "right"
+      ],
+      "topology": "wall_closed_frame",
+      "effective_branches_per_wall": 2,
+      "diameter_mm": 12.0,
+      "spacing_cm": 10.0,
+      "closed": true,
+      "anchorage": "hooks"
+    },
+    {
+      "walls": [
+        "top",
+        "bottom"
+      ],
+      "topology": "wall_closed_frame",
+      "effective_branches_per_wall": 2,
+      "diameter_mm": 12.0,
+      "spacing_cm": 75.0,
+      "closed": true,
+      "anchorage": "hooks"
+    }
+  ]
+}

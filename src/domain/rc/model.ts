@@ -267,6 +267,7 @@ export const rcBeamSchema = z
             })
             .optional(),
           q_kN_m: f.min(0).max(10000),
+          eccentricity_m: f.min(-10).max(10).optional(),
         }),
       )
       .min(1)
@@ -277,6 +278,7 @@ export const rcBeamSchema = z
           id: z.string(),
           width_m: positive.min(0.05).max(3),
           condition: z.enum(["simple", "fixed"]),
+          torsionBlocked: z.boolean().optional(),
         }),
       )
       .min(2)
@@ -316,6 +318,25 @@ export const rcBeamSchema = z
       method: z.enum(["variable", "standard"]),
       distribution: z.enum(["caquot", "direct"]),
     }),
+    torsion: z
+      .object({
+        enabled: z.boolean(),
+        nature: z.enum(["equilibrium", "compatibility"]),
+        justification: z.string().max(1000),
+        loads: z
+          .array(
+            z.object({
+              id: z.string(),
+              spanId: z.string(),
+              type: z.enum(["point", "uniform"]),
+              x_m: f.min(0).max(50),
+              g: f.min(-100000).max(100000),
+              q: f.min(-100000).max(100000),
+            }),
+          )
+          .max(30),
+      })
+      .optional(),
   })
   .superRefine((m, ctx) => {
     if (m.supports.length !== m.spans.length + 1)
@@ -336,6 +357,42 @@ export const rcBeamSchema = z
         code: "custom",
         message: "La hauteur utile d doit rester inférieure à h.",
       });
+    if (m.torsion?.enabled) {
+      if (m.shear.method !== "standard")
+        ctx.addIssue({
+          code: "custom",
+          message: "Torsion : utilisez les bielles à 45° communes à V et T.",
+        });
+      if (!m.supports.some((s) => s.torsionBlocked))
+        ctx.addIssue({
+          code: "custom",
+          message: "Torsion : bloquez la rotation d’au moins un appui.",
+        });
+      if (m.detailing.alpha_deg !== 90)
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Torsion : les cadres doivent être perpendiculaires à la poutre (90°).",
+        });
+      if (
+        m.torsion.nature === "compatibility" &&
+        !m.torsion.justification.trim()
+      )
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Torsion de compatibilité : indiquez la référence de l’analyse globale justifiée.",
+        });
+      for (const load of m.torsion.loads) {
+        const span = m.spans.find((s) => s.id === load.spanId);
+        if (!span || (load.type === "point" && load.x_m > span.ln_m))
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Torsion : une charge doit être rattachée à une travée et rester entre ses nus d’appui.",
+          });
+      }
+    }
   });
 export const rcModelSchema = z.discriminatedUnion("kind", [
   rcColumnSchema,

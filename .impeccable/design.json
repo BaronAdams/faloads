@@ -1,0 +1,708 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T05:35:02Z",
+  "title": "Design System: CaliSigma Structural",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Background",
+        "tonalRamp": [
+          "oklch(0.150 0.0009 264.54)",
+          "oklch(0.264 0.0015 264.54)",
+          "oklch(0.379 0.0022 264.54)",
+          "oklch(0.493 0.0028 264.54)",
+          "oklch(0.607 0.0023 264.54)",
+          "oklch(0.721 0.0016 264.54)",
+          "oklch(0.836 0.0009 264.54)",
+          "oklch(0.950 0.0003 264.54)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Foreground",
+        "tonalRamp": [
+          "oklch(0.150 0.0031 268.22)",
+          "oklch(0.264 0.0054 268.22)",
+          "oklch(0.379 0.0077 268.22)",
+          "oklch(0.493 0.0101 268.22)",
+          "oklch(0.607 0.0080 268.22)",
+          "oklch(0.721 0.0057 268.22)",
+          "oklch(0.836 0.0033 268.22)",
+          "oklch(0.950 0.0010 268.22)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "tonalRamp": [
+          "oklch(0.150 0.0000 0.00)",
+          "oklch(0.264 0.0000 0.00)",
+          "oklch(0.379 0.0000 0.00)",
+          "oklch(0.493 0.0000 0.00)",
+          "oklch(0.607 0.0000 0.00)",
+          "oklch(0.721 0.0000 0.00)",
+          "oklch(0.836 0.0000 0.00)",
+          "oklch(0.950 0.0000 0.00)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "tonalRamp": [
+          "oklch(0.150 0.0480 263.39)",
+          "oklch(0.264 0.0845 263.39)",
+          "oklch(0.379 0.1213 263.39)",
+          "oklch(0.493 0.1578 263.39)",
+          "oklch(0.607 0.1258 263.39)",
+          "oklch(0.721 0.0893 263.39)",
+          "oklch(0.836 0.0525 263.39)",
+          "oklch(0.950 0.0160 263.39)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Primary Foreground",
+        "tonalRamp": [
+          "oklch(0.150 0.0000 0.00)",
+          "oklch(0.264 0.0000 0.00)",
+          "oklch(0.379 0.0000 0.00)",
+          "oklch(0.493 0.0000 0.00)",
+          "oklch(0.607 0.0000 0.00)",
+          "oklch(0.721 0.0000 0.00)",
+          "oklch(0.836 0.0000 0.00)",
+          "oklch(0.950 0.0000 0.00)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Secondary",
+        "tonalRamp": [
+          "oklch(0.150 0.0035 264.51)",
+          "oklch(0.264 0.0061 264.51)",
+          "oklch(0.379 0.0088 264.51)",
+          "oklch(0.493 0.0114 264.51)",
+          "oklch(0.607 0.0091 264.51)",
+          "oklch(0.721 0.0065 264.51)",
+          "oklch(0.836 0.0038 264.51)",
+          "oklch(0.950 0.0012 264.51)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(0.150 0.0014 258.32)",
+          "oklch(0.264 0.0024 258.32)",
+          "oklch(0.379 0.0035 258.32)",
+          "oklch(0.493 0.0045 258.32)",
+          "oklch(0.607 0.0036 258.32)",
+          "oklch(0.721 0.0025 258.32)",
+          "oklch(0.836 0.0015 258.32)",
+          "oklch(0.950 0.0005 258.32)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Muted Foreground",
+        "tonalRamp": [
+          "oklch(0.150 0.0080 264.33)",
+          "oklch(0.264 0.0141 264.33)",
+          "oklch(0.379 0.0203 264.33)",
+          "oklch(0.493 0.0264 264.33)",
+          "oklch(0.607 0.0210 264.33)",
+          "oklch(0.721 0.0149 264.33)",
+          "oklch(0.836 0.0088 264.33)",
+          "oklch(0.950 0.0027 264.33)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "tonalRamp": [
+          "oklch(0.150 0.0073 267.93)",
+          "oklch(0.264 0.0128 267.93)",
+          "oklch(0.379 0.0183 267.93)",
+          "oklch(0.493 0.0238 267.93)",
+          "oklch(0.607 0.0190 267.93)",
+          "oklch(0.721 0.0135 267.93)",
+          "oklch(0.836 0.0079 267.93)",
+          "oklch(0.950 0.0024 267.93)"
+        ]
+      },
+      "destructive": {
+        "role": "secondary",
+        "displayName": "Destructive",
+        "tonalRamp": [
+          "oklch(0.150 0.0480 20.87)",
+          "oklch(0.264 0.0845 20.87)",
+          "oklch(0.379 0.1213 20.87)",
+          "oklch(0.493 0.1578 20.87)",
+          "oklch(0.607 0.1258 20.87)",
+          "oklch(0.721 0.0893 20.87)",
+          "oklch(0.836 0.0525 20.87)",
+          "oklch(0.950 0.0160 20.87)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "tonalRamp": [
+          "oklch(0.150 0.0031 261.79)",
+          "oklch(0.264 0.0055 261.79)",
+          "oklch(0.379 0.0079 261.79)",
+          "oklch(0.493 0.0103 261.79)",
+          "oklch(0.607 0.0082 261.79)",
+          "oklch(0.721 0.0058 261.79)",
+          "oklch(0.836 0.0034 261.79)",
+          "oklch(0.950 0.0010 261.79)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Input",
+        "tonalRamp": [
+          "oklch(0.150 0.0045 260.73)",
+          "oklch(0.264 0.0080 260.73)",
+          "oklch(0.379 0.0115 260.73)",
+          "oklch(0.493 0.0149 260.73)",
+          "oklch(0.607 0.0119 260.73)",
+          "oklch(0.721 0.0085 260.73)",
+          "oklch(0.836 0.0050 260.73)",
+          "oklch(0.950 0.0015 260.73)"
+        ]
+      },
+      "plot": {
+        "role": "neutral",
+        "displayName": "Plot",
+        "tonalRamp": [
+          "oklch(0.150 0.0009 264.54)",
+          "oklch(0.264 0.0015 264.54)",
+          "oklch(0.379 0.0022 264.54)",
+          "oklch(0.493 0.0028 264.54)",
+          "oklch(0.607 0.0022 264.54)",
+          "oklch(0.721 0.0016 264.54)",
+          "oklch(0.836 0.0009 264.54)",
+          "oklch(0.950 0.0003 264.54)"
+        ]
+      },
+      "orange": {
+        "role": "secondary",
+        "displayName": "Orange",
+        "tonalRamp": [
+          "oklch(0.150 0.0405 60.01)",
+          "oklch(0.264 0.0713 60.01)",
+          "oklch(0.379 0.1024 60.01)",
+          "oklch(0.493 0.1332 60.01)",
+          "oklch(0.607 0.1062 60.01)",
+          "oklch(0.721 0.0754 60.01)",
+          "oklch(0.836 0.0443 60.01)",
+          "oklch(0.950 0.0135 60.01)"
+        ]
+      },
+      "purple": {
+        "role": "secondary",
+        "displayName": "Purple",
+        "tonalRamp": [
+          "oklch(0.150 0.0480 301.33)",
+          "oklch(0.264 0.0845 301.33)",
+          "oklch(0.379 0.1213 301.33)",
+          "oklch(0.493 0.1578 301.33)",
+          "oklch(0.607 0.1258 301.33)",
+          "oklch(0.721 0.0893 301.33)",
+          "oklch(0.836 0.0525 301.33)",
+          "oklch(0.950 0.0160 301.33)"
+        ]
+      },
+      "teal": {
+        "role": "secondary",
+        "displayName": "Teal",
+        "tonalRamp": [
+          "oklch(0.150 0.0283 179.01)",
+          "oklch(0.264 0.0498 179.01)",
+          "oklch(0.379 0.0715 179.01)",
+          "oklch(0.493 0.0931 179.01)",
+          "oklch(0.607 0.0742 179.01)",
+          "oklch(0.721 0.0527 179.01)",
+          "oklch(0.836 0.0310 179.01)",
+          "oklch(0.950 0.0094 179.01)"
+        ]
+      },
+      "dark-background": {
+        "role": "neutral",
+        "displayName": "Dark Background",
+        "tonalRamp": [
+          "oklch(0.150 0.0021 258.37)",
+          "oklch(0.264 0.0036 258.37)",
+          "oklch(0.379 0.0052 258.37)",
+          "oklch(0.493 0.0068 258.37)",
+          "oklch(0.607 0.0054 258.37)",
+          "oklch(0.721 0.0038 258.37)",
+          "oklch(0.836 0.0023 258.37)",
+          "oklch(0.950 0.0007 258.37)"
+        ]
+      },
+      "dark-foreground": {
+        "role": "neutral",
+        "displayName": "Dark Foreground",
+        "tonalRamp": [
+          "oklch(0.150 0.0031 261.79)",
+          "oklch(0.264 0.0055 261.79)",
+          "oklch(0.379 0.0078 261.79)",
+          "oklch(0.493 0.0102 261.79)",
+          "oklch(0.607 0.0081 261.79)",
+          "oklch(0.721 0.0058 261.79)",
+          "oklch(0.836 0.0034 261.79)",
+          "oklch(0.950 0.0010 261.79)"
+        ]
+      },
+      "dark-card": {
+        "role": "neutral",
+        "displayName": "Dark Card",
+        "tonalRamp": [
+          "oklch(0.150 0.0031 268.22)",
+          "oklch(0.264 0.0054 268.22)",
+          "oklch(0.379 0.0077 268.22)",
+          "oklch(0.493 0.0101 268.22)",
+          "oklch(0.607 0.0080 268.22)",
+          "oklch(0.721 0.0057 268.22)",
+          "oklch(0.836 0.0033 268.22)",
+          "oklch(0.950 0.0010 268.22)"
+        ]
+      },
+      "dark-popover": {
+        "role": "neutral",
+        "displayName": "Dark Popover",
+        "tonalRamp": [
+          "oklch(0.150 0.0048 264.24)",
+          "oklch(0.264 0.0085 264.24)",
+          "oklch(0.379 0.0122 264.24)",
+          "oklch(0.493 0.0159 264.24)",
+          "oklch(0.607 0.0127 264.24)",
+          "oklch(0.721 0.0090 264.24)",
+          "oklch(0.836 0.0053 264.24)",
+          "oklch(0.950 0.0016 264.24)"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Dark Primary",
+        "tonalRamp": [
+          "oklch(0.150 0.0469 262.50)",
+          "oklch(0.264 0.0825 262.50)",
+          "oklch(0.379 0.1184 262.50)",
+          "oklch(0.493 0.1540 262.50)",
+          "oklch(0.607 0.1228 262.50)",
+          "oklch(0.721 0.0872 262.50)",
+          "oklch(0.836 0.0512 262.50)",
+          "oklch(0.950 0.0156 262.50)"
+        ]
+      },
+      "dark-secondary": {
+        "role": "neutral",
+        "displayName": "Dark Secondary",
+        "tonalRamp": [
+          "oklch(0.150 0.0071 264.09)",
+          "oklch(0.264 0.0125 264.09)",
+          "oklch(0.379 0.0180 264.09)",
+          "oklch(0.493 0.0234 264.09)",
+          "oklch(0.607 0.0187 264.09)",
+          "oklch(0.721 0.0132 264.09)",
+          "oklch(0.836 0.0078 264.09)",
+          "oklch(0.950 0.0024 264.09)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Muted",
+        "tonalRamp": [
+          "oklch(0.150 0.0043 261.67)",
+          "oklch(0.264 0.0076 261.67)",
+          "oklch(0.379 0.0109 261.67)",
+          "oklch(0.493 0.0142 261.67)",
+          "oklch(0.607 0.0113 261.67)",
+          "oklch(0.721 0.0080 261.67)",
+          "oklch(0.836 0.0047 261.67)",
+          "oklch(0.950 0.0014 261.67)"
+        ]
+      },
+      "dark-muted-foreground": {
+        "role": "neutral",
+        "displayName": "Dark Muted Foreground",
+        "tonalRamp": [
+          "oklch(0.150 0.0073 260.71)",
+          "oklch(0.264 0.0129 260.71)",
+          "oklch(0.379 0.0185 260.71)",
+          "oklch(0.493 0.0240 260.71)",
+          "oklch(0.607 0.0191 260.71)",
+          "oklch(0.721 0.0136 260.71)",
+          "oklch(0.836 0.0080 260.71)",
+          "oklch(0.950 0.0024 260.71)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Dark Accent",
+        "tonalRamp": [
+          "oklch(0.150 0.0161 264.53)",
+          "oklch(0.264 0.0283 264.53)",
+          "oklch(0.379 0.0406 264.53)",
+          "oklch(0.493 0.0529 264.53)",
+          "oklch(0.607 0.0422 264.53)",
+          "oklch(0.721 0.0299 264.53)",
+          "oklch(0.836 0.0176 264.53)",
+          "oklch(0.950 0.0054 264.53)"
+        ]
+      },
+      "dark-destructive": {
+        "role": "secondary",
+        "displayName": "Dark Destructive",
+        "tonalRamp": [
+          "oklch(0.150 0.0480 19.06)",
+          "oklch(0.264 0.0845 19.06)",
+          "oklch(0.379 0.1213 19.06)",
+          "oklch(0.493 0.1578 19.06)",
+          "oklch(0.607 0.1258 19.06)",
+          "oklch(0.721 0.0893 19.06)",
+          "oklch(0.836 0.0525 19.06)",
+          "oklch(0.950 0.0160 19.06)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "tonalRamp": [
+          "oklch(0.150 0.0058 264.24)",
+          "oklch(0.264 0.0102 264.24)",
+          "oklch(0.379 0.0147 264.24)",
+          "oklch(0.493 0.0191 264.24)",
+          "oklch(0.607 0.0152 264.24)",
+          "oklch(0.721 0.0108 264.24)",
+          "oklch(0.836 0.0063 264.24)",
+          "oklch(0.950 0.0019 264.24)"
+        ]
+      },
+      "dark-input": {
+        "role": "neutral",
+        "displayName": "Dark Input",
+        "tonalRamp": [
+          "oklch(0.150 0.0076 260.08)",
+          "oklch(0.264 0.0133 260.08)",
+          "oklch(0.379 0.0191 260.08)",
+          "oklch(0.493 0.0248 260.08)",
+          "oklch(0.607 0.0198 260.08)",
+          "oklch(0.721 0.0141 260.08)",
+          "oklch(0.836 0.0083 260.08)",
+          "oklch(0.950 0.0025 260.08)"
+        ]
+      },
+      "dark-plot": {
+        "role": "neutral",
+        "displayName": "Dark Plot",
+        "tonalRamp": [
+          "oklch(0.150 0.0039 264.21)",
+          "oklch(0.264 0.0069 264.21)",
+          "oklch(0.379 0.0099 264.21)",
+          "oklch(0.493 0.0128 264.21)",
+          "oklch(0.607 0.0102 264.21)",
+          "oklch(0.721 0.0073 264.21)",
+          "oklch(0.836 0.0043 264.21)",
+          "oklch(0.950 0.0013 264.21)"
+        ]
+      },
+      "dark-orange": {
+        "role": "secondary",
+        "displayName": "Dark Orange",
+        "tonalRamp": [
+          "oklch(0.150 0.0405 62.01)",
+          "oklch(0.264 0.0713 62.01)",
+          "oklch(0.379 0.1023 62.01)",
+          "oklch(0.493 0.1331 62.01)",
+          "oklch(0.607 0.1061 62.01)",
+          "oklch(0.721 0.0753 62.01)",
+          "oklch(0.836 0.0443 62.01)",
+          "oklch(0.950 0.0135 62.01)"
+        ]
+      },
+      "dark-purple": {
+        "role": "secondary",
+        "displayName": "Dark Purple",
+        "tonalRamp": [
+          "oklch(0.150 0.0409 301.94)",
+          "oklch(0.264 0.0721 301.94)",
+          "oklch(0.379 0.1034 301.94)",
+          "oklch(0.493 0.1346 301.94)",
+          "oklch(0.607 0.1073 301.94)",
+          "oklch(0.721 0.0762 301.94)",
+          "oklch(0.836 0.0448 301.94)",
+          "oklch(0.950 0.0136 301.94)"
+        ]
+      },
+      "dark-teal": {
+        "role": "secondary",
+        "displayName": "Dark Teal",
+        "tonalRamp": [
+          "oklch(0.150 0.0325 178.25)",
+          "oklch(0.264 0.0572 178.25)",
+          "oklch(0.379 0.0821 178.25)",
+          "oklch(0.493 0.1068 178.25)",
+          "oklch(0.607 0.0851 178.25)",
+          "oklch(0.721 0.0604 178.25)",
+          "oklch(0.836 0.0355 178.25)",
+          "oklch(0.950 0.0108 178.25)"
+        ]
+      },
+      "rc-blue": {
+        "role": "secondary",
+        "displayName": "RC Blue",
+        "tonalRamp": [
+          "oklch(0.150 0.0444 264.52)",
+          "oklch(0.264 0.0782 264.52)",
+          "oklch(0.379 0.1122 264.52)",
+          "oklch(0.493 0.1459 264.52)",
+          "oklch(0.607 0.1163 264.52)",
+          "oklch(0.721 0.0826 264.52)",
+          "oklch(0.836 0.0485 264.52)",
+          "oklch(0.950 0.0148 264.52)"
+        ]
+      },
+      "rc-orange": {
+        "role": "secondary",
+        "displayName": "RC Orange",
+        "tonalRamp": [
+          "oklch(0.150 0.0419 55.24)",
+          "oklch(0.264 0.0737 55.24)",
+          "oklch(0.379 0.1058 55.24)",
+          "oklch(0.493 0.1377 55.24)",
+          "oklch(0.607 0.1097 55.24)",
+          "oklch(0.721 0.0779 55.24)",
+          "oklch(0.836 0.0458 55.24)",
+          "oklch(0.950 0.0140 55.24)"
+        ]
+      },
+      "rc-green": {
+        "role": "secondary",
+        "displayName": "RC Green",
+        "tonalRamp": [
+          "oklch(0.150 0.0270 170.04)",
+          "oklch(0.264 0.0475 170.04)",
+          "oklch(0.379 0.0681 170.04)",
+          "oklch(0.493 0.0886 170.04)",
+          "oklch(0.607 0.0707 170.04)",
+          "oklch(0.721 0.0502 170.04)",
+          "oklch(0.836 0.0295 170.04)",
+          "oklch(0.950 0.0090 170.04)"
+        ]
+      },
+      "rc-torsion": {
+        "role": "secondary",
+        "displayName": "RC Torsion",
+        "tonalRamp": [
+          "oklch(0.150 0.0410 306.53)",
+          "oklch(0.264 0.0721 306.53)",
+          "oklch(0.379 0.1035 306.53)",
+          "oklch(0.493 0.1346 306.53)",
+          "oklch(0.607 0.1073 306.53)",
+          "oklch(0.721 0.0762 306.53)",
+          "oklch(0.836 0.0448 306.53)",
+          "oklch(0.950 0.0137 306.53)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Canvas heading",
+        "purpose": "Workspace title; smaller in compact layouts."
+      },
+      "title": {
+        "displayName": "Sheet title",
+        "purpose": "Editor and parameter sheet heading."
+      },
+      "body": {
+        "displayName": "Body paragraph",
+        "purpose": "Base interface text and paragraphs."
+      },
+      "label": {
+        "displayName": "Editor field label",
+        "purpose": "Labels in touch-oriented editor sheets; the ribbon has a denser override."
+      },
+      "numeric": {
+        "displayName": "Numeric field",
+        "purpose": "Monospaced input value; tabular results and SVG numbers use the same family."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "none",
+        "purpose": "Global override for resting shared cards."
+      },
+      {
+        "name": "control-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Inherited outline button and input shadow-xs."
+      },
+      {
+        "name": "overlay-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Inherited dialog and sheet shadow-lg from the installed Tailwind theme."
+      }
+    ],
+    "motion": [
+      {
+        "name": "navigation-background",
+        "value": "background 0.15s",
+        "purpose": "Existing sidebar hover transition."
+      },
+      {
+        "name": "control-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Installed Tailwind default used by shared control transitions."
+      },
+      {
+        "name": "dialog",
+        "value": "200ms",
+        "purpose": "Shared dialog open/close animation duration."
+      },
+      {
+        "name": "sheet-open",
+        "value": "500ms",
+        "purpose": "Shared sheet opening duration."
+      },
+      {
+        "name": "sheet-close",
+        "value": "300ms",
+        "purpose": "Shared sheet closing duration."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "workspace-compact",
+        "value": "1000px"
+      },
+      {
+        "name": "small-screen",
+        "value": "700px"
+      },
+      {
+        "name": "diameter-options",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Appliquer les paramètres</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);background:var(--primary);color:var(--primary-foreground);}.ds-btn-primary:hover{background:color-mix(in oklab,var(--primary) 90%,transparent);}.ds-btn-primary:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-primary:disabled{pointer-events:none;opacity:.5;}@media(prefers-reduced-motion:reduce){.ds-btn-primary{transition:none;}}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\">Annuler</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);border:1px solid var(--border);background:var(--background);color:var(--foreground);box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}.ds-btn-outline:hover{background:var(--accent);}.ds-btn-outline:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-outline:disabled{pointer-events:none;opacity:.5;}:host-context(.dark) .ds-btn-outline{border-color:var(--input);background:color-mix(in oklab,var(--input) 30%,transparent);}:host-context(.dark) .ds-btn-outline:hover{background:color-mix(in oklab,var(--input) 50%,transparent);}@media(prefers-reduced-motion:reduce){.ds-btn-outline{transition:none;}}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Torsion</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);background:var(--secondary);color:var(--foreground);}.ds-btn-secondary:hover{background:color-mix(in oklab,var(--secondary) 80%,transparent);}.ds-btn-secondary:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-secondary:disabled{pointer-events:none;opacity:.5;}@media(prefers-reduced-motion:reduce){.ds-btn-secondary{transition:none;}}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\">Méthode</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);background:transparent;color:var(--foreground);}.ds-btn-ghost:hover{background:var(--accent);}.ds-btn-ghost:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-ghost:disabled{pointer-events:none;opacity:.5;}:host-context(.dark) .ds-btn-ghost:hover{background:color-mix(in oklab,var(--accent) 50%,transparent);}@media(prefers-reduced-motion:reduce){.ds-btn-ghost{transition:none;}}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-destructive\">Supprimer</button>",
+      "css": ".ds-btn-destructive{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);background:var(--destructive);color:var(--primary-foreground);}.ds-btn-destructive:hover{background:color-mix(in oklab,var(--destructive) 90%,transparent);}.ds-btn-destructive:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-destructive:disabled{pointer-events:none;opacity:.5;}:host-context(.dark) .ds-btn-destructive{background:color-mix(in oklab,var(--destructive) 60%,transparent);}@media(prefers-reduced-motion:reduce){.ds-btn-destructive{transition:none;}}"
+    },
+    {
+      "name": "Link Button",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Inherited shared button variant; contextual ribbon and sheet sizes remain in application CSS.",
+      "html": "<button type=\"button\" class=\"ds-btn-link\">Lire les résultats</button>",
+      "css": ".ds-btn-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:36px;padding:8px 16px;border:0;border-radius:var(--radius-md,9px);font-size:14px;line-height:20px;font-weight:500;font-family:var(--font-sans,\"DM Sans\",sans-serif);cursor:pointer;transition:all 150ms cubic-bezier(0.4,0,0.2,1);background:transparent;color:var(--primary);text-underline-offset:4px;}.ds-btn-link:hover{text-decoration:underline;}.ds-btn-link:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}.ds-btn-link:disabled{pointer-events:none;opacity:.5;}@media(prefers-reduced-motion:reduce){.ds-btn-link{transition:none;}}"
+    },
+    {
+      "name": "Numeric Field",
+      "kind": "input",
+      "refersTo": "numeric-field",
+      "description": "Labeled number field with a separate noninteractive unit, as used in RC parameter forms.",
+      "html": "<label class=\"ds-field\">Excentricité G/Q<span class=\"ds-number\"><input type=\"number\" value=\"0.15\" step=\"0.01\" aria-label=\"Excentricité G/Q en mètres\"><span>m</span></span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;min-width:0;color:var(--muted-foreground);font-size:11px;line-height:1.4;font-family:var(--font-sans,\"DM Sans\",sans-serif);}.ds-number{position:relative;min-width:0;}.ds-number input{width:100%;height:39px;min-width:0;padding:4px 68px 4px 12px;border:1px solid var(--border);border-radius:var(--radius-md,9px);background:var(--muted);color:var(--foreground);font-family:var(--font-mono,\"JetBrains Mono\",monospace);font-size:12px;letter-spacing:-.2px;box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);transition:color 150ms,box-shadow 150ms;}.ds-number>span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;pointer-events:none;}.ds-number input:focus-visible{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in oklab,var(--primary) 50%,transparent);}.ds-number input[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent);}.ds-number input:disabled{cursor:not-allowed;opacity:.5;}@media(prefers-reduced-motion:reduce){.ds-number input{transition:none;}}"
+    },
+    {
+      "name": "Application Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "Full sidebar link styling; desktop runtime and mobile navigation have contextual layout overrides.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navigation\"><a href=\"#calculs\">Calculs</a><a href=\"#projets\" aria-current=\"page\">Mes projets</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:6px;font-family:var(--font-sans,\"DM Sans\",sans-serif);}.ds-nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:13px;font-weight:500;color:var(--muted-foreground);border-radius:8px;transition:background .15s;text-decoration:none;}.ds-nav a:hover{background:var(--muted);color:var(--foreground);}.ds-nav a[aria-current=page]{color:var(--primary);background:var(--accent);}.ds-nav a:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-nav a{transition:none;}}"
+    },
+    {
+      "name": "Secondary Badge",
+      "kind": "chip",
+      "refersTo": "badge-secondary",
+      "description": "Existing small context badge; the anchor form preserves the primitive hover/focus states.",
+      "html": "<a class=\"ds-badge\" href=\"#contexte\">EC2</a>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;overflow:hidden;padding:2px 8px;border:1px solid transparent;border-radius:calc(infinity * 1px);background:var(--secondary);color:var(--foreground);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;text-decoration:none;transition:color 150ms,box-shadow 150ms;font-family:var(--font-sans,\"DM Sans\",sans-serif);}.ds-badge:hover{background:color-mix(in oklab,var(--secondary) 90%,transparent);}.ds-badge:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-badge{transition:none;}}"
+    },
+    {
+      "name": "Application Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Shared card after the global flat-surface and content-padding overrides.",
+      "html": "<section class=\"ds-card\"><header><h3>Vérifications</h3><p>Contrôles de la section</p></header><div class=\"ds-card-content\">Résultats et contrôles ouverts</div></section>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:18px;padding:20px 0;border:1px solid var(--border);border-radius:var(--radius-xl,18px);background:var(--card);color:var(--foreground);box-shadow:none;font-family:var(--font-sans,\"DM Sans\",sans-serif);}.ds-card header,.ds-card-content{padding:0 20px;}.ds-card h3{margin:0;font-size:14px;font-weight:650;letter-spacing:-.15px;line-height:1;}.ds-card p{margin:5px 0 0;color:var(--muted-foreground);font-size:11px;line-height:1.6;}.ds-card-content{font-size:14px;}@media(max-width:700px){.ds-card{padding:18px 0;gap:15px;}.ds-card header,.ds-card-content{padding:0 16px;}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "CaliSigma Structural workspace",
+    "overview": "This records the inherited application, rather than establishing a new brand metaphor. Compact controls surround a technical drawing; graphite surfaces in dark mode, pale surfaces in light mode, restrained borders and blue actions support reading and editing structural data. DM Sans carries interface text and JetBrains Mono distinguishes numerical content.\n\nThe current Poutre BA / Poteau BA extension reuses this system for generic torsion actions, explanatory text and visible horizontal forces. Its composition and calculation scope remain in `.impeccable/rc-torsion-horizontal.md` and `docs/rc-torsion-horizontal.md`. No new visual world or shipping raster is introduced.",
+    "keyCharacteristics": [
+      "Compact workbench ribbon and a large technical canvas.",
+      "Separate text and numerical typography.",
+      "Semantic drawing colors with explicit labels and units.",
+      "Parameter confirmation and visible calculation status."
+    ],
+    "rules": [
+      {
+        "name": "The Labeled Color Rule",
+        "body": "Keep the visible quantity, unit and view label alongside diagram color; T, V, N, My and Mz have different meanings.",
+        "section": "colors"
+      },
+      {
+        "name": "The Number and Unit Rule",
+        "body": "Preserve the numerical font and the dedicated unit space in editable fields; units must not cover the digits.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** reuse the semantic theme variables and existing control variants.",
+      "**Do** preserve labels, units and numerical typography in forms and diagrams.",
+      "**Do** keep parameter confirmation visible while long form content scrolls.",
+      "**Do** retain readable guidance and explicit open checks beside partial results."
+    ],
+    "donts": [
+      "**Don't** present a partial calculation as global compliance.",
+      "**Don't** let diagram headings, values or controls obscure the plotted data.",
+      "**Don't** hide horizontal force entry inside the column's end-moment inputs."
+    ]
+  }
+}

@@ -2,6 +2,14 @@ import type { ReactNode, SVGProps } from "react";
 
 /** Purpose-specific, two-dimensional drawings on the same 24-unit grid. */
 export const projectToolDefinitions = {
+  torsion: {
+    label: "Torsion",
+    purpose: "Couples appliqués, excentricités et reprise en torsion",
+  },
+  "horizontal-load": {
+    label: "Forces horizontales",
+    purpose: "Force latérale appliquée sur un poteau",
+  },
   materials: { label: "Matériaux", purpose: "Béton, acier et résistances" },
   loads: {
     label: "Actions",
@@ -105,6 +113,17 @@ export const projectToolDefinitions = {
 export type ProjectTool = keyof typeof projectToolDefinitions;
 
 const glyphs: Record<ProjectTool, ReactNode> = {
+  torsion: (
+    <>
+      <path d="M3 10h18v4H3zM8 6C8 1 17 1 17 7v10c0 5-9 5-9 0" />
+      <path d="m5 5 3 2 3-2m3 14 3-2 3 2" />
+    </>
+  ),
+  "horizontal-load": (
+    <>
+      <path d="M11 3h6v17h-6zM3 11h7m-3-3 3 3-3 3M8 21h12m-11 0-2 2m7-2-2 2m7-2-2 2" />
+    </>
+  ),
   materials: (
     <>
       <path d="M3 7h11v13H3zM3 7l4-4h11l-4 4M14 7l4-4v8" />

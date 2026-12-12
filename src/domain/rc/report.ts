@@ -154,6 +154,65 @@ export function buildRCReport(
   add("model", (b, full) => generalReportData(b, m, r, full));
   add("geometry", (b, full) => geometryReportData(b, m, r, full));
   add("loads", (b, full) => {
+    if (m.kind === "rc-beam" && r.torsion?.enabled) {
+      text(
+        b,
+        "Torsion : " +
+          (m.torsion?.nature === "compatibility"
+            ? "compatibilité, analyse globale référencée : " +
+              m.torsion.justification
+            : "nécessaire à l’équilibre"),
+      );
+      table(
+        b,
+        ["Travée", "Excentricité des charges G/Q (m)"],
+        m.spans.map((s) => [s.name, s.eccentricity_m ?? 0]),
+      );
+      table(
+        b,
+        ["Appui", "Rotation autour de l’axe de poutre"],
+        m.supports.map((s, i) => [
+          i + 1,
+          s.torsionBlocked ? "Bloquée" : "Libre",
+        ]),
+      );
+      if (m.torsion?.loads.length)
+        table(
+          b,
+          [
+            "Travée",
+            "Couple appliqué",
+            "Position depuis le nu gauche (m)",
+            "Gk",
+            "Qk",
+            "Unité",
+          ],
+          m.torsion.loads.map((l) => [
+            m.spans.find((s) => s.id === l.spanId)?.name,
+            l.type === "point" ? "Ponctuel" : "Réparti",
+            l.type === "point" ? l.x_m : "Entre nus",
+            l.g,
+            l.q,
+            l.type === "point" ? "kN·m" : "kN·m/m",
+          ]),
+        );
+      text(
+        b,
+        "Le poids propre de la poutre reste centré. La torsion due aux charges G/Q suit la portée de calcul de flexion ; les couples répartis supplémentaires agissent entre les nus. GJ uniforme, sans calcul de rotation absolue fissurée.",
+      );
+      if (full)
+        table(
+          b,
+          ["Cas concomitant", "Appui", "Réaction de torsion (kN·m)"],
+          r.torsion.cases.flatMap((c: any) =>
+            c.reactions.map((a: any) => [
+              c.name,
+              a.support + 1,
+              a.reaction_kNm,
+            ]),
+          ),
+        );
+    }
     if (column) {
       if (m.loads.mode === "direct")
         text(
@@ -203,7 +262,7 @@ export function buildRCReport(
           : "Poids propre du poteau exclu par l’utilisateur.",
       );
       if (full) {
-        if (m.loads.mode === "actions")
+        if (m.loads.mode === "actions") {
           table(
             b,
             [
@@ -223,6 +282,39 @@ export function buildRCReport(
               `${f(a.moments.y.bottom)} / ${f(a.moments.z.bottom)}`,
             ]),
           );
+          const horizontal = m.loads.actions.flatMap((a) =>
+            a.transverse.map((load) => [
+              a.name,
+              `M${load.plane}`,
+              load.type === "point" ? "Ponctuelle" : "Répartie",
+              load.type === "point"
+                ? `${f(load.F_kN)} kN`
+                : `${f(load.q_kN_m)} kN/m`,
+              load.type === "point"
+                ? `${f(load.z_m)} m depuis le pied`
+                : "Toute la hauteur",
+            ]),
+          );
+          if (horizontal.length) {
+            table(
+              b,
+              [
+                "Action",
+                "Plan",
+                "Force horizontale",
+                "Valeur caractéristique",
+                "Position",
+              ],
+              horizontal,
+            );
+            text(
+              b,
+              m.geometry.static_scheme === "console"
+                ? "Console encastrée en pied : M(z) = F·max(a−z;0) + q·(l−z)²/2, en complément des moments d’extrémité."
+                : "Élément entre appuis : les charges transversales créent les moments du premier ordre dans le plan choisi, en complément des moments d’extrémité.",
+            );
+          }
+        }
         table(
           b,
           ["Cas", "Plan", "N (kN)", "M1er ordre max (kN·m)"],
@@ -639,6 +731,80 @@ export function buildRCReport(
           ]),
         ),
       );
+      if (r.torsion?.enabled) {
+        b.push({
+          kind: "heading",
+          text: "Torsion — bielles et besoins complémentaires",
+        });
+        text(
+          b,
+          "Les couples appliqués et les excentricités des charges sont combinés avec les mêmes dispositions G/Q que M et V. Angle de 45° commun au cisaillement et à la torsion. Les valeurs d’une ligne sont concomitantes.",
+        );
+        table(
+          b,
+          [
+            "Travée",
+            "Cas",
+            "x (m)",
+            "M (kN·m)",
+            "V (kN)",
+            "T (kN·m)",
+            "Interaction béton",
+          ],
+          r.torsion.spans.map((s: any) => {
+            const c = s.critical;
+            return [
+              s.label,
+              c.combination,
+              c.x_m,
+              c.M_kNm,
+              c.V_kN,
+              c.T_kNm,
+              c.concrete_ratio,
+            ];
+          }),
+        );
+        table(
+          b,
+          [
+            "Travée",
+            "As,T périphérique (cm²)",
+            "V+T par paroi (cm²/m)",
+            "Pas maximal HA" + m.detailing.phi_t_mm + " (cm)",
+          ],
+          r.torsion.spans.map((s: any) => [
+            s.label,
+            s.AslT_cm2,
+            s.required_cm2_m,
+            s.spacing_cm,
+          ]),
+        );
+        if (full) {
+          formula(
+            b,
+            "T_{Rd,max}=2\\nu f_{cd}A_kt_{ef}\\sin\\theta\\cos\\theta,\\quad \\frac{|T_{Ed}|}{T_{Rd,max}}+\\frac{|V_{Ed}|}{V_{Rd,max}}\\le1",
+          );
+          formula(
+            b,
+            "A_{sl,T}=\\frac{|T_{Ed}|u_k\\cot\\theta}{2A_kf_{yd}},\\qquad \\left(\\frac{A_{sw}}s\\right)_{T,paroi}=\\frac{|T_{Ed}|}{2A_kf_{ywd}\\cot\\theta}",
+          );
+          table(
+            b,
+            ["Géométrie équivalente", "Valeur"],
+            [
+              ["tef (m)", r.torsion.geometry.tef_min_m],
+              ["Ak (m²)", r.torsion.geometry.Ak_m2],
+              ["uk (m)", r.torsion.geometry.uk_m],
+            ],
+          );
+        }
+        for (const pending of r.torsion.pending) text(b, pending);
+        if (r.torsion.active)
+          text(
+            b,
+            "Le plan de flexion joint ne comprend pas ces compléments : ne pas l’utiliser comme plan complet M+V+T.",
+          );
+      }
       if (full) {
         shearDetails(b, m, r);
         table(

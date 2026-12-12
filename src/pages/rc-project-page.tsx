@@ -65,6 +65,7 @@ const tabIcons: Record<RCTab, ProjectTool> = {
   detailing: "reinforcement",
   analysis: "method",
   documentation: "report",
+  torsion: "torsion",
 };
 export function RCProjectPage({
   type,
@@ -93,6 +94,7 @@ export function RCProjectPage({
     [results, setResults] = useState(false),
     [view, setView] = useState<RCView>("structure"),
     [diagramCombo, setDiagramCombo] = useState(0),
+    [loadPlane, setLoadPlane] = useState<"y" | "z">("y"),
     [annotations, setAnnotations] = useState(true),
     [selected, setSelected] = useState<string[]>([]),
     [point, setPoint] = useState<MenuPoint>(null),
@@ -236,6 +238,10 @@ export function RCProjectPage({
           next.spans.splice(i, 1);
           next.supports.splice(i + 1, 1);
         }
+      if (next.torsion)
+        next.torsion.loads = next.torsion.loads.filter((l) =>
+          next.spans.some((s) => s.id === l.spanId),
+        );
       commit(next);
       setSelected([]);
     },
@@ -291,17 +297,19 @@ export function RCProjectPage({
   const parameterForm = editor && (
     <form onSubmit={apply} className="rc-parameter-form">
       <nav className="rc-form-tabs" aria-label="Paramètres béton armé">
-        {rcTabs.map((t) => (
-          <Button
-            type="button"
-            key={t.id}
-            variant={tab === t.id ? "secondary" : "ghost"}
-            aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
+        {rcTabs
+          .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
+          .map((t) => (
+            <Button
+              type="button"
+              key={t.id}
+              variant={tab === t.id ? "secondary" : "ghost"}
+              aria-pressed={tab === t.id}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </Button>
+          ))}
       </nav>
       <div
         key={tab}
@@ -477,18 +485,21 @@ export function RCProjectPage({
               )}
             </RibbonGroup>
             <RibbonGroup label="Définition">
-              {rcTabs.slice(1).map((t) => {
-                const icon = tabIcons[t.id];
-                return (
-                  <IconButton
-                    key={t.id}
-                    label={t.label}
-                    onClick={() => open(t.id)}
-                  >
-                    <ProjectToolIcon name={icon} />
-                  </IconButton>
-                );
-              })}
+              {rcTabs
+                .slice(1)
+                .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
+                .map((t) => {
+                  const icon = tabIcons[t.id];
+                  return (
+                    <IconButton
+                      key={t.id}
+                      label={t.label}
+                      onClick={() => open(t.id)}
+                    >
+                      <ProjectToolIcon name={icon} />
+                    </IconButton>
+                  );
+                })}
             </RibbonGroup>
             <RibbonGroup label="Vue">
               <DropdownMenu>
@@ -553,6 +564,11 @@ export function RCProjectPage({
                       <DropdownMenuItem onSelect={() => display("V")}>
                         Enveloppe des efforts tranchants V
                       </DropdownMenuItem>
+                      {result?.torsion?.enabled && (
+                        <DropdownMenuItem onSelect={() => display("T")}>
+                          Enveloppe de torsion T
+                        </DropdownMenuItem>
+                      )}
                       {result?.redistributed_cases?.length > 0 && (
                         <DropdownMenuItem
                           onSelect={() => display("redistributed")}
@@ -664,7 +680,7 @@ export function RCProjectPage({
           immersive
           probe={
             !!result &&
-            ["M", "V", "redistributed", "N", "My", "Mz"].includes(view)
+            ["M", "V", "T", "redistributed", "N", "My", "Mz"].includes(view)
           }
           height={650}
           label={
@@ -682,7 +698,6 @@ export function RCProjectPage({
           controls={
             <>
               <div className="rc-canvas-heading">
-                <span>Dimensionnement béton armé</span>
                 <strong>
                   {model.kind === "rc-column" ? "Poteau" : "Poutre"}{" "}
                   <small>EC2</small>
@@ -727,6 +742,18 @@ export function RCProjectPage({
                         {v}
                       </Button>
                     ))}
+                    {view === "structure" && (
+                      <select
+                        aria-label="Plan des forces horizontales"
+                        value={loadPlane}
+                        onChange={(e) =>
+                          setLoadPlane(e.target.value as "y" | "z")
+                        }
+                      >
+                        <option value="y">Plan My</option>
+                        <option value="z">Plan Mz</option>
+                      </select>
+                    )}
                     {result &&
                       ["N", "My", "Mz"].includes(view) &&
                       result.diagrams?.length > 1 && (
@@ -768,6 +795,16 @@ export function RCProjectPage({
                     >
                       V
                     </Button>
+                    {result?.torsion?.enabled && (
+                      <Button
+                        size="sm"
+                        aria-pressed={view === "T"}
+                        variant={view === "T" ? "secondary" : "ghost"}
+                        onClick={() => display("T")}
+                      >
+                        T
+                      </Button>
+                    )}
                     {result?.redistributed_cases?.length > 0 && (
                       <Button
                         size="sm"
@@ -828,9 +865,12 @@ export function RCProjectPage({
             selection={first ?? null}
             annotations={annotations}
             combo={diagramCombo}
+            loadPlane={loadPlane}
           />
           {result &&
-            ["M", "V", "redistributed", "N", "My", "Mz"].includes(view) && (
+            ["M", "V", "T", "redistributed", "N", "My", "Mz"].includes(
+              view,
+            ) && (
               <RCForceProbe
                 model={model}
                 result={result}

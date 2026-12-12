@@ -1,0 +1,13 @@
+{
+  "skill": "ec2-torsion",
+  "version": "1.0.0",
+  "created": "2026-12-11",
+  "source": {
+    "filename": "Pratique de l'eurocode 2-411-447.pdf",
+    "sha256": "5dd8111766f2612d79598fa99b5a16b92585cca2b1b3ba2126c663f34abf16b0",
+    "physical_pages": 37,
+    "printed_pages": "393-429",
+    "basis": "EN 1992-1-1:2004; caisson par paroi EN 1992-2 cite par le cours"
+  },
+  "app_modified": false
+}

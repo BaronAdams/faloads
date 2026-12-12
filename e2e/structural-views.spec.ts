@@ -187,8 +187,9 @@ test("reinforced concrete design is named consistently and retains honest method
   await createStudy(page);
   await expect(page.getByTestId("rc-project")).toBeVisible();
   await expect(page.locator(".rc-canvas-heading")).toContainText(
-    "Dimensionnement béton armé",
+    "Poutre",
   );
+  await expect(page.locator(".rc-canvas-heading small")).toHaveText("EC2");
   await expect(
     page.getByRole("button", {
       name: "Calculer le dimensionnement",

@@ -527,6 +527,22 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
   const plans: RCPlan[] = [];
   const finish = () =>
     plans.map((plan) => {
+      if (r.torsion?.active)
+        plan = {
+          ...plan,
+          items: [
+            ...plan.items,
+            {
+              kind: "text",
+              x: 12,
+              y: 27,
+              text: "TORSION : compléments longitudinaux et cadres V+T à détailler avant exécution.",
+              size: 2.4,
+              bold: true,
+              layer: "TEXT",
+            },
+          ],
+        };
       const override = title?.sheets?.[plan.number];
       if (!override) return plan;
       const number = override.number.trim() || plan.number;

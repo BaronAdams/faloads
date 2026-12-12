@@ -8,6 +8,8 @@ const files = [
   "beam_design.py",
   "serviceability.py",
   "beam_deflection.py",
+  "beam_torsion.py",
+  "skills/ec2-torsion/scripts/torsion_ec2.py",
   "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py",
   "skills/ec2-flexion-composee/scripts/flexion_composee_ec2.py",
   "skills/ec2-compression-simple/scripts/compression_ec2.py",

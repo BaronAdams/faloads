@@ -18,6 +18,7 @@ def load(name,path):
 COL=load('column_skill',HERE/'skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py')
 from beam_design import run as beam_run
 from serviceability import apply_beam_serviceability
+from beam_torsion import apply_torsion
 
 def column_input(m):
     geo=dict(m['geometry']);mode=geo.pop('effective')
@@ -203,7 +204,7 @@ def compute(m):
     if m['kind']=='rc-beam':
         spans=[dict(s,g_kN_m=sum(s['g_breakdown'].values())) if s.get('g_breakdown') is not None else s for s in m['spans']]
         m=dict(m,spans=spans)
-        return document_requirements(m,apply_beam_serviceability(m,beam_run(m)))
+        return document_requirements(m,apply_torsion(m,apply_beam_serviceability(m,beam_run(m))))
     raise ValueError('Type de dimensionnement inconnu.')
 
 def compute_json(text):

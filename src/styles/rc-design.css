@@ -580,3 +580,56 @@ html[data-runtime="desktop"] .project-workbench-shell .rc-workspace {
   padding-top: 12px;
   padding-bottom: 12px;
 }
+
+/* RC actions: share existing form controls and keep rows usable on touch. */
+.rc-load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rc-restraint-options {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+}
+.rc-horizontal-loads {
+  display: grid;
+  gap: 10px;
+  padding-block: 16px 4px;
+}
+.rc-horizontal-loads > h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.rc-help-list {
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.rc-torsion-pending {
+  color: var(--foreground);
+  background: var(--muted);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.rc-view-controls select {
+  max-width: 140px;
+  min-width: 0;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: inherit;
+}
+[data-testid="rc-torsion-parameters"] .hint,
+.rc-horizontal-loads .hint,
+.rc-torsion-results .hint {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}

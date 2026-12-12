@@ -1,0 +1,12 @@
+{
+  "L_m": 4.0,
+  "projection_m": 3.6,
+  "b_m": 0.36,
+  "h_m": 0.72,
+  "root_thickness_m": 0.16,
+  "edge_thickness_m": 0.08,
+  "concrete_kN_m3": 25.0,
+  "Q_kN_m2": 1.0,
+  "gamma_G": 1.35,
+  "gamma_Q": 1.5
+}

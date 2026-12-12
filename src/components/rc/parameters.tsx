@@ -1,3 +1,5 @@
+import { TorsionParameters } from "./torsion-parameters";
+import { HorizontalLoads } from "./horizontal-loads";
 import { RCDocumentationFields } from "./documentation-fields";
 import type { RCModel, RCColumnModel, RCAction } from "@/domain/rc/model";
 import { newRCAction } from "@/domain/rc/model";
@@ -20,12 +22,14 @@ export type RCTab =
   | "loads"
   | "detailing"
   | "analysis"
-  | "documentation";
+  | "documentation"
+  | "torsion";
 export const rcTabs: { id: RCTab; label: string }[] = [
   { id: "geometry", label: "Géométrie" },
   { id: "materials", label: "Matériaux" },
   { id: "loads", label: "Actions" },
   { id: "detailing", label: "Armatures" },
+  { id: "torsion", label: "Torsion" },
   { id: "analysis", label: "Méthode" },
   { id: "documentation", label: "Note et plans" },
 ];
@@ -72,6 +76,10 @@ export function RCParameters({
   tab: RCTab;
   compressionRequired?: boolean;
 }) {
+  if (tab === "torsion")
+    return m.kind === "rc-beam" ? (
+      <TorsionParameters model={m} onChange={onChange} />
+    ) : null;
   const set = (path: string, value: unknown) => {
     const next = structuredClone(m) as any;
     if (
@@ -689,6 +697,11 @@ export function RCParameters({
                 Compression positive. Les moments sont algébriques, en kN·m. Le
                 poids propre est ajouté une seule fois.
               </p>
+              <p className="hint">
+                Les forces horizontales se saisissent dans les actions
+                caractéristiques. En efforts directs, leurs effets doivent déjà
+                être inclus dans les moments MEd.
+              </p>
             </Group>
             {m.loads.mode === "direct" ? (
               <Group title="Efforts imposés">
@@ -766,6 +779,7 @@ export function RCParameters({
                   <ActionEditor
                     key={a.id}
                     action={a}
+                    circular={m.section.type === "circ"}
                     height={m.geometry.l_m}
                     index={i}
                     onChange={(v) => set(`loads.actions.${i}`, v)}
@@ -1095,12 +1109,16 @@ export function RCParameters({
                     label: `${v} brins`,
                   })),
                 )}
-                {num(
-                  "detailing.alpha_deg",
-                  "Inclinaison des cadres α",
-                  "°",
-                  45,
-                  90,
+                {m.torsion?.enabled ? (
+                  <p className="hint">Cadres à 90° pour la torsion.</p>
+                ) : (
+                  num(
+                    "detailing.alpha_deg",
+                    "Inclinaison des cadres α",
+                    "°",
+                    45,
+                    90,
+                  )
                 )}
               </FormGrid>
               <Choice
@@ -1181,10 +1199,16 @@ export function RCParameters({
               </Disclosure>
             </Group>
             <Group title="Répartition transversale">
-              {choice("shear.method", "Bielles", [
-                { value: "variable", label: "Inclinaison variable" },
-                { value: "standard", label: "Bielles à 45°" },
-              ])}
+              {m.torsion?.enabled ? (
+                <p className="hint">
+                  Bielles à 45° communes au cisaillement et à la torsion.
+                </p>
+              ) : (
+                choice("shear.method", "Bielles", [
+                  { value: "variable", label: "Inclinaison variable" },
+                  { value: "standard", label: "Bielles à 45°" },
+                ])
+              )}
               {choice("shear.distribution", "Pas des cadres", [
                 {
                   value: "caquot",
@@ -1336,6 +1360,7 @@ function ActionEditor({
   action: a,
   onChange,
   height,
+  circular,
   index,
   onDuplicate,
   onRemove,
@@ -1345,6 +1370,7 @@ function ActionEditor({
   action: RCAction;
   onChange: (a: RCAction) => void;
   height: number;
+  circular: boolean;
   index: number;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -1449,6 +1475,13 @@ function ActionEditor({
           </>
         )}
       </FormGrid>
+      <HorizontalLoads
+        action={a}
+        height={height}
+        index={index}
+        onChange={onChange}
+        disabled={circular}
+      />
       <Disclosure
         title={`Moments, excentricités et charges locales — ${a.name}`}
       >
@@ -1512,106 +1545,6 @@ function ActionEditor({
         >
           <Plus />
           Charge axiale intermédiaire
-        </Button>
-        {a.transverse.map((v, j) => (
-          <div className="rc-edit-row" key={v.id}>
-            <FormGrid>
-              <Choice
-                label={`Plan transversal ${j + 1}`}
-                value={v.plane}
-                options={["y", "z"]}
-                onChange={(n) =>
-                  change({
-                    transverse: a.transverse.map((t) =>
-                      t.id === v.id ? { ...t, plane: n as "y" | "z" } : t,
-                    ),
-                  })
-                }
-              />
-              <Choice
-                label={`Type transversal ${j + 1}`}
-                value={v.type}
-                options={[
-                  { value: "point", label: "Ponctuelle" },
-                  { value: "uniform", label: "Uniforme sur la hauteur" },
-                ]}
-                onChange={(n) =>
-                  change({
-                    transverse: a.transverse.map((t) =>
-                      t.id === v.id
-                        ? { ...t, type: n as "point" | "uniform" }
-                        : t,
-                    ),
-                  })
-                }
-              />
-              <Numeric
-                label={`Intensité transversale ${j + 1}`}
-                value={v.type === "point" ? v.F_kN : v.q_kN_m}
-                unit={v.type === "point" ? "kN" : "kN/m"}
-                min={-1e5}
-                max={1e5}
-                onChange={(n) =>
-                  change({
-                    transverse: a.transverse.map((t) =>
-                      t.id === v.id
-                        ? { ...t, [v.type === "point" ? "F_kN" : "q_kN_m"]: n }
-                        : t,
-                    ),
-                  })
-                }
-              />
-              {v.type === "point" && (
-                <Numeric
-                  label={`z transversal ${j + 1}`}
-                  value={v.z_m}
-                  unit="m"
-                  max={height}
-                  onChange={(n) =>
-                    change({
-                      transverse: a.transverse.map((t) =>
-                        t.id === v.id ? { ...t, z_m: n } : t,
-                      ),
-                    })
-                  }
-                />
-              )}
-            </FormGrid>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() =>
-                change({
-                  transverse: a.transverse.filter((t) => t.id !== v.id),
-                })
-              }
-            >
-              Retirer cette charge transversale
-            </Button>
-          </div>
-        ))}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={a.transverse.length >= 30}
-          onClick={() =>
-            change({
-              transverse: [
-                ...a.transverse,
-                {
-                  id: uid(),
-                  plane: "y",
-                  type: "point",
-                  z_m: height / 2,
-                  F_kN: 0,
-                  q_kN_m: 0,
-                },
-              ],
-            })
-          }
-        >
-          <Plus />
-          Charge transversale
         </Button>
       </Disclosure>
     </div>

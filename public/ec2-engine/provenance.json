@@ -3,6 +3,13 @@
   "files": {
     "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py": "4c1af8c2e750c38a644b6a123defbee50065b130d5d01be911843fe13d9d2f88",
     "skills/ec2-flexion-composee/scripts/flexion_composee_ec2.py": "6eca2185b722844243fccf85b5c6e0bea0a1d6571fee5a288b298e745a4cc0f4",
-    "skills/ec2-compression-simple/scripts/compression_ec2.py": "f656d1e89edd76328daac88d4a9364bb64d24fe95acd20225ebfddb1e10cec50"
+    "skills/ec2-compression-simple/scripts/compression_ec2.py": "f656d1e89edd76328daac88d4a9364bb64d24fe95acd20225ebfddb1e10cec50",
+    "skills/ec2-torsion/scripts/torsion_ec2.py": "6226f877062bc524061b2138494de305b8048e2dd3dd5cb23d1f46433e25c11c"
+  },
+  "torsion": {
+    "origin": "Skill ec2-torsion derive du chapitre PDF utilisateur, 2026-12-11",
+    "source_pdf_sha256": "5dd8111766f2612d79598fa99b5a16b92585cca2b1b3ba2126c663f34abf16b0",
+    "printed_pages": "393-429",
+    "scope": "ELU torsion; detailing and torsional SLS remain explicit pending checks"
   }
 }

@@ -19,7 +19,7 @@ export function columnDiagram(
   if (!data) return;
   const field = view === "N" ? "N" : "M",
     points = view === "N" ? data.y : view === "My" ? data.y : data.z;
-  const top = 140 * u,
+  const top = 170 * u,
     bottom = H - 95 * u,
     x = 500,
     L = m.geometry.l_m;
@@ -106,7 +106,7 @@ export function RCColumnDiagram({
   if (!g) return null;
   const p = g.member.points!;
   return (
-    <g>
+    <g fontSize={12 * u}>
       <path
         d={`M${g.x},${g.bottom} ${p.map((v) => `L${v.x},${v.y}`).join(" ")}L${g.x},${g.top}Z`}
         fill={view === "N" ? "#df843e" : "#638deb"}
@@ -126,24 +126,26 @@ export function RCColumnDiagram({
       />
       <text
         x={500}
-        y={88 * u}
+        y={120 * u}
         textAnchor="middle"
         fill="var(--foreground)"
         fontSize={12 * u}
       >
         {view === "N"
-          ? "N de dimensionnement : valeur au pied, constante"
+          ? "Effort normal N · valeur constante au pied"
           : `${view} — moments du premier ordre`}
       </text>
-      <text
-        x={500}
-        y={110 * u}
-        textAnchor="middle"
-        fill="var(--muted-foreground)"
-        fontSize={10 * u}
-      >
-        {g.name}
-      </text>
+      <g fontSize={11 * u}>
+        <text
+          x={500}
+          y={142 * u}
+          textAnchor="middle"
+          fill="var(--muted-foreground)"
+          fontSize={10 * u}
+        >
+          {g.name}
+        </text>
+      </g>
     </g>
   );
 }

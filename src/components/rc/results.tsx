@@ -18,7 +18,13 @@ import {
   visibleCheck,
 } from "@/domain/rc/presentation";
 type ResultCategory =
-  "summary" | "analysis" | "longitudinal" | "transverse" | "service" | "checks";
+  | "summary"
+  | "analysis"
+  | "longitudinal"
+  | "transverse"
+  | "service"
+  | "checks"
+  | "torsion";
 const ResultContext = createContext<ResultCategory>("summary");
 function Category({
   category,
@@ -71,14 +77,16 @@ function Section({
   title,
   children,
   category = "summary",
+  className = "",
 }: {
   title: string;
   children: ReactNode;
   category?: ResultCategory;
+  className?: string;
 }) {
   if (useContext(ResultContext) !== category) return null;
   return (
-    <section className="rc-result-section">
+    <section className={`rc-result-section ${className}`}>
       <h3>{title}</h3>
       {children}
     </section>
@@ -116,6 +124,7 @@ export function RCResults({
               ["transverse", "Cadres"],
               ["service", "ELS"],
               ["checks", "Vérifications"],
+              ...(r.torsion?.enabled ? [["torsion", "Torsion"] as const] : []),
             ] as const
           ).map(([id, label]) => (
             <Button
@@ -159,6 +168,95 @@ export function RCResults({
             </div>
           </div>
         </Category>
+        {r.torsion?.enabled && (
+          <Section
+            title="Torsion · besoins ELU"
+            category="torsion"
+            className="rc-torsion-results"
+          >
+            <p className="hint">
+              Angle de 45° commun à V et T. Les efforts affichés sur une ligne
+              appartiennent au même cas, à la même section. As,T est un
+              complément périphérique aux aciers de flexion.
+            </p>
+            <Table
+              headers={[
+                "Travée",
+                "|T|max (kN·m)",
+                "As,T (cm²)",
+                "V+T par paroi (cm²/m)",
+                "Pas maximal (cm)",
+              ]}
+              rows={r.torsion.spans.map((s: any) => [
+                s.label,
+                Math.abs(s.peak.T_kNm),
+                s.AslT_cm2,
+                s.required_cm2_m,
+                s.spacing_cm,
+              ])}
+            />
+            <h4>Interaction des bielles</h4>
+            <Table
+              headers={[
+                "Travée",
+                "Cas concomitant",
+                "x (m)",
+                "M (kN·m)",
+                "V (kN)",
+                "T (kN·m)",
+                "T/TRd + V/VRd",
+              ]}
+              rows={r.torsion.spans.map((s: any) => {
+                const c = s.critical;
+                return [
+                  s.label,
+                  c.combination,
+                  c.x_m,
+                  c.M_kNm,
+                  c.V_kN,
+                  c.T_kNm,
+                  c.concrete_ratio,
+                ];
+              })}
+            />
+            <p className="hint">
+              Les positions x sont mesurées depuis l’axe de l’appui gauche. Le
+              pas V+T considère un seul brin du cadre extérieur dans chaque
+              paroi, même si le cadre de cisaillement possède davantage de
+              brins.
+            </p>
+            {r.torsion.pending.length > 0 && (
+              <div className="rc-torsion-pending">
+                <strong>Compléments à détailler avant exécution</strong>
+                <ul className="rc-help-list">
+                  {r.torsion.pending.map((s: string) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+                <p>
+                  Le plan et les nomenclatures actuels couvrent la flexion et le
+                  cisaillement seuls.
+                </p>
+              </div>
+            )}
+            <Disclosure title="Section équivalente et hypothèses">
+              <Table
+                headers={["Paramètre", "Valeur"]}
+                rows={[
+                  ["tef (m)", r.torsion.geometry.tef_min_m],
+                  ["Ak (m²)", r.torsion.geometry.Ak_m2],
+                  ["uk (m)", r.torsion.geometry.uk_m],
+                  ["Axe des barres (m)", r.torsion.geometry.c_axis_m],
+                ]}
+              />
+              <p className="hint">
+                tef = max(A/u, 2caxe), avec les diamètres réels. Pour une
+                section en T, seule l’âme rectangulaire est créditée. GJ
+                constant ; aucune rotation absolue calculée.
+              </p>
+            </Disclosure>
+          </Section>
+        )}
         {m.kind === "rc-beam" && (
           <Section title="Ferraillage retenu">
             <div className="metrics-grid">
