@@ -2,6 +2,7 @@ import { WallStudyPage } from "@/pages/wall-study-page";
 import { isWallStudy } from "@/domain/rc/wall-model";
 import { RCProjectPage } from "@/pages/rc-project-page";
 import { isRCModel } from "@/domain/rc/model";
+import { isFoundationStudy } from "@/domain/predim";
 import { DesktopMenu } from "@/components/desktop-menu";
 import { NewStudyDialog } from "@/components/new-study-dialog";
 import { ProjectGuide } from "@/components/project-guide";
@@ -60,16 +61,17 @@ function Shell() {
     diagnostic("ui.ready");
     document.documentElement.dataset.appReady = "true";
   }, []);
+  const currentProject = workspace.projects.find(
+    (p) => location.pathname === `/project/${p.id}`,
+  );
   const projectType = location.pathname.startsWith("/new/")
     ? location.pathname.split("/")[2]
-    : workspace.projects.find((p) => location.pathname === `/project/${p.id}`)
-        ?.type;
+    : currentProject?.type;
   const workbench =
     ["beam", "frame", "building", "wall", "tie"].includes(projectType ?? "") ||
-    isRCModel(
-      workspace.projects.find((p) => location.pathname === `/project/${p.id}`)
-        ?.data,
-    );
+    isRCModel(currentProject?.data) ||
+    (projectType === "footing" &&
+      (!currentProject || isFoundationStudy(currentProject.data)));
   if (!workspace.onboarding) return <Onboarding />;
   return (
     <div
@@ -279,7 +281,11 @@ function ProjectRoute() {
   return (
     <ProjectGuide
       type={actual}
-      rc={isRCModel(project?.data) || isWallStudy(project?.data)}
+      rc={
+        isRCModel(project?.data) ||
+        isWallStudy(project?.data) ||
+        (actual === "footing" && (!project || isFoundationStudy(project.data)))
+      }
       existing={!!project && !location.state?.createdStudy}
     >
       {content}

@@ -25,6 +25,34 @@ const stepsFor = (type: ProjectType, rc = false): Step[] => {
     text: "La sauvegarde est automatique sur cet appareil. Le bouton Enregistrer permet aussi de la forcer à tout moment.",
     action: "project:saved",
   };
+  if (type === "footing" && rc)
+    return [
+      {
+        target: "parameters",
+        title: "Définissez la semelle",
+        text: "Ouvrez les paramètres. Le plan et la coupe restent votre espace de travail.",
+        action: "parameters:open",
+      },
+      {
+        target: "parameters-done",
+        title: "Appliquez les paramètres",
+        text: "Renseignez la géométrie, les efforts et le terrain de l’étude. Appliquez pour revenir au schéma.",
+        action: "parameters:close",
+      },
+      {
+        target: "calculate",
+        title: "Lancez le calcul",
+        text: "Le calcul vérifie d’abord la géotechnique, puis dimensionne les armatures si les données le permettent.",
+        action: "calculation:complete",
+      },
+      {
+        target: "results-done",
+        title: "Consultez les résultats",
+        text: "Parcourez les contrôles géotechniques et les résultats BA. Fermez le panneau pour retrouver le dessin.",
+        action: "results:close",
+      },
+      save,
+    ];
   if (type === "footing")
     return [
       {

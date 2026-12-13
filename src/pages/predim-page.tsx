@@ -184,6 +184,16 @@ export function PredimPage({
       section: undefined,
     };
   }, [model, type]);
+  if (!result)
+    return (
+      <FoundationStudy
+        project={project}
+        name={name}
+        setName={setName}
+        model={model}
+        setModel={setModel}
+      />
+    );
   const header = (
     <ProjectHeader
       type={type}
@@ -193,13 +203,6 @@ export function PredimPage({
       setName={setName}
     />
   );
-  if (!result)
-    return (
-      <div className="project-page">
-        {header}
-        <FoundationStudy model={model} patch={patch} />
-      </div>
-    );
   return (
     <div className="project-page">
       {header}

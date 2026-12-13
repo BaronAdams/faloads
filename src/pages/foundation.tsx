@@ -1,452 +1,550 @@
-import { useState, useRef } from "react";
-import { Panel, Numeric, Choice, FormGrid, Notice } from "@/components/common";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FoundationSoilEditor } from "./foundation-soil-editor";
-import { foundationGeometrySvg } from "@/domain/foundation-drawing";
-import { Button } from "@/components/ui/button";
-import { concreteClasses } from "@/domain/engineering";
-import type { PredimModel } from "@/domain/predim";
+import { useRef, useState } from "react";
 import {
-  foundationRows,
-  scope,
-  num,
-  type Foundation,
-} from "@/domain/foundation";
+  CircleCheck,
+  CircleX,
+  FileChartColumn,
+  Layers,
+  PanelRightOpen,
+  Play,
+  Settings,
+} from "lucide-react";
+import { CalculationStatus } from "@/components/calculation-state";
+import { IconButton, Notice, ProjectHeader } from "@/components/common";
+import { EditorFooter, EditorSheet } from "@/components/editor-sheet";
+import {
+  FoundationScene,
+  type FoundationView,
+} from "@/components/foundation-scene";
+import { Playground } from "@/components/playground";
+import { RibbonGroup } from "@/components/project-ribbon";
+import { ProjectToolIcon } from "@/components/project-tool-icon";
+import { Button } from "@/components/ui/button";
+import { foundationRows, num, scope } from "@/domain/foundation";
+import { predimSchema, type PredimModel } from "@/domain/predim";
+import { useDesktopCommands } from "@/lib/desktop-commands";
+import type { Project } from "@/lib/storage";
+import { studyAction } from "@/lib/study-events";
+import {
+  editFoundation,
+  FoundationFields,
+  foundationTabs,
+  type FoundationTab,
+} from "./foundation-parameters";
+import "@/styles/rc-design.css";
+import "@/styles/foundation-workspace.css";
 
-function Rows({ rows }: { rows: string[][] }) {
+const toolIcons = {
+  geometry: "catalogue",
+  loads: "loads",
+  materials: "materials",
+  steel: "reinforcement",
+} as const;
+const tabs = Object.keys(foundationTabs) as FoundationTab[];
+const views: Record<FoundationView, string> = {
+  structure: "Structure",
+  terrain: "Terrain",
+  steel: "Armatures",
+};
+const resultTabs = {
+  soil: "Géotechnique",
+  steel: "Armatures",
+  checks: "Vérifications",
+} as const;
+type ResultTab = keyof typeof resultTabs;
+type Result = ReturnType<typeof foundationRows>;
+
+function Rows({
+  rows,
+  checks = false,
+}: {
+  rows: string[][];
+  checks?: boolean;
+}) {
   return (
-    <dl className="divide-y text-sm">
-      {rows.map(([key, value], i) => (
-        <div
-          key={i}
-          className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
-        >
-          <dt>{key}</dt>
-          <dd className="mono font-medium">{value}</dd>
+    <dl className="footing-result-list">
+      {rows.map(([label, value, state], i) => (
+        <div key={i}>
+          <dt>{label}</dt>
+          <dd>
+            <span className="mono">{value}</span>
+            {checks && state && (
+              <span
+                className={`footing-verdict ${state === "Vérifié" ? "pass" : "fail"}`}
+              >
+                {state === "Vérifié" ? (
+                  <CircleCheck size={14} />
+                ) : (
+                  <CircleX size={14} />
+                )}
+                {state}
+              </span>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
+
 export function FoundationStudy({
+  project,
+  name,
+  setName,
   model,
-  patch,
+  setModel,
 }: {
+  project?: Project;
+  name: string;
+  setName: (name: string) => void;
   model: PredimModel;
-  patch: (v: Partial<PredimModel>) => void;
+  setModel: (model: PredimModel) => void;
 }) {
-  const f = model.foundation!,
-    strip = model.footing === "filante",
-    unit = strip ? "kN/m" : "kN",
-    moment = strip ? "kN·m/m" : "kN·m";
-  const [calculated, setCalculated] = useState<PredimModel>(),
-    target = useRef<HTMLDivElement>(null);
-  const r =
-    calculated === model ? foundationRows(f, strip, model.concrete) : undefined;
-  const edit = (change: Partial<Foundation>) => {
-    // External conclusions apply to the documented geometry and actions.
-    const affected = [
-      "B",
-      "L",
-      "b",
-      "l",
-      "h",
-      "ultimate",
-      "service",
-      "sustained",
-      "fill",
-      "mu",
-      "ms",
-      "mq",
-      "H",
-      "q0",
-      "net",
-      "equivalent",
-      "factor",
-      "soilMode",
-      "soilLayers",
-      "run",
-      "embedment",
-      "equivalentEmbedment",
-    ].some(
-      (key) =>
-        key in change &&
-        change[key as keyof Foundation] !== f[key as keyof Foundation],
-    );
-    patch({
-      foundation: {
-        ...f,
-        ...(affected
-          ? {
-              settlementReference: "",
-              stabilityReference: "",
-              differentialReference: "",
-            }
-          : {}),
-        ...change,
-      },
-    });
-  };
-  function reference(
-    key:
-      | "soilReference"
-      | "settlementReference"
-      | "stabilityReference"
-      | "differentialReference",
-    label: string,
-  ) {
-    return (
-      <div className="field">
-        <Label htmlFor={"footing-" + key}>{label}</Label>
-        <Input
-          id={"footing-" + key}
-          value={f[key]}
-          maxLength={400}
-          onChange={(event) => edit({ [key]: event.target.value })}
-        />
-      </div>
-    );
+  const f = model.foundation!;
+  const strip = model.footing === "filante";
+  const [editor, setEditor] = useState<PredimModel | null>(null);
+  const [tab, setTab] = useState<FoundationTab>("geometry");
+  const [results, setResults] = useState(false);
+  const [resultTab, setResultTab] = useState<ResultTab>("soil");
+  const [calculated, setCalculated] = useState<{
+    model: PredimModel;
+    result: Result;
+  }>();
+  const [view, setView] = useState<FoundationView>("structure");
+  const [combination, setCombination] = useState(0);
+  const [cut, setCut] = useState<0 | 1>(0);
+  const form = useRef<HTMLFormElement>(null);
+  const resultBody = useRef<HTMLDivElement>(null);
+  const r = calculated?.model === model ? calculated.result : undefined;
+  const drawableSteel = !!r?.calculation.rc && !r.calculation.baIssues.length;
+  const shownView = view === "steel" && !drawableSteel ? "structure" : view;
+
+  function showResults(open = true) {
+    setResults(open);
+    studyAction(open ? "results:open" : "results:close");
   }
-  function field(
-    key: {
-      [K in keyof Foundation]: Foundation[K] extends number ? K : never;
-    }[keyof Foundation],
-    label: string,
-    u: string,
-    min = 0,
-    max = 1e7,
-  ) {
-    return (
-      <Numeric
-        key={key}
-        label={label}
-        value={f[key]}
-        unit={u}
-        min={min}
-        max={max}
-        onChange={(v) => edit({ [key]: v })}
-      />
-    );
+  function open(t: FoundationTab = "geometry", width?: number) {
+    if (editor) return;
+    if (results) showResults(false);
+    const next = structuredClone(model);
+    if (width !== undefined) next.foundation = editFoundation(f, { B: width });
+    setTab(t);
+    setEditor(next);
+    studyAction("parameters:open");
   }
+  function close() {
+    setEditor(null);
+    studyAction("parameters:close");
+  }
+  function run() {
+    if (editor) return;
+    setCalculated({ model, result: foundationRows(f, strip, model.concrete) });
+    setResultTab("soil");
+    resultBody.current?.scrollTo(0, 0);
+    studyAction("calculation:complete");
+    setResults(true);
+  }
+  useDesktopCommands({
+    "view:parameters": () => open(),
+    "view:results": () => {
+      if (!editor) showResults();
+    },
+    "study:calculate": run,
+  });
+
   return (
-    <div className="two-columns">
-      <Panel
-        title="Semelle superficielle"
-        description="Valeurs initiales d’exemple. Saisir les données du site avant calcul."
-      >
-        <form
-          data-tour="predim-inputs"
-          className="form-stack"
-          onInput={() => setCalculated(undefined)}
-          onSubmit={(e) => {
-            e.preventDefault();
-            setCalculated(model);
-            requestAnimationFrame(() =>
-              target.current?.scrollIntoView({ block: "start" }),
-            );
-          }}
-        >
-          <Choice
-            label="Type de fondation"
-            value={model.footing}
-            options={[
-              { value: "isolee", label: "Isolée sous poteau" },
-              { value: "filante", label: "Filante sous mur · par mètre" },
-            ]}
-            onChange={(v) => {
-              if (v !== model.footing)
-                patch({
-                  footing: v as PredimModel["footing"],
-                  foundation: {
-                    ...f,
-                    settlementReference: "",
-                    stabilityReference: "",
-                    differentialReference: "",
-                    ultimate: 0,
-                    service: 0,
-                    sustained: 0,
-                    H: 0,
-                    favorable: 0,
-                    mu: 0,
-                    ms: 0,
-                    mq: 0,
-                    net: 0,
-                    equivalent: 0,
-                    factor: 0,
-                  },
-                });
-            }}
-          />
-          <FormGrid>
-            {field("B", "Largeur B", "m", 0.1, 50)}
-            {!strip && field("L", "Longueur L", "m", 0.1, 50)}
-            {field(
-              "b",
-              strip ? "Épaisseur du mur" : "Poteau b suivant B",
-              "m",
-              0.1,
-              50,
-            )}
-            {!strip && field("l", "Poteau ℓ suivant L", "m", 0.1, 50)}
-            {field("h", "Hauteur h", "m", 0.1, 50)}
-          </FormGrid>
-          <h3 className="font-semibold">Actions du porteur</h3>
-          <p className="text-sm">
-            Efforts combinés hors semelle et remblai. Le calcul ajoute le poids
-            propre de 25 kN/m³ et le remblai uniforme, avec un facteur de 1,35 à
-            l’ELU.
-          </p>
-          <FormGrid>
-            {field("ultimate", "N ELU fondamental", unit)}
-            {field("service", "N ELS caractéristique", unit)}
-            {field("sustained", "N ELS quasi-permanent", unit)}
-            {field("fill", "Remblai permanent", "kPa")}
-          </FormGrid>
-          <details open={!!(f.mu || f.ms || f.mq || f.H) || undefined}>
-            <summary className="cursor-pointer py-2 font-medium">
-              Moments et glissement · géotechnique seule
-            </summary>
-            <p className="text-sm">
-              Moments signés à la base, transfert de H inclus. Un moment positif
-              déplace la résultante vers +B sur le plan. Pour le glissement
-              drainé, saisir V total favorable concomitant à H.
-            </p>
-            <FormGrid>
-              {field("mu", "M ELU", moment, -1e7)}
-              {field("ms", "M ELS caractéristique", moment, -1e7)}
-              {field("mq", "M ELS quasi-permanent", moment, -1e7)}
-              {field("H", "H ELU", unit)}
-              {field("favorable", "V favorable ELU", unit)}
-              {field("delta", "Frottement δ", "°", 0, 55)}
-            </FormGrid>
-          </details>
-          <h3 className="font-semibold">1 · Géotechnique</h3>
-          <Choice
-            label="Données du rapport de sol"
-            value={f.soilMode}
-            options={[
-              { value: "net", label: "Résistance nette fournie" },
-              { value: "pmt", label: "Pressiomètre" },
-              { value: "cpt", label: "Pénétromètre statique" },
-            ]}
-            onChange={(v) => {
-              if (v !== f.soilMode)
-                edit({
-                  soilMode: v as Foundation["soilMode"],
-                  equivalent: 0,
-                  factor: 0,
-                  net: 0,
-                });
-            }}
-          />
-          <p className="text-sm">
-            {f.soilMode === "net"
-              ? "qnet avant facteurs partiels, réductions incluses. Retenir la valeur la plus faible des cas étudiés. Une contrainte admissible ne convient pas."
-              : "Terrain plat et charge verticale centrée. Reprendre les paramètres équivalents de l’étude de sol."}
-          </p>
-          <FormGrid>
-            {f.soilMode === "net" ? (
-              field("net", "Résistance nette qnet", "kPa")
-            ) : (
-              <>
-                {field(
-                  "equivalent",
-                  f.soilMode === "pmt"
-                    ? "Pression limite p*le"
-                    : "Résistance qce",
-                  "kPa",
-                )}
-                {field(
-                  "factor",
-                  f.soilMode === "pmt" ? "Facteur kp" : "Facteur kc",
-                  "",
-                  0,
-                  10,
-                )}
-              </>
-            )}
-            {field("embedment", "Profondeur de la base D", "m", 0, 50)}
-            {f.soilMode !== "net" &&
-              field(
-                "equivalentEmbedment",
-                "Encastrement équivalent De",
-                "m",
-                0,
-                50,
-              )}
-            {field("q0", "q₀ après travaux sans semelle", "kPa")}
-          </FormGrid>
-          <FoundationSoilEditor
-            layers={f.soilLayers}
-            depth={f.embedment}
-            onChange={(soilLayers) => edit({ soilLayers })}
-          />
-          {reference("soilReference", "Référence des paramètres du sol")}
-          <Choice
-            label="Tassement à l’ELS quasi-permanent"
-            value={f.settlement ? "yes" : "no"}
-            options={[
-              { value: "no", label: "À vérifier séparément" },
-              { value: "yes", label: "Méthode pressiométrique Ménard" },
-            ]}
-            onChange={(v) => edit({ settlement: v === "yes" })}
-          />
-          {f.settlement && (
-            <>
-              <p className="text-sm">
-                Fondation rigide sans interaction, surcharge significative.
-                Saisir les modules équivalents du sol et le seuil propre au
-                projet.
-              </p>
-              <FormGrid>
-                {strip && field("run", "Longueur réelle", "m", 0.1, 10000)}
-                {field("initial", "Contrainte effective avant travaux", "kPa")}
-                {field("Ec", "Module Ec", "MPa")}
-                {field("Ed", "Module Ed", "MPa")}
-                {field("alpha", "Coefficient α", "", 0, 1)}
-                {field("allowable", "Tassement admissible", "mm")}
-              </FormGrid>
-            </>
-          )}
-          {!f.settlement &&
-            reference(
-              "settlementReference",
-              "Justification externe du tassement total",
-            )}
-          <h4 className="font-semibold">Contrôles complémentaires du site</h4>
-          <p className="text-sm">
-            Indiquer le rapport, les pages et la conclusion favorable ou la
-            raison de non-applicabilité pour les données saisies. Après
-            modification de la géométrie, des charges ou de la résistance du
-            sol, confirmer ces justifications.
-          </p>
-          {reference(
-            "stabilityReference",
-            "Justification de la stabilité et des autres états limites",
-          )}
-          {reference(
-            "differentialReference",
-            "Justification des tassements différentiels et des rotations",
-          )}
-          <h3 className="font-semibold">2 · Béton armé EC2 · B500</h3>
-          <Choice
-            label="Support de coulage"
-            value={f.casting}
-            options={[
-              { value: "blinding", label: "Béton de propreté · minimum 40 mm" },
-              { value: "soil", label: "Directement sur sol · minimum 75 mm" },
-            ]}
-            onChange={(v) =>
-              edit({
-                casting: v as Foundation["casting"],
-                cover: Math.max(f.cover, v === "soil" ? 75 : 40),
-              })
-            }
-          />
-          <FormGrid>
-            <Choice
-              label="Béton"
-              value={model.concrete}
-              options={concreteClasses}
-              onChange={(v) =>
-                patch({ concrete: v as PredimModel["concrete"] })
-              }
-            />
-            <Choice
-              label="Diamètre HA (mm)"
-              value={String(f.phi)}
-              options={["8", "10", "12", "14", "16", "20", "25", "32"]}
-              onChange={(v) => edit({ phi: Number(v) })}
-            />
-            {field("cover", "Enrobage nominal", "mm", 10, 200)}
-            {field("aggregate", "Granulat maximal", "mm", 4, 63)}
-          </FormGrid>
-          <Button type="submit">Calculer la semelle</Button>
-        </form>
-      </Panel>
-      <div className="result-stack" ref={target} aria-live="polite">
-        <Panel title="Plan et coupe de la semelle">
-          {r && (
-            <img
-              className="w-full rounded-md"
-              alt="Vue en plan avec le centre, la résultante et l’excentrement signé, puis coupe A–A."
-              src={
-                "data:image/svg+xml;charset=utf-8," +
-                encodeURIComponent(
-                  foundationGeometrySvg(f, strip, r.calculation.geo),
-                )
-              }
-            />
-          )}
-          {!r && (
-            <p className="text-sm">
-              Validez les données par « Calculer la semelle » pour actualiser
-              les résultats.
-            </p>
-          )}
-        </Panel>
-        {r && (
+    <div
+      className="project-page analysis-page focused-analysis-page rc-page footing-page"
+      data-testid="foundation-study"
+    >
+      <ProjectHeader
+        type="footing"
+        project={project}
+        name={name}
+        setName={setName}
+        data={model}
+        workbench
+        hideBack
+        flowActions
+        tools={
+          <IconButton
+            label="Ouvrir les paramètres"
+            data-tour="parameters"
+            onClick={() => open()}
+          >
+            <Settings />
+          </IconButton>
+        }
+        toolbar={
           <>
-            {r.issues.length > 0 && (
-              <Notice danger>
-                {r.issues.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-              </Notice>
-            )}
-            <Panel
-              title="1 · Vérification géotechnique"
-              description="NF P94-261 · Cerema 2015"
+            <RibbonGroup label="Géométrie" className="footing-ribbon-size">
+              <span className="mono">
+                B {num(f.B)} m{strip ? "" : ` · L ${num(f.L)} m`}
+              </span>
+              <span className="mono">h {num(f.h)} m</span>
+            </RibbonGroup>
+            <RibbonGroup label="Paramètres">
+              {tabs.map((t) => (
+                <IconButton
+                  key={t}
+                  label={foundationTabs[t]}
+                  onClick={() => open(t)}
+                >
+                  {t === "soil" ? (
+                    <Layers />
+                  ) : (
+                    <ProjectToolIcon name={toolIcons[t]} />
+                  )}
+                </IconButton>
+              ))}
+            </RibbonGroup>
+            <RibbonGroup label="Calcul">
+              <IconButton
+                label="Lancer le calcul"
+                data-tour="calculate"
+                onClick={run}
+              >
+                <Play />
+              </IconButton>
+              <IconButton
+                label="Ouvrir les résultats"
+                data-tour="results"
+                onClick={() => showResults()}
+              >
+                <ProjectToolIcon name="results" />
+              </IconButton>
+            </RibbonGroup>
+          </>
+        }
+      />
+      <div className="analysis-canvas-workspace rc-workspace footing-workspace">
+        <Playground
+          immersive
+          height={600}
+          label="Plan, coupe et ferraillage de la semelle"
+          controls={
+            <>
+              <div className="rc-canvas-heading footing-heading">
+                <strong>Semelle BA</strong>
+                <span>
+                  {strip ? "Filante sous mur" : "Isolée sous poteau"} · {name}
+                </span>
+              </div>
+              <div className="footing-shortcuts">
+                <Button size="sm" variant="secondary" onClick={() => open()}>
+                  <Settings />
+                  Paramètres
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => showResults()}
+                >
+                  <PanelRightOpen />
+                  Résultats
+                </Button>
+                <Button
+                  size="sm"
+                  className="footing-mobile-calculate"
+                  onClick={run}
+                >
+                  <Play />
+                  Calculer
+                </Button>
+              </div>
+              <div className="footing-views">
+                <div
+                  className="rc-view-controls"
+                  role="group"
+                  aria-label="Vues de la semelle"
+                >
+                  {(Object.keys(views) as FoundationView[]).map((v) => (
+                    <Button
+                      key={v}
+                      size="sm"
+                      variant={v === shownView ? "secondary" : "ghost"}
+                      aria-pressed={v === shownView}
+                      onClick={() => setView(v)}
+                      disabled={v === "steel" && !drawableSteel}
+                    >
+                      {views[v]}
+                    </Button>
+                  ))}
+                </div>
+                {shownView !== "terrain" && (
+                  <div className="footing-view-options">
+                    {shownView === "structure" && (
+                      <select
+                        aria-label="Combinaison du schéma"
+                        value={combination}
+                        onChange={(e) => setCombination(Number(e.target.value))}
+                      >
+                        <option value={0}>ELU fondamental</option>
+                        <option value={1}>ELS caractéristique</option>
+                        <option value={2}>ELS quasi-permanent</option>
+                      </select>
+                    )}
+                    {!strip && (
+                      <select
+                        aria-label="Coupe affichée"
+                        className="footing-cut-control"
+                        value={cut}
+                        onChange={(e) =>
+                          setCut(Number(e.target.value) as 0 | 1)
+                        }
+                      >
+                        <option value={0}>Coupe selon B</option>
+                        <option value={1}>Coupe selon L</option>
+                      </select>
+                    )}
+                  </div>
+                )}
+                {shownView === "terrain" && !f.soilLayers.length && (
+                  <div className="footing-view-options">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => open("soil")}
+                    >
+                      Renseigner le terrain
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="rc-workspace-status footing-status">
+                <CalculationStatus fresh={!!r} hasResult={!!calculated} />
+                <span>
+                  {r
+                    ? r.calculation.geotechnicalOK
+                      ? r.calculation.baIssues.length
+                        ? "Contrôles BA à compléter"
+                        : "Contrôles calculés satisfaits"
+                      : "Géotechnique à compléter · BA suspendu"
+                    : "Géotechnique NF P94-261, puis béton armé EC2"}
+                </span>
+              </div>
+            </>
+          }
+        >
+          <FoundationScene
+            f={f}
+            strip={strip}
+            calculation={r?.calculation}
+            combination={combination}
+            cut={strip ? 0 : cut}
+            view={shownView}
+          />
+        </Playground>
+      </div>
+      <EditorSheet
+        open={!!editor}
+        onOpenChange={(v) => {
+          if (!v) close();
+        }}
+        title="Paramètres · semelle BA"
+        description="Appliquez les paramètres pour mettre à jour le modèle."
+        className="footing-parameter-sheet"
+      >
+        {editor && (
+          <form
+            ref={form}
+            className="footing-parameter-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const next = predimSchema.safeParse(editor);
+              if (!next.success) return;
+              if (JSON.stringify(next.data) !== JSON.stringify(model))
+                setModel(next.data);
+              close();
+            }}
+          >
+            <nav
+              className="rc-form-tabs footing-parameter-tabs"
+              aria-label="Catégories des paramètres"
             >
-              <Rows rows={r.ground} />
-              <p className="text-sm font-medium">
-                {r.calculation.geotechnicalOK
-                  ? "Passage au BA autorisé pour les données étudiées."
-                  : "Compléter la géotechnique avant de dimensionner les armatures."}
-              </p>
-              {r.width !== null && r.width !== f.B && (
-                <p className="text-sm mb-3">
-                  Après modification de B, confirmer les paramètres du sol pour
-                  la nouvelle géométrie avant de recalculer.
-                </p>
-              )}
-              {r.width !== null &&
-                r.width !== f.B &&
-                r.width > f.b &&
-                r.width <= 50 && (
+              {tabs.map((t) => (
+                <Button
+                  key={t}
+                  type="button"
+                  variant={tab === t ? "secondary" : "ghost"}
+                  aria-pressed={tab === t}
+                  onClick={() => {
+                    if (form.current?.reportValidity()) setTab(t);
+                  }}
+                >
+                  {foundationTabs[t]}
+                </Button>
+              ))}
+            </nav>
+            <div
+              className="footing-parameter-body"
+              key={tab}
+              data-tour="parameters-inputs"
+            >
+              <FoundationFields
+                model={editor}
+                tab={tab}
+                patch={(change) =>
+                  setEditor((old) => old && { ...old, ...change })
+                }
+              />
+            </div>
+            <EditorFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                Annuler
+              </Button>
+              <Button type="submit" data-tour="parameters-done">
+                Appliquer les paramètres
+              </Button>
+            </EditorFooter>
+          </form>
+        )}
+      </EditorSheet>
+      <EditorSheet
+        open={results}
+        onOpenChange={showResults}
+        desktopSide="right"
+        className="rc-results-sheet"
+        title="Résultats · semelle BA"
+        description="Vérification géotechnique et dimensionnement des armatures."
+      >
+        <div className="rc-result-body" ref={resultBody}>
+          {r ? (
+            <>
+              <nav
+                className="rc-result-categories"
+                aria-label="Catégories des résultats"
+              >
+                {(Object.keys(resultTabs) as ResultTab[]).map((tab) => (
                   <Button
-                    variant="outline"
+                    key={tab}
+                    variant={resultTab === tab ? "secondary" : "ghost"}
+                    aria-pressed={resultTab === tab}
                     onClick={() => {
-                      edit({ B: r.width! });
-                      document
-                        .querySelector<HTMLInputElement>(
-                          '[aria-label="Largeur B"]',
-                        )
-                        ?.focus();
+                      setResultTab(tab);
+                      resultBody.current?.scrollTo(0, 0);
                     }}
                   >
-                    Adopter B = {num(r.width)} m
+                    {resultTabs[tab]}
                   </Button>
-                )}
-            </Panel>
-            <Panel
-              title="2 · Armatures inférieures"
-              description="EC2 · réaction uniforme · Paillé §14.4"
-            >
-              {r.bars.length ? (
-                <>
-                  <Rows rows={r.bars} />
-                  <Rows rows={r.checks} />
-                </>
-              ) : (
-                <p>Calcul BA suspendu.</p>
-              )}
-            </Panel>
-            <Notice>{scope}</Notice>
-          </>
-        )}
-      </div>
+                ))}
+              </nav>
+              <FoundationResults
+                r={r}
+                tab={resultTab}
+                width={f.B}
+                support={f.b}
+                onAdopt={(B) => open("geometry", B)}
+              />
+            </>
+          ) : (
+            <div className="rc-empty-results">
+              <FileChartColumn size={32} />
+              <h3>{calculated ? "Calcul non actualisé" : "Calcul à lancer"}</h3>
+              <p>
+                {calculated
+                  ? "Relancez le calcul avec les paramètres appliqués."
+                  : "Lancez le calcul pour vérifier le terrain et dimensionner les armatures."}
+              </p>
+              <Button onClick={run}>
+                <Play />
+                Lancer le calcul
+              </Button>
+            </div>
+          )}
+        </div>
+        <EditorFooter>
+          <Button onClick={() => showResults(false)} data-tour="results-done">
+            Fermer les résultats
+          </Button>
+        </EditorFooter>
+      </EditorSheet>
+    </div>
+  );
+}
+
+function FoundationResults({
+  r,
+  tab,
+  width,
+  support,
+  onAdopt,
+}: {
+  r: Result;
+  tab: ResultTab;
+  width: number;
+  support: number;
+  onAdopt: (B: number) => void;
+}) {
+  const c = r.calculation;
+  const candidate = r.width;
+  return (
+    <div className="rc-results footing-results">
+      {tab === "soil" ? (
+        <section className="rc-result-section">
+          <h3>Vérification géotechnique · NF P94-261</h3>
+          {c.geotechnicalIssues.length ? (
+            <Notice danger>
+              {c.geotechnicalIssues.map((issue) => (
+                <p key={issue}>{issue}</p>
+              ))}
+            </Notice>
+          ) : (
+            <div className="rc-verdict passed">
+              <CircleCheck size={18} />
+              <strong>Passage au BA autorisé pour les données étudiées.</strong>
+            </div>
+          )}
+          <Rows rows={r.ground} />
+          {candidate !== null &&
+            candidate !== width &&
+            candidate > support &&
+            candidate <= 50 && (
+              <>
+                <p className="text-sm">
+                  Après modification de B, confirmez les paramètres du sol pour
+                  la nouvelle géométrie.
+                </p>
+                <Button
+                  className="justify-self-start"
+                  variant="outline"
+                  onClick={() => onAdopt(candidate)}
+                >
+                  Adopter B = {num(candidate)} m
+                </Button>
+              </>
+            )}
+          {!c.geotechnicalOK && (
+            <p className="text-sm font-medium">Calcul BA suspendu.</p>
+          )}
+        </section>
+      ) : (
+        <section className="rc-result-section">
+          <h3>
+            {tab === "steel"
+              ? "Armatures inférieures · EC2"
+              : "Contrôles du béton armé"}
+          </h3>
+          {c.baIssues.length > 0 && (
+            <Notice danger>
+              {c.baIssues.map((issue) => (
+                <p key={issue}>{issue}</p>
+              ))}
+            </Notice>
+          )}
+          {r.bars.length ? (
+            <Rows
+              rows={tab === "steel" ? r.bars : r.checks}
+              checks={tab === "checks"}
+            />
+          ) : (
+            <p>
+              Calcul BA suspendu. Consultez la géotechnique et les hypothèses de
+              calcul.
+            </p>
+          )}
+        </section>
+      )}
+      <Notice>{scope}</Notice>
     </div>
   );
 }

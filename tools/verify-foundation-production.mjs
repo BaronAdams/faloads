@@ -111,7 +111,64 @@ try {
     await page
       .getByRole("button", { name: "Explorer librement", exact: true })
       .click();
+    const settings = page.getByRole("dialog", {
+      name: "Paramètres · semelle BA",
+    });
+    const results = page.getByRole("dialog", {
+      name: "Résultats · semelle BA",
+    });
+    const views = page.getByRole("group", { name: "Vues de la semelle" });
+    const tab = (name) =>
+      settings.getByRole("button", { name, exact: true }).click();
+    const open = async (name) => {
+      await page
+        .getByRole("button", { name: "Paramètres", exact: true })
+        .click();
+      await tab(name);
+    };
+    const run = () =>
+      page
+        .getByRole("button", { name: "Lancer le calcul", exact: true })
+        .click();
+    const apply = () =>
+      settings
+        .getByRole("button", { name: "Appliquer les paramètres" })
+        .click();
+    const closeResults = async () => {
+      await results
+        .getByRole("button", { name: "Fermer les résultats" })
+        .click();
+      await expect(page.locator(".rc-results-sheet")).toHaveCount(0);
+    };
+    const fill = async (labels) => {
+      for (const label of labels)
+        await settings
+          .getByLabel(label, { exact: true })
+          .fill(String(fixture.inputs[label]));
+    };
+    await open("Géométrie");
+    await fill([
+      "Largeur B",
+      "Longueur L",
+      "Poteau b suivant B",
+      "Poteau ℓ suivant L",
+      "Hauteur h",
+    ]);
+    await tab("Actions");
+    await fill([
+      "N ELU fondamental",
+      "N ELS caractéristique",
+      "N ELS quasi-permanent",
+      "Remblai permanent",
+    ]);
+    await tab("Armatures");
+    await settings.getByLabel("Diamètre HA (mm)", { exact: true }).click();
     await page
+      .getByRole("option", { name: fixture.diameter, exact: true })
+      .click();
+    await fill(["Enrobage nominal", "Granulat maximal"]);
+    await tab("Terrain");
+    await settings
       .getByLabel("Tassement à l’ELS quasi-permanent", { exact: true })
       .click();
     await page
@@ -120,16 +177,24 @@ try {
         exact: true,
       })
       .click();
-    await page.getByLabel("Diamètre HA (mm)", { exact: true }).click();
-    await page
-      .getByRole("option", { name: fixture.diameter, exact: true })
+    await settings
+      .getByLabel("Données du rapport de sol", { exact: true })
       .click();
-    await page.getByLabel("Données du rapport de sol", { exact: true }).click();
     await page
       .getByRole("option", { name: fixture.soilMode, exact: true })
       .click();
-    for (const [label, value] of Object.entries(fixture.inputs))
-      await page.getByLabel(label, { exact: true }).fill(String(value));
+    await fill([
+      "q₀ après travaux sans semelle",
+      "Contrainte effective avant travaux",
+      "Module Ec",
+      "Module Ed",
+      "Coefficient α",
+      "Tassement admissible",
+      "Pression limite p*le",
+      "Facteur kp",
+      "Profondeur de la base D",
+      "Encastrement équivalent De",
+    ]);
     await page
       .getByText("Couches du terrain et essais (0)", { exact: true })
       .click();
@@ -157,23 +222,57 @@ try {
     for (const [label, value] of Object.entries(fixture.references))
       await page.getByLabel(label, { exact: true }).fill(value);
 
-    await page
-      .getByRole("button", { name: "Calculer la semelle", exact: true })
-      .click();
-    await expect(page.getByText("As proposé", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("Deux crochets à 90°")).toHaveCount(1);
+    await page.screenshot({
+      animations: "disabled",
+      path: resolve(out, `semelle-parametres-${viewport.width}.png`),
+    });
+    await apply();
+    await run();
     await expect(
-      page.getByText("Barres droites · crochets non requis", { exact: true }),
+      results.getByText("Passage au BA autorisé pour les données étudiées."),
+    ).toBeVisible();
+    await results
+      .getByRole("button", { name: "Armatures", exact: true })
+      .click();
+    await expect(results.getByText("As proposé", { exact: true })).toHaveCount(
+      2,
+    );
+    await expect(results.getByText("Deux crochets à 90°")).toHaveCount(1);
+    await expect(
+      results.getByText("Barres droites · crochets non requis", {
+        exact: true,
+      }),
     ).toHaveCount(1);
-    await expect(page.locator(".notice.danger")).toHaveCount(0);
+    await expect(results.locator(".notice.danger")).toHaveCount(0);
+    await page.screenshot({
+      animations: "disabled",
+      path: resolve(out, `semelle-resultats-${viewport.width}.png`),
+    });
+    await closeResults();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
       ),
     ).toBeLessThanOrEqual(1);
     await page.screenshot({
+      animations: "disabled",
       path: resolve(out, `semelle-${viewport.width}.png`),
-      fullPage: true,
+    });
+    await views.getByRole("button", { name: "Terrain", exact: true }).click();
+    await expect(
+      page.getByTestId("playground").getByText("Coupe stratigraphique"),
+    ).toBeVisible();
+    await page.screenshot({
+      animations: "disabled",
+      path: resolve(out, `semelle-terrain-${viewport.width}.png`),
+    });
+    await views.getByRole("button", { name: "Armatures", exact: true }).click();
+    await expect(
+      page.getByTestId("playground").getByText(/2 crochets/),
+    ).toBeVisible();
+    await page.screenshot({
+      animations: "disabled",
+      path: resolve(out, `semelle-armatures-${viewport.width}.png`),
     });
     if (viewport.width === 1440) {
       await exportNote(page, "note-semelle-S2.pdf");
@@ -200,28 +299,39 @@ try {
       );
     }
     await page.reload();
-    await expect(page.getByLabel("Largeur B", { exact: true })).toHaveValue(
+    await open("Géométrie");
+    await expect(settings.getByLabel("Largeur B", { exact: true })).toHaveValue(
       String(fixture.inputs["Largeur B"]).replace(".", ","),
     );
-    await page
-      .getByRole("button", { name: "Calculer la semelle", exact: true })
+    await settings
+      .getByRole("button", { name: "Annuler", exact: true })
       .click();
-    await expect(page.locator(".notice.danger")).toHaveCount(0);
+    await run();
+    await expect(results.locator(".notice.danger")).toHaveCount(0);
+    await closeResults();
     if (
       viewport.width === 1440 &&
       process.env.FOUNDATION_EXPORT_FAILED === "1"
     ) {
-      await page.getByLabel("Facteur kp", { exact: true }).fill("0.1");
-      await page
-        .getByRole("button", { name: "Calculer la semelle", exact: true })
-        .click();
+      await open("Terrain");
+      await settings.getByLabel("Facteur kp", { exact: true }).fill("0.1");
+      await apply();
+      await run();
       await expect(
-        page.getByText("Calcul BA suspendu.", { exact: true }),
+        results.getByText("Calcul BA suspendu.", { exact: true }),
       ).toBeVisible();
+      await closeResults();
       await exportNote(page, "controle-non-verifie.pdf");
     }
-    await page.getByLabel("Largeur B", { exact: true }).fill("2.5");
-    await expect(page.getByText("As proposé", { exact: true })).toHaveCount(0);
+    await open("Géométrie");
+    await settings.getByLabel("Largeur B", { exact: true }).fill("2.5");
+    await apply();
+    await expect(
+      page.getByText("Calcul non actualisé", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      views.getByRole("button", { name: "Armatures", exact: true }),
+    ).toBeDisabled();
     expect(errors).toEqual([]);
     expect(external).toEqual([]);
     console.log(

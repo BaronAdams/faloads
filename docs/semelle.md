@@ -4,6 +4,10 @@ Le projet Semelle des nouvelles études utilise les moteurs TypeScript de [géot
 
 ## Saisie
 
+Le workspace ouvre sur un schéma que vous pouvez zoomer et déplacer. Le ruban donne accès aux paramètres, au calcul et aux résultats. Les paramètres s’ouvrent à gauche sur desktop ou en bas sur mobile. Appliquer enregistre les changements et demande un nouveau calcul. Annuler conserve les données appliquées. Les résultats s’ouvrent à droite sur desktop ou en bas sur mobile, avec la géotechnique avant les armatures et les vérifications BA.
+
+Dans la vue Structure, choisissez la combinaison de charges et la coupe. La vue Terrain montre la stratigraphie saisie. La vue Armatures reprend le détail calculé lorsque les contrôles géotechniques et BA le permettent.
+
 1. Choisir une semelle rectangulaire isolée ou une bande de 1 m de semelle filante. La direction B est perpendiculaire au mur. Un changement de type remet les efforts et les paramètres de résistance à zéro. Compléter les cotes en mètres.
 2. Saisir les efforts du porteur déjà combinés en compression. Vérifier chaque combinaison dimensionnante. Les efforts sont exprimés en kN ou en kN/m. Le poids de la semelle et celui du remblai uniforme sont ajoutés. En géotechnique, on peut renseigner un moment uniaxial signé à la base par combinaison et un glissement drainé à l’ELU. Le minimum de V concomitant favorable au glissement inclut déjà les poids.
 3. Renseigner q₀ après travaux sans fondation et qnet avant facteurs de résistance. Retenir une valeur minorante commune issue du rapport de sol et intégrant les effets d’inclinaison et de site. En compression centrée sur terrain horizontal, on peut saisir les paramètres équivalents pressiométriques ou pénétrométriques et le facteur de portance correspondant. La largeur proposée concerne la portance seule, à longueur constante. Confirmer à nouveau les paramètres avec le géotechnicien en cas de changement de dimensions.

@@ -4,6 +4,57 @@ import { num, type Foundation, type design } from "./foundation";
 
 type FoundationResult = ReturnType<typeof design>;
 type GroundResult = FoundationResult["geo"];
+type BarAxis = NonNullable<FoundationResult["rc"]>["axes"][number];
+
+export function foundationBarPositions(
+  axis: BarAxis,
+  strip: boolean,
+  middle: number,
+  extent: number,
+  cover: number,
+  radius: number,
+  scale: number,
+) {
+  return Array.from({ length: axis.count }, (_, i) =>
+    strip
+      ? middle + (i - (axis.count - 1) / 2) * axis.spacing * scale
+      : middle - extent / 2 + cover + radius + i * axis.spacing * scale,
+  );
+}
+
+export function foundationBarSection(
+  hook: BarAxis["hook"],
+  x1: number,
+  x2: number,
+  barY: number,
+  cover: number,
+  mm: number,
+): [number, number][] {
+  if (!hook)
+    return [
+      [x1 + cover, barY],
+      [x2 - cover, barY],
+    ];
+  const offset = hook.endOffset * mm,
+    bendRadius = hook.radius * mm,
+    rise = hook.rise * mm;
+  const left = x1 + offset;
+  const right = x2 - offset;
+  const arc = (end: number, sign: 1 | -1) =>
+    Array.from({ length: 13 }, (_, j): [number, number] => {
+      const theta = (j * Math.PI) / 24;
+      return [
+        end + sign * bendRadius * (1 - Math.cos(theta)),
+        barY - bendRadius * (1 - Math.sin(theta)),
+      ];
+    });
+  return [
+    [left, barY - rise],
+    ...arc(left, 1),
+    ...arc(right, -1).reverse(),
+    [right, barY - rise],
+  ];
+}
 
 export function foundationGeometrySvg(
   f: Foundation,
@@ -121,16 +172,8 @@ export function foundationReinforcementPlan(
     f.b * k,
     strip ? l : f.l * k,
   );
-  const positions = (
-    axis: (typeof axes)[number],
-    middle: number,
-    extent: number,
-  ) =>
-    Array.from({ length: axis.count }, (_, i) =>
-      strip
-        ? middle + (i - (axis.count - 1) / 2) * axis.spacing * k
-        : middle - extent / 2 + cover + radius + i * axis.spacing * k,
-    );
+  const positions = (axis: BarAxis, middle: number, extent: number) =>
+    foundationBarPositions(axis, strip, middle, extent, cover, radius, k);
   for (const [i, a] of axes.entries()) {
     const layer = i === 0 ? "TENSION" : "COMPRESSION";
     const start = i === 0 ? x : y;
@@ -213,38 +256,7 @@ export function foundationReinforcementPlan(
     rect(sectionX - (cross * k) / 2, sy - depth - 7, cross * k, 7);
     const barY = sy - cover - radius * (1 + 2 * i);
     const layer = i === 0 ? "TENSION" : "COMPRESSION";
-    if (a.hook) {
-      const offset = a.hook.endOffset / scale,
-        bendRadius = a.hook.radius / scale,
-        rise = a.hook.rise / scale;
-      const left = x1 + offset;
-      const right = x2 - offset;
-      const arc = (end: number, sign: 1 | -1) =>
-        Array.from({ length: 13 }, (_, j): [number, number] => {
-          const theta = (j * Math.PI) / 24;
-          return [
-            end + sign * bendRadius * (1 - Math.cos(theta)),
-            barY - bendRadius * (1 - Math.sin(theta)),
-          ];
-        });
-      line(
-        [
-          [left, barY - rise],
-          ...arc(left, 1),
-          ...arc(right, -1).reverse(),
-          [right, barY - rise],
-        ],
-        layer,
-      );
-    } else {
-      line(
-        [
-          [x1 + cover, barY],
-          [x2 - cover, barY],
-        ],
-        layer,
-      );
-    }
+    line(foundationBarSection(a.hook, x1, x2, barY, cover, 1 / scale), layer);
     const other = axes[1 - i];
     if (other)
       for (const pos of positions(other, sectionX, width))

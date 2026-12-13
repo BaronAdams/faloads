@@ -29,6 +29,14 @@ export const predimSchema = z
     path: ["code"],
   });
 export type PredimModel = z.infer<typeof predimSchema>;
+export function isFoundationStudy(data: unknown) {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "foundation" in data &&
+    !!data.foundation
+  );
+}
 export function predimDefaults(
   type: ProjectType,
   code: Code = "ec2",
