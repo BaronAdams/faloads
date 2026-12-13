@@ -1,0 +1,182 @@
+<!--
+Gabarit de formulaire d'élicitation pour le skill ec2-compression-simple.
+À utiliser via mcp__visualize__show_widget (module "elicitation") en Étape 0
+du skill, chaque fois que des données structurantes manquent. Vérifier
+d'abord ce qui est déductible de la conversation / des fichiers joints et
+NE PAS redemander ces champs : retirer le groupe correspondant, ou l'adapter.
+Ne PAS demander de diagramme acier (sans objet ici) ni d'ELS.
+-->
+<form class="elicit">
+  <div class="elicit-header">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11.586 2a1.5 1.5 0 0 1 1.06.44l2.914 2.914a1.5 1.5 0 0 1 .44 1.06V16.5a1.5 1.5 0 0 1-1.5 1.5h-9a1.5 1.5 0 0 1-1.492-1.347L4 16.5v-13A1.5 1.5 0 0 1 5.5 2zM5.5 3a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V7h-2.5A1.5 1.5 0 0 1 11 5.5V3zm7.04 10.304a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696m0-4a.5.5 0 0 1 .92.392c-.295.69-.871 1.304-1.66 1.304-.487 0-.892-.234-1.2-.574-.309.34-.713.574-1.2.574-.486 0-.892-.233-1.2-.574-.31.34-.714.574-1.2.574a.5.5 0 0 1 0-1c.212 0 .52-.18.74-.696l.034-.067a.5.5 0 0 1 .886.067c.221.516.528.696.74.696.213 0 .52-.18.74-.696l.035-.067a.5.5 0 0 1 .885.067c.22.516.527.696.74.696s.519-.18.74-.696M12 5.5a.5.5 0 0 0 .5.5h2.293L12 3.207z"/></svg>
+    <span>Détails du poteau à dimensionner</span>
+  </div>
+  <div class="elicit-body">
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle est la forme de la section du poteau ?</label>
+      <div class="elicit-pills" data-name="type_section" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Rectangulaire"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-square" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Rectangulaire</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">b × h, h ≥ b</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Circulaire"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-circle" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Circulaire</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Diamètre a</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Que veux-tu que je calcule ?</label>
+      <div class="elicit-pills" data-name="mission" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Coffrage + armatures"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-ruler-measure" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Coffrage + armatures</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Je cherche la section</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Armatures seules"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-grid-dots" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Armatures seules</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Section b × h déjà fixée</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Vérification"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-checklist" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Vérification</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Section et barres données</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Comment le poteau est-il tenu à ses extrémités ?</label>
+      <div class="elicit-pills" data-name="appuis" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Portique contreventé"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-building-skyscraper" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Portique contreventé</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Non intégré au contreventement</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Portique non contreventé"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-arrows-move-horizontal" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Portique non contreventé</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Intégré au contreventement</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="Poteau isolé"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-line-height" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">Poteau isolé</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Encastré / articulé / libre</span>
+          </span>
+        </button>
+        <button type="button" class="elicit-pill" data-value="l0 déjà connue"
+          style="border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; text-align:left; min-width:190px; box-shadow:0 1px 2px rgba(0,0,0,0.04)">
+          <i class="ti ti-number" style="font-size:20px" aria-hidden="true"></i>
+          <span>
+            <span style="font-size:13px; font-weight:500">l0 déjà connue</span><br>
+            <span style="font-size:11px; color:var(--text-muted)">Je la donne ci-dessous</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle classe de béton ?</label>
+      <div class="elicit-pills" data-name="beton" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="C20/25">C20/25</button>
+        <button type="button" class="elicit-pill" data-value="C25/30">C25/30</button>
+        <button type="button" class="elicit-pill" data-value="C30/37">C30/37</button>
+        <button type="button" class="elicit-pill" data-value="C35/45">C35/45</button>
+        <button type="button" class="elicit-pill" data-value="C40/50">C40/50</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="beton" placeholder="précise la classe" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle nuance d'acier ?</label>
+      <div class="elicit-pills" data-name="acier" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="S500">S500</button>
+        <button type="button" class="elicit-pill" data-value="S400">S400</button>
+        <button type="button" class="elicit-pill" data-value="Other" data-other>Autre</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="acier" placeholder="précise la nuance (fyk)" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Faut-il dimensionner le recouvrement des barres en attente ?</label>
+      <div class="elicit-pills" data-name="recouvrement" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Oui">Oui</button>
+        <button type="button" class="elicit-pill" data-value="Non">Non</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Le poids propre du poteau est-il déjà compris dans les charges ?</label>
+      <div class="elicit-pills" data-name="poids_propre" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Non, à ajouter">Non, à ajouter</button>
+        <button type="button" class="elicit-pill" data-value="Oui, déjà compris">Oui, déjà compris</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle est la géométrie (hauteur libre, dimensions imposées) ?</label>
+      <textarea class="elicit-textarea" data-name="geometrie" placeholder="l = 2.10 m (hauteur libre) ; b = 40 cm imposée, h à déterminer — ou b × h = 40 × 45 cm — ou diamètre a = 45 cm"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelles sont les charges verticales ?</label>
+      <textarea class="elicit-textarea" data-name="charges" placeholder="NG = 1390 kN, NQ = 1000 kN (charges de service sous le plancher supérieur) — ou NEd = 3377 kN (ELU)"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Des précisions sur les liaisons d'extrémité ou la longueur efficace ?</label>
+      <textarea class="elicit-textarea" data-name="liaisons" placeholder="k1 = k2 = 0.10 (poteau moins raide que les poutres) — ou l0 = 1.24 m — ou encastré–articulé"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Enrobage et barres envisagées (si tu as déjà des choix) ?</label>
+      <textarea class="elicit-textarea" data-name="ferraillage" placeholder="cnom = 30 mm (ou classe d'exposition + classe structurale), phi longitudinal souhaité, dg = 20 mm ; pour une vérification : nombre et diamètre des barres"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">As-tu une descente de charges, un plan ou une note de calcul à me transmettre (optionnel) ?</label>
+      <div class="elicit-files" data-name="plan">
+        <label class="elicit-dropzone">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M16.5 13a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-2a.5.5 0 0 1 1 0v2a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 1 .5-.5M10 3a.5.5 0 0 1 .374.168l4 4.5.059.082a.5.5 0 0 1-.732.65l-.075-.068L10.5 4.814V13.5a.5.5 0 0 1-1 0V4.814L6.374 8.332a.5.5 0 0 1-.748-.664l4-4.5.08-.071A.5.5 0 0 1 10 3"/></svg>
+          <span>Choisir un fichier</span>
+          <input type="file" multiple>
+        </label>
+      </div>
+      <textarea class="elicit-textarea" data-name="plan_texte" placeholder="ou décris ici le poteau (facultatif)"></textarea>
+    </div>
+
+  </div>
+  <div class="elicit-footer">
+    <button type="button" class="elicit-skip">Passer</button>
+    <button type="button" class="elicit-submit">Continuer</button>
+  </div>
+</form>

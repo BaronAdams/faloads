@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/pbakaus/impeccable",
+  "commit": "2b86d9c07b97d4bed7de23583e1bd1e58dd2baae",
+  "skill_version": "4.9.1",
+  "engine_version": "0.1.24",
+  "provider": "codex",
+  "source_path": ".agents/skills/impeccable",
+  "license": "Apache-2.0",
+  "snapshot_policy": "Latest locally installed version used for CaliSigma, not an upstream upgrade.",
+  "native_engine": "Downloaded only when the launcher is invoked; binary caches and hooks are not committed."
+}

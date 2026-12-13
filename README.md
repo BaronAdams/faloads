@@ -9,11 +9,15 @@ Les **13 icônes de projets validées sont conservées**, exportées directement
 - Analyse de poutres et de portiques plans : schéma pleine largeur avec zoom/panoramique, paramètres et résultats en panneaux, calcul explicite et diagrammes sur toute la structure.
 - Descentes de charges sur poteaux et voiles : surfaces d’influence, niveaux et revêtements, cumuls ELU/ELS, vent simplifié sur voile.
 - Bâtiments : niveaux, trames, panneaux, poutres, voiles, poteaux, éléments obliques, regroupement de panneaux et résultats par niveau.
-- Dimensionnement Béton Armé : huit projets — poteau, poutre, voile, escalier, dallage, plancher, soutènement et semelle. Le dallage propose une pré-étude des charges et quantités sur terre-plein ; les anciennes études de balcon restent consultables.
-- Création avec nom explicite, onboarding animé et premiers pas guidés pour les 13 types de projets.
+- Dimensionnement Béton Armé : neuf projets — poteau, poutre, voile, chaînage, escalier, dallage, plancher, soutènement et semelle. Le dallage propose une pré-étude des charges et quantités sur terre-plein ; les anciennes études de balcon restent consultables.
+- Création avec nom explicite, onboarding animé et premiers pas guidés pour les 14 types de projets.
 - Sauvegarde locale, réouverture, duplication, export/import JSON, sauvegarde de l’espace, préréglages de sections et thèmes.
 
 Les méthodes et leurs limites sont précisées dans l’interface et dans [la documentation de migration](docs/tauri-migration.md). Le profil est local ; aucun service de connexion, paiement ou synchronisation distante n’est configuré.
+
+## Reprise dans Codex et skills
+
+Les [11 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
 
 ## Développement
 

@@ -51,3 +51,6 @@ __pycache__/
 *.pyc
 public/tikz-runtime/
 .cache/
+
+# Optional Impeccable native engine, downloaded only when invoked.
+.agents/skills/impeccable/scripts/bin/

@@ -1,0 +1,129 @@
+<!--
+Gabarit de formulaire d'élicitation pour le skill ec2-poteau-complet.
+À utiliser via mcp__visualize__show_widget (module "elicitation") en Étape 0 du skill, quand des données
+structurantes manquent. Vérifier d'abord ce qui est déductible de la conversation / des fichiers joints et
+NE PAS redemander ces champs (retirer le groupe correspondant). Un champ = une seule donnée.
+Groupes à retirer selon le cas :
+  - efforts_actions (NG, NQ, NW, moments, transversales) si l'utilisateur donne des efforts ELU directs ;
+  - efforts_directs si l'utilisateur donne des actions caractéristiques (G, Q, W) ;
+  - k1_k2 / l0 si l0 est déjà connu ; phi_inf si le fluage n'est pas demandé ;
+  - methode_2nd_ordre si l'utilisateur n'a pas de préférence (courbure par défaut).
+Les efforts personnalisés plus riches (plusieurs charges normales intermédiaires, plusieurs charges
+transversales) se saisissent en texte libre dans les champs « autres efforts » : les convertir ensuite au
+schéma JSON de references/modele-de-charges.md.
+-->
+<form class="elicit">
+  <div class="elicit-header">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11.586 2a1.5 1.5 0 0 1 1.06.44l2.914 2.914a1.5 1.5 0 0 1 .44 1.06V16.5a1.5 1.5 0 0 1-1.5 1.5h-9a1.5 1.5 0 0 1-1.492-1.347L4 16.5v-13A1.5 1.5 0 0 1 5.5 2zM5.5 3a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V7h-2.5A1.5 1.5 0 0 1 11 5.5V3z"/></svg>
+    <span>Données du poteau en béton armé</span>
+  </div>
+  <div class="elicit-body">
+
+    <div class="elicit-group">
+      <label class="elicit-question">Dimensions de la section rectangulaire : b (cm) × h (cm) ? (h = dimension dans le plan de flexion principal, celui où les moments sont donnés)</label>
+      <textarea class="elicit-textarea" data-name="section" placeholder="ex : b = 40, h = 45"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Hauteur libre l du poteau (m) ?</label>
+      <textarea class="elicit-textarea" data-name="l" placeholder="ex : 2.10"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Le poteau est-il contreventé (nœuds fixes) ?</label>
+      <div class="elicit-pills" data-name="contreventement" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Contreventé">Oui, contreventé (nœuds fixes)</button>
+        <button type="button" class="elicit-pill" data-value="Mât / console">Non, mât ou console (encastré en pied, libre en tête)</button>
+        <button type="button" class="elicit-pill" data-value="Portique non contreventé">Portique à nœuds déplaçables</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Longueur efficace de flambement l0 (m), ou liaisons d'extrémité ?</label>
+      <div class="elicit-pills" data-name="l0_mode" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="l0 = 0,7·l (poteau de bâtiment courant, encastré en pied et en tête sur poutres)">l0 = 0,7·l (bâtiment courant)</button>
+        <button type="button" class="elicit-pill" data-value="articulé-articulé (l0 = l)">Articulé–articulé (l0 = l)</button>
+        <button type="button" class="elicit-pill" data-value="encastré-libre (l0 = 2·l)">Encastré–libre (l0 = 2·l)</button>
+        <button type="button" class="elicit-pill" data-value="Valeur imposée" data-other>Autre valeur de l0</button>
+      </div>
+      <input type="text" class="elicit-other" data-for="l0_mode" placeholder="l0 en m" hidden>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Quelle est la classe de résistance du béton fck ?</label>
+      <div class="elicit-pills" data-name="fck" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="20 MPa">20 MPa</button>
+        <button type="button" class="elicit-pill" data-value="25 MPa">25 MPa</button>
+        <button type="button" class="elicit-pill" data-value="30 MPa">30 MPa</button>
+        <button type="button" class="elicit-pill" data-value="35 MPa">35 MPa</button>
+        <button type="button" class="elicit-pill" data-value="40 MPa">40 MPa</button>
+        <button type="button" class="elicit-pill" data-value="45 MPa">45 MPa</button>
+        <button type="button" class="elicit-pill" data-value="50 MPa">50 MPa</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Limite d'élasticité de l'acier fyk ?</label>
+      <div class="elicit-pills" data-name="fyk" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="500 MPa">500 MPa (HA, défaut)</button>
+        <button type="button" class="elicit-pill" data-value="400 MPa">400 MPa</button>
+      </div>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Enrobage nominal cnom (mm) ? (vide = 30 mm supposé)</label>
+      <textarea class="elicit-textarea" data-name="cnom" placeholder="ex : 30"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Coefficient de fluage φ(∞,t0) ? (vide = A = 0,7 et φef = 2 supposés)</label>
+      <textarea class="elicit-textarea" data-name="phi_inf" placeholder="ex : 2.4"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Sous quelle forme donnez-vous les efforts ?</label>
+      <div class="elicit-pills" data-name="mode_efforts" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Actions G / Q / W (combinaisons ELU automatiques)">Actions G / Q / W (combinaisons automatiques)</button>
+        <button type="button" class="elicit-pill" data-value="Efforts ELU directs">Efforts ELU directs (NEd, moments)</button>
+      </div>
+    </div>
+
+    <div class="elicit-group" data-group="efforts_actions">
+      <label class="elicit-question">Effort normal en tête : NG (permanent) et NQ (exploitation), en kN ? Ajoutez NW, NS si besoin. Le poids propre du poteau est ajouté automatiquement.</label>
+      <textarea class="elicit-textarea" data-name="normal_tete" placeholder="ex : NG = 400, NQ = 300"></textarea>
+    </div>
+
+    <div class="elicit-group" data-group="efforts_actions">
+      <label class="elicit-question">Moments d'extrémité (kN·m) dans le plan de h, par action : tête et pied. Mêmes signes si la courbure est simple, signes opposés si double courbure.</label>
+      <textarea class="elicit-textarea" data-name="moments_extremite" placeholder="ex : G : tête 20, pied −10 ; Q : tête 40, pied −20 (vide = aucun)"></textarea>
+    </div>
+
+    <div class="elicit-group" data-group="efforts_actions">
+      <label class="elicit-question">Autres efforts à placer : charges normales intermédiaires (à quelle hauteur z, en m, depuis le pied), charges horizontales ponctuelles ou réparties (vent, poussée), excentricités de charge, moments dans l'autre plan ?</label>
+      <textarea class="elicit-textarea" data-name="autres_efforts" placeholder="ex : NQ' = 100 kN à z = 1,5 m ; vent 12 kN/m réparti ; FQ = 250 kN à z = 2,5 m (vide = aucun)"></textarea>
+    </div>
+
+    <div class="elicit-group" data-group="efforts_directs">
+      <label class="elicit-question">Efforts ELU directs : NEd (kN), moment de tête et de pied (kN·m) dans le plan de h, et moment à mi-hauteur s'il y a des charges transversales ?</label>
+      <textarea class="elicit-textarea" data-name="efforts_directs" placeholder="ex : NEd = 3380 ; M_tête = 0 ; M_pied = 0"></textarea>
+    </div>
+
+    <div class="elicit-group" data-group="efforts_directs">
+      <label class="elicit-question">Effort normal quasi permanent N_qp (kN) et moments quasi permanents, pour φef ? (vide = φef = φ(∞,t0))</label>
+      <textarea class="elicit-textarea" data-name="quasi_permanent" placeholder="ex : N_qp = 1690"></textarea>
+    </div>
+
+    <div class="elicit-group">
+      <label class="elicit-question">Méthode de calcul du second ordre, si nécessaire ?</label>
+      <div class="elicit-pills" data-name="methode_2nd_ordre" data-multi="false">
+        <button type="button" class="elicit-pill" data-value="Courbure nominale">Courbure nominale (défaut)</button>
+        <button type="button" class="elicit-pill" data-value="Rigidité nominale">Rigidité nominale</button>
+      </div>
+    </div>
+
+  </div>
+  <div class="elicit-footer">
+    <button type="button" class="elicit-skip">Passer</button>
+    <button type="button" class="elicit-submit">Continuer</button>
+  </div>
+</form>

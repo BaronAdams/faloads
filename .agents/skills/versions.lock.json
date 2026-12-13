@@ -1,0 +1,819 @@
+{
+  "format_version": 1,
+  "snapshot_policy": "Latest local versions used for CaliSigma; no automatic upstream upgrade. Dependencies include conditional agent-level calls, not only Python imports.",
+  "skills": {
+    "ec1-calcul-au-vent": {
+      "description": "Vent horizontal EC1",
+      "origin": "project-authored",
+      "dependencies": [
+        "ec2-voile"
+      ],
+      "content_sha256": "3d26ded2f61a03298d253b4fe15f7c721d33efff272248085afea3b92cac0121",
+      "files": {
+        "SKILL.md": {
+          "sha256": "0420c86fe083094ff9e17c0a1b8e01756a735f3083acf5f781862266910343f2",
+          "bytes": 3875
+        },
+        "references/methode.md": {
+          "sha256": "5be70507265df8ffab7edeba5dd19d366e197357db8df3b2449a33a4a57dd880",
+          "bytes": 3427
+        },
+        "references/source.md": {
+          "sha256": "91c7e9c84e6b0aba050bbf2765f09875e3c363ba8e2574632561f0a16f401047",
+          "bytes": 400
+        },
+        "scripts/vent_ec1.py": {
+          "sha256": "7ad8f57a310ad721797027b34653b2843dcf19aafe931233ad5e3666c055c749",
+          "bytes": 2180
+        },
+        "tests/test_vent.py": {
+          "sha256": "0da711501350d835c236579d3b1e079c41d0917e8de6301009af6a636eba9b0a",
+          "bytes": 800
+        }
+      }
+    },
+    "ec2-compression-simple": {
+      "description": "Compression centrée EC2",
+      "origin": "user-upload",
+      "dependencies": [],
+      "content_sha256": "a57af98ef61d6a76dad9907435dc14d1de615fd1cffcfb894cddf23d957314e5",
+      "files": {
+        "SKILL.md": {
+          "sha256": "270d4c4354d07e594e4dab86fe3a9c027eafec9a8c47165a463438a92b7b0ca3",
+          "bytes": 10528
+        },
+        "assets/form-elicitation.html": {
+          "sha256": "e96c98b553a37a1cb8eb8c769bf6dccecf9e1be8d3357fe8177e8fe888be4719",
+          "bytes": 12272
+        },
+        "references/formulas.md": {
+          "sha256": "ae1550e9a6e23b18134e05829db4bce3e4e0bb6dcc876c4ab6896525de98f62a",
+          "bytes": 14849
+        },
+        "references/test-cases.md": {
+          "sha256": "d91c8332774fe71b604fb60285af7ec780ec7c396b0a9b06c7b10b8bdb354299",
+          "bytes": 7292
+        },
+        "scripts/compression_ec2.py": {
+          "sha256": "f656d1e89edd76328daac88d4a9364bb64d24fe95acd20225ebfddb1e10cec50",
+          "bytes": 22796
+        },
+        "scripts/example_corrige.json": {
+          "sha256": "6a42a8f6dc70cf42d4482c36d09ea88c32bc0065ebf01c18c3712961e5cc611f",
+          "bytes": 490
+        },
+        "scripts/example_corrige_arrondis_livre.json": {
+          "sha256": "8c9943f574d8370ea136f96d5ebc0286c8041ecc2b1f7d8d76571cfe0cd12474",
+          "bytes": 619
+        }
+      }
+    },
+    "ec2-effort-tranchant": {
+      "description": "Effort tranchant et dispositions transversales",
+      "origin": "user-upload",
+      "dependencies": [],
+      "content_sha256": "07d6646f38eb87ac9375626d23c212682918bb6b2eab138998a677e8942195fe",
+      "files": {
+        "SKILL.md": {
+          "sha256": "d4335790ae9872bb8e59a66af37da1a55224df39ddfde7f673135216b5cd7a27",
+          "bytes": 9470
+        },
+        "assets/form-elicitation.html": {
+          "sha256": "43a0a6abe9de69b964ee257aaf455f75d9062baab3c9ea26e76239b4ef6593f0",
+          "bytes": 14742
+        },
+        "references/formulas.md": {
+          "sha256": "36a1cafd1e5628b079d814f06034be1b7bba51558141712bd0c95b2719a682b3",
+          "bytes": 21156
+        },
+        "references/test-cases.md": {
+          "sha256": "7dbe22bca22e15f77ec84ae06409342ceac4ebeefaf575b721440ea0f9fe5c4a",
+          "bytes": 8115
+        }
+      }
+    },
+    "ec2-flexion-composee": {
+      "description": "Flexion composée et second ordre",
+      "origin": "user-upload",
+      "dependencies": [],
+      "content_sha256": "f1e28a43e7372c123bfa64f7405cfab1f46438e4f9568be7ef8ca6db33bfae88",
+      "files": {
+        "SKILL.md": {
+          "sha256": "3d9cdc36649c3b8decc786ee9c51df0c6b5a0a4bd43628e10663abf880c2d3a4",
+          "bytes": 14537
+        },
+        "assets/form-elicitation.html": {
+          "sha256": "d7bc89c01793c8628b5a30bb35131d3424c2234f7e08bf0a3b708520cac1a1a9",
+          "bytes": 15056
+        },
+        "references/formulas.md": {
+          "sha256": "4ed835751955f80691e583a1359c0be86efab534da819e4e28f7ffbbdeadffab",
+          "bytes": 23017
+        },
+        "references/test-cases.md": {
+          "sha256": "774f4acd0fa01e14b44bd74c00710a4893817c4f361a7a4032cb6384570fa602",
+          "bytes": 10785
+        },
+        "scripts/app2_rigidite.json": {
+          "sha256": "1ebdd06a61f4d8a04642a36c33dd994c0aa7f5dbb6a30a4835782684e61f2b86",
+          "bytes": 568
+        },
+        "scripts/app3_courbure.json": {
+          "sha256": "abc5f79db5254a857b9151910e031554ec2716c3511af9854848c4333681f149",
+          "bytes": 593
+        },
+        "scripts/app4_courbure_fluage.json": {
+          "sha256": "38aa9aa2a9aedfdd212ce92b879d48f7f041bbb1595a65266dd4c9dec43ab993",
+          "bytes": 624
+        },
+        "scripts/app5_dispense_invalidee.json": {
+          "sha256": "b62b0484088f6ccaf8d224bd1e5762dadbedf927a48db6c2a8fab6714dc0a510",
+          "bytes": 487
+        },
+        "scripts/example_1_arrondis_livre.json": {
+          "sha256": "465d32b44eb22660bc9d5e042929d92c79a85349596a19c5bd9c77188e5323f0",
+          "bytes": 580
+        },
+        "scripts/example_1_exact.json": {
+          "sha256": "da777147582889d258e2ca0cf687cbd8adef0262f65eb23915d9619f69dcebb2",
+          "bytes": 597
+        },
+        "scripts/example_2_arrondis_livre.json": {
+          "sha256": "8d29f69cdfb4e94fd96b8f930e25dfe3e60b1b0a97debbeb9c4c7de86fc79137",
+          "bytes": 575
+        },
+        "scripts/example_2_exact.json": {
+          "sha256": "c6955f3a813a73b10b3ba3f8a47a69c45a648bb52f3d8c25619eefc567a0433d",
+          "bytes": 456
+        },
+        "scripts/example_3_arrondis_livre.json": {
+          "sha256": "7cf0a019ce6d43c51ca67ae254301ded32b5b7c702ffe55639e7072323df795e",
+          "bytes": 544
+        },
+        "scripts/example_3_exact.json": {
+          "sha256": "cb53e96f5294c4216957625b39fe159b5222f67eb951457a0eabbd7ba7aa108b",
+          "bytes": 456
+        },
+        "scripts/example_4_comprimee_pivotC.json": {
+          "sha256": "b079b58ea48cfca90535d581eff72a5f509ef35e6e728437818cd74a6a5e4b95",
+          "bytes": 373
+        },
+        "scripts/example_5_comprimee_region2b.json": {
+          "sha256": "24a2a39ed238de7f909cd02e85474b21afc1ba2a81c365315cb42b79dcd333be",
+          "bytes": 374
+        },
+        "scripts/example_6_bascule_A_vers_C.json": {
+          "sha256": "068f45c8e7e4eae40f83a7b57ed3dc63f576ddc315d5efe8541aea9bfeb351fb",
+          "bytes": 374
+        },
+        "scripts/flexion_composee_ec2.py": {
+          "sha256": "6eca2185b722844243fccf85b5c6e0bea0a1d6571fee5a288b298e745a4cc0f4",
+          "bytes": 51317
+        },
+        "scripts/selftest.py": {
+          "sha256": "ebd1fa736395e74f78e4c574ac1fd2fcf66f9e3d8bdccecf1cd7a64d7212a36d",
+          "bytes": 9878
+        }
+      }
+    },
+    "ec2-flexion-simple": {
+      "description": "Flexion simple, vérifications ELS et complément fissuration/flèche",
+      "origin": "user-upload-with-project-amendments",
+      "dependencies": [],
+      "content_sha256": "e1e33baf8d71fd4aebdb0e6f43d84f553492d243435faf34c3949157ac342cb9",
+      "files": {
+        "SKILL.md": {
+          "sha256": "692ba143dca243b2997ccd604fc2b7b64e14231017f5beb4a61817f46466cecf",
+          "bytes": 7817
+        },
+        "assets/form-elicitation.html": {
+          "sha256": "3291a2e191862bea08ceff856abeb0c851f1ac7a160b4cb7555a706551688555",
+          "bytes": 14790
+        },
+        "references/els-fissuration-fleche.md": {
+          "sha256": "d43ff20e14b124f4aa18d821430753fa0c54f043038023dccf3c9efe66a70d89",
+          "bytes": 12086
+        },
+        "references/formulas.md": {
+          "sha256": "1ccbc29475bd15881b0dbb7ee2accc41c3991dee0ba6851ce827d8630e6364eb",
+          "bytes": 10399
+        },
+        "references/test-cases.md": {
+          "sha256": "0ab5bc794b120d32d1aee44f4a025e6ed18af7fa73c074e7de73a2ed2d306bca",
+          "bytes": 5204
+        }
+      }
+    },
+    "ec2-poteau-complet": {
+      "description": "Cascade de dimensionnement du poteau BA",
+      "origin": "user-upload",
+      "dependencies": [
+        "ec2-compression-simple",
+        "ec2-flexion-composee"
+      ],
+      "content_sha256": "4a7fcaedaa8464389643eac14f35fbdc37a73818c06aa9e808504dc3ff3cfebc",
+      "files": {
+        "SKILL.md": {
+          "sha256": "ea8b3b8a285b5cc407d63de999a10cffe912305e3ad4161a20b7b096253d2197",
+          "bytes": 11574
+        },
+        "assets/form-elicitation.html": {
+          "sha256": "349216666450f5ec7fc3c26eb6b74cb319cc74894344e4d27afd439f3e48eac5",
+          "bytes": 8540
+        },
+        "references/cascade-et-formules.md": {
+          "sha256": "885d4cdedd447a188f69a977f95fd099181b985fa2c382d9bdee97090eb82a5e",
+          "bytes": 7946
+        },
+        "references/modele-de-charges.md": {
+          "sha256": "6897f473eac544de26923dcad533e27125882567ee6061daebe00f4cd95d7802",
+          "bytes": 7083
+        },
+        "references/test-cases.md": {
+          "sha256": "ce6a3b16a165af35d9a88ef92bd19ab9e258776c67e6ec86ffdbeb969b65c2e0",
+          "bytes": 5439
+        },
+        "scripts/examples/ex_12_7_3_3.json": {
+          "sha256": "be4a2e6f13659c71d0e82d2e622cda84ba938f5a06c5f5d0e5274708d9ca3044",
+          "bytes": 508
+        },
+        "scripts/examples/ex_12_7_3_4.json": {
+          "sha256": "8c27fcf557618ec8030dad880cd4096659e00364d6e3044aa93b2129bbc4af0e",
+          "bytes": 692
+        },
+        "scripts/examples/ex_12_7_3_6.json": {
+          "sha256": "0520f98bbf5c396ac26fa42af9b0b79ce92f4ddce99b924efa514558ea828d18",
+          "bytes": 710
+        },
+        "scripts/examples/ex_12_9_1.json": {
+          "sha256": "4048fb4fe95256e46f4e833513710a2997b391f0f911a3309d0d9fac8ac38f5b",
+          "bytes": 794
+        },
+        "scripts/examples/ex_12_9_1_verification.json": {
+          "sha256": "3a1207029c6218787747c2dab724caf24114746d63145aed30dd050aa3451de7",
+          "bytes": 925
+        },
+        "scripts/examples/ex_12_9_2.json": {
+          "sha256": "98618bc4ee8dd1854a8e61881f24dc7fadacf3ccbfc61a4dd9b41d25ca698331",
+          "bytes": 997
+        },
+        "scripts/examples/ex_12_9_3.json": {
+          "sha256": "e1076f3a5fe4ee280634122f054bfcd5cc8e456a4c5ad339b07ca9f8af15d646",
+          "bytes": 864
+        },
+        "scripts/examples/ex_efforts_personnalises.json": {
+          "sha256": "97197faf0fab6ce6f885bec9ba2512b90eb681c4e365742f7485279028eaf3e3",
+          "bytes": 855
+        },
+        "scripts/examples/ex_poteau_trapu.json": {
+          "sha256": "1ac2193743cc3fbd39a987b9b82d1fdbc6389a3d3124de51a0d9145bb0da80a5",
+          "bytes": 603
+        },
+        "scripts/poteau_complet_ec2.py": {
+          "sha256": "4c1af8c2e750c38a644b6a123defbee50065b130d5d01be911843fe13d9d2f88",
+          "bytes": 44229
+        },
+        "scripts/selftest.py": {
+          "sha256": "d97620d6fd787d4c475b0c2c12c00c75d5c4e1bcdbe239f9ffe6a6ac3181bf41",
+          "bytes": 6370
+        },
+        "scripts/show.py": {
+          "sha256": "89a96f72ab3c300920fc10cea7ff7d28fd498fd4d0d44801ce45105418e5aa09",
+          "bytes": 2921
+        }
+      }
+    },
+    "ec2-poutre-complet": {
+      "description": "Poutre BA, enveloppes et épures",
+      "origin": "user-upload",
+      "dependencies": [
+        "ec2-flexion-simple",
+        "ec2-effort-tranchant"
+      ],
+      "content_sha256": "3f91685f1296ae0d5176e50e1f01b99b2fe094158d2cb3a4dd025610bf81ce49",
+      "files": {
+        "SKILL.md": {
+          "sha256": "955450b54c8f7ed80cb4f403bd11e5ca3d52ce4566dfede879da1df724e40229",
+          "bytes": 14218
+        },
+        "references/analyse-structurale.md": {
+          "sha256": "f89efab0fa898249876be07c5ede06aaeef02432e83f71b69593297a25baa4f0",
+          "bytes": 12282
+        },
+        "references/arret-barres.md": {
+          "sha256": "450110cd5d19fdd03d7589f12fd14d7173d38d8a74179c4be07761b724e5c89f",
+          "bytes": 11643
+        },
+        "references/repartition-armatures-transversales.md": {
+          "sha256": "d8a735603852c4b791a7c97f9f1819f59a6c4ac8bec2305d3345a622b0297b0e",
+          "bytes": 8313
+        },
+        "references/test-cases.md": {
+          "sha256": "d0664cb6f1325346b17492c1574035d0424d5b869383cec3508a81ef3264f14a",
+          "bytes": 10456
+        }
+      }
+    },
+    "ec2-torsion": {
+      "description": "Torsion EC2 et contrats avec flexion/cisaillement",
+      "origin": "project-authored",
+      "dependencies": [
+        "ec2-flexion-simple",
+        "ec2-effort-tranchant",
+        "ec2-poutre-complet",
+        "ec2-flexion-composee"
+      ],
+      "content_sha256": "66348bae40eb6ed9ae3ec9de97679b3d03d7527ffb6e579f5517cceae1bb0677",
+      "files": {
+        "README.md": {
+          "sha256": "e3d5720154cc9fc4f6ab5ce0283fea5eacbe52284aab8d876e37d789c6e93916",
+          "bytes": 1513
+        },
+        "SKILL.md": {
+          "sha256": "d31ddec41785cbea8c593a42cefd4e07d4d4478c4771e08165cceb98eaee10fb",
+          "bytes": 10201
+        },
+        "examples/auvent-design.json": {
+          "sha256": "34da343f087295812f1f99c554ddfc7e9d0b25b43e075b2651c9b1ad263bf6a3",
+          "bytes": 1683
+        },
+        "examples/auvent-loads.json": {
+          "sha256": "85a940d2746a06df929c935b6e8fd1d562886de7e784e8a963fa95ba70e916d1",
+          "bytes": 207
+        },
+        "examples/bridge-box-design.json": {
+          "sha256": "7b813b9ab99e96f6b5f856e06166e460270859795546b195d065715548514a67",
+          "bytes": 1710
+        },
+        "provenance.json": {
+          "sha256": "fc76aa9addf2ba8cdb17739cf185c065251a540694a93b005666a48a78b1039f",
+          "bytes": 397
+        },
+        "references/cours-et-errata.md": {
+          "sha256": "800651758b2833567e65fc361d88dc0384182fd52a497deccde95dba0c6f18df",
+          "bytes": 4189
+        },
+        "references/dependencies.md": {
+          "sha256": "b3051cae67830181fc4dcc409deca52e09d3719fae5cc264b572d969d55f35b7",
+          "bytes": 4701
+        },
+        "references/formulas.md": {
+          "sha256": "ba9f5737210fc556295e786f6ce8eeec0f5f1f590109c21a8b0fab31b05ac3e3",
+          "bytes": 7000
+        },
+        "references/integration-poutre.md": {
+          "sha256": "308791785a3bfade24337504ec3c35fea662d6e2a1074b2027bb3e4c1d9f467a",
+          "bytes": 3182
+        },
+        "references/test-cases.md": {
+          "sha256": "0b40da0f539dd2486b91d632f83d16b0ba23733a02aaae491cc5cc4b5c0d8820",
+          "bytes": 4346
+        },
+        "scripts/selftest.py": {
+          "sha256": "7f58421c12e5a47f527d031731a825133823d02278c88eca6aa0dcf83b5c7b4a",
+          "bytes": 9848
+        },
+        "scripts/torsion_ec2.py": {
+          "sha256": "6226f877062bc524061b2138494de305b8048e2dd3dd5cb23d1f46433e25c11c",
+          "bytes": 19653
+        }
+      }
+    },
+    "ec2-voile": {
+      "description": "Voile plein et chaînage BA",
+      "origin": "project-authored",
+      "dependencies": [
+        "ec2-flexion-composee",
+        "ec2-compression-simple",
+        "ec2-effort-tranchant",
+        "ec1-calcul-au-vent",
+        "ec2-poutre-complet"
+      ],
+      "content_sha256": "6909a2353f0cdd76621ced785dc78abccbd0eb706ed53e9567945620f7e24a85",
+      "files": {
+        "SKILL.md": {
+          "sha256": "f457faf1a51597a45c4337242e87c23d9abc455ce393870ba25b2509d3136fb1",
+          "bytes": 5062
+        },
+        "examples/chainage-CH.json": {
+          "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",
+          "bytes": 396
+        },
+        "examples/voile-plein.json": {
+          "sha256": "af14b9e78118ed4e3c02c688a4a97c2ecb8794542b493dbe52d04d22939bb152",
+          "bytes": 587
+        },
+        "references/exemple-et-errata.md": {
+          "sha256": "36f0e3e0be07588b16525f7eb3d31669d3518c2c5ca8432e8b3cfb941f486161",
+          "bytes": 1639
+        },
+        "references/methode.md": {
+          "sha256": "d12ced70c118bf6a0e02933f8a34555de3969e345bc67ccd0f539247609c0ffb",
+          "bytes": 5210
+        },
+        "references/source.md": {
+          "sha256": "4a9e009eb40947fd3a0ef4b1af4df023e846bc08de061a7db91a86da4ecf8231",
+          "bytes": 362
+        },
+        "scripts/chainage_ec2.py": {
+          "sha256": "7a265109edfa7a2f5f1eb6aa3c60d0428c868c70918b29db84d3e74908b26f49",
+          "bytes": 4838
+        },
+        "scripts/voile_ec2.py": {
+          "sha256": "f75dda4115bf5ca918c8e7fbda8bdf2f99f2693d199efbc403b00cc6a7a36cf2",
+          "bytes": 12618
+        },
+        "tests/test_reference.py": {
+          "sha256": "cf674e23dfcf0f344f7f04ae2c152bdcbe364000bf381b3a491ab47176abc52c",
+          "bytes": 977
+        }
+      }
+    },
+    "impeccable": {
+      "description": "UI/UX et revue de finition",
+      "origin": "upstream-installed",
+      "dependencies": [],
+      "upstream": {
+        "repository": "https://github.com/pbakaus/impeccable",
+        "commit": "2b86d9c07b97d4bed7de23583e1bd1e58dd2baae",
+        "skill_version": "4.9.1",
+        "engine_version": "0.1.24",
+        "license": "Apache-2.0"
+      },
+      "content_sha256": "fa479d5946f08bed82104b0f6ba8a68a2de8bdd9460d37e8108a0c9668cb7ca3",
+      "files": {
+        "INSTALLATION.json": {
+          "sha256": "abdf126bbb844d0614fec5adb7d2616c341125bf17e14e0e79cb579ba7eafe42",
+          "bytes": 483
+        },
+        "LICENSE": {
+          "sha256": "02bb8c3b4e70190e3986c0404ad2fd8d639b4f534252d82379cc1b502b6d1812",
+          "bytes": 10766
+        },
+        "NOTICE.md": {
+          "sha256": "c60a093c2845fd9fb82f9c6f742ece31f379f8190b535309d32d66c45ccffdcb",
+          "bytes": 503
+        },
+        "SKILL.md": {
+          "sha256": "233c81d5a07f0ed0c9d16d200057178b2e026c139c11ad1c161eadfb7ee467a8",
+          "bytes": 12769
+        },
+        "agents/impeccable_asset_producer.toml": {
+          "sha256": "4dbdb0cfdc2466961da6b22d200f3ec7bf8bb47c27448a2e6e3c03cdbf589831",
+          "bytes": 8429
+        },
+        "agents/impeccable_documenter.toml": {
+          "sha256": "4df1e09feae14414edb13c7c49b19b11861dbacba16426e93a828f700dfbada5",
+          "bytes": 3663
+        },
+        "agents/impeccable_finish_reviewer.toml": {
+          "sha256": "992a2f0308e5c33ec614a34fd50035ba078e43f9e0a018247f62e6b845b321a1",
+          "bytes": 16051
+        },
+        "agents/impeccable_manual_edit_applier.toml": {
+          "sha256": "4b01f4eb8a49fb00bc88248735c3b5442beb1791ec71d98e6d203f268a24010b",
+          "bytes": 7472
+        },
+        "agents/impeccable_motion_reviewer.toml": {
+          "sha256": "0067e7d3c4f52e8ff51ec94b960e2bed3917facdefee1ff91a4f1471fbd158b8",
+          "bytes": 6483
+        },
+        "agents/openai.yaml": {
+          "sha256": "ce9967ad70f99cf04456f3347c266723c2fbbb600267d10a822b7cd20562c321",
+          "bytes": 236
+        },
+        "reference/adapt.md": {
+          "sha256": "fa68e46b9d163923717da6b3826782ded4a4d32434553994b5dd10bdf08d7399",
+          "bytes": 11375
+        },
+        "reference/adapt.native.md": {
+          "sha256": "2455a2613e1fa29b986521c73cbad9424ccda70ef6cbe505779dbca5e16272a2",
+          "bytes": 3910
+        },
+        "reference/android.md": {
+          "sha256": "43780abcf10ac12a569d98001ae38af2b337727a0f7ce66268246ac1d54b5d34",
+          "bytes": 4203
+        },
+        "reference/animate.md": {
+          "sha256": "d314f507b836dcc0b71d8080f0a0677af3f45bf732dbcb06f398b76cdf15fe29",
+          "bytes": 8753
+        },
+        "reference/audit.md": {
+          "sha256": "c1cc198c61bf4cc32416210f490e9245ecf58d57c17d4a0659f79da0f6ffac2b",
+          "bytes": 11964
+        },
+        "reference/audit.native.md": {
+          "sha256": "6cc2f43ba8f8642292b59093c54d53fa5c45cd6813773dc5a08ed527dbd91346",
+          "bytes": 8883
+        },
+        "reference/bolder.md": {
+          "sha256": "05b78fb0595e4d5afbf5f17470c84e89cf82f205fea3a6e9b6d8d779b7c4aab1",
+          "bytes": 3566
+        },
+        "reference/clarify.md": {
+          "sha256": "173dd66abe65633910dcb04a51f40d6ff2a793f87088f022a02fc4cad24dd133",
+          "bytes": 4590
+        },
+        "reference/colorize.md": {
+          "sha256": "bc5f71f1129d0f2c310d913d07c8dc609a1d25644121bd78c308f42d52a0b9e9",
+          "bytes": 4537
+        },
+        "reference/component-review.md": {
+          "sha256": "10489e5265e49a4ef2737cd0e674c149ed41e1f703efe922e53ea3c91e833427",
+          "bytes": 8017
+        },
+        "reference/craft-floor.md": {
+          "sha256": "808a50e0e6c74617a07b0eaf7fd80f58d8e48a13f48e47c658c7534b1724e5c2",
+          "bytes": 5532
+        },
+        "reference/craft.md": {
+          "sha256": "9205e222bc6565b37fb504ceec93233c2d2a456802b69d16e6b1c44723907c4c",
+          "bytes": 555
+        },
+        "reference/critique-rubric.md": {
+          "sha256": "ba070404e3f61c62b40c25a5d096b803825408de12a0fbb559b1587c89692866",
+          "bytes": 19937
+        },
+        "reference/critique.md": {
+          "sha256": "945c46add59c1519b137263b1dc7b68d631f65f4e48c6bac1a944499dbbbdb42",
+          "bytes": 29982
+        },
+        "reference/degraded/asset-producer.md": {
+          "sha256": "cf726ce0c7dd1005078fbf560745d4114afe363319648cc9de42d1536370d117",
+          "bytes": 8630
+        },
+        "reference/degraded/documenter.md": {
+          "sha256": "5a175082e1357b20cbf25c965e18b520700aa441d9fdb76757cc43fc590b9305",
+          "bytes": 3834
+        },
+        "reference/degraded/finish-reviewer.md": {
+          "sha256": "cb47276e5195f65b42c54b693f8f9b2078f93b6aa55a301ada797790df2bf37b",
+          "bytes": 16200
+        },
+        "reference/degraded/manual-edit-applier.md": {
+          "sha256": "357b19acc7ef688c337a4f020633a49db23c84620b13636f9ff20d3ab934df1a",
+          "bytes": 7685
+        },
+        "reference/degraded/motion-reviewer.md": {
+          "sha256": "363003cd992724abdec08c30d54e79e33829d1938b5f875a7770be98d15e043f",
+          "bytes": 6666
+        },
+        "reference/delight.md": {
+          "sha256": "098a891028ce59c212b747d3c70468dd750aff7053a703d1336045ed31e0da7c",
+          "bytes": 3716
+        },
+        "reference/distill.md": {
+          "sha256": "dcf3b5ccf15d5d048114291129685faf9639d15f4def15ab0a68e4acdc1ef94a",
+          "bytes": 5695
+        },
+        "reference/doctor.md": {
+          "sha256": "33aff200de6f76a74b333d7ae4f7d2f4fc2a0da4c1a57264567d88eb8f33b52b",
+          "bytes": 5617
+        },
+        "reference/document.md": {
+          "sha256": "226b55902f9404a8862090f9f273e699a6088fb87dd034600bf0850dbc06ea5a",
+          "bytes": 28397
+        },
+        "reference/extract.md": {
+          "sha256": "5477ae97189e5c1236cee71a25a5ae50014429a5a2e6da28355c8021a6cdeddd",
+          "bytes": 3406
+        },
+        "reference/foundations.md": {
+          "sha256": "0d39efab1603887e258c982cc979861e8dcf25b306d2fa74bd4c847886b41d56",
+          "bytes": 7598
+        },
+        "reference/generate.md": {
+          "sha256": "11385badfb532196cec249e73bac2b7f58ada033ed8c4b02b9f0d64ddb46f0dc",
+          "bytes": 13221
+        },
+        "reference/harden.md": {
+          "sha256": "4167eb7fc456cdfe09ff0ac2dbcb5e59cee57e590137aab6cc8ec08aafb6d775",
+          "bytes": 10748
+        },
+        "reference/hooks.md": {
+          "sha256": "6e4baca40d38a3829b5140b6f21c7cd30610c2ee11336966d758017fe94899f6",
+          "bytes": 17759
+        },
+        "reference/init.md": {
+          "sha256": "c2826a6369f86a325e84edb324021753fa8331b86f22a23c884b0b36b7a15488",
+          "bytes": 12229
+        },
+        "reference/ios.md": {
+          "sha256": "40c87038b5f75147a5952a96237acf312a327bf70c1bcd8e0a5f064625ae9668",
+          "bytes": 3812
+        },
+        "reference/layout.md": {
+          "sha256": "0bc7d7971b3edf2acd0580e847458dc6d84129d90715b452799ace3bed815c7c",
+          "bytes": 5161
+        },
+        "reference/live-setup.md": {
+          "sha256": "1b4178820b9ffe559cde6e3d63ac8a0cbab1e8aeb72e9ef4c6ef69e41aab436d",
+          "bytes": 8447
+        },
+        "reference/live.md": {
+          "sha256": "bd9443e8ac4dfdefe17f7e5cd8402fbb7de42e89308783636fc40643de1f130c",
+          "bytes": 42122
+        },
+        "reference/mode-operate.md": {
+          "sha256": "7a52dd7a94ee75f6ae89542c86a1b6e1d306812b16e0d9dbf12d4acad44d148b",
+          "bytes": 4716
+        },
+        "reference/mode-persuade.md": {
+          "sha256": "21e78c8a77badb3f83290cd4577ed3b24bd4dd3b57136d7da75733d4f3ee9ac0",
+          "bytes": 3638
+        },
+        "reference/mode-read.md": {
+          "sha256": "a569989e6a3d6453b4c45e9474e162a15cc54e11732ac6baa7990a6e7cccc0b5",
+          "bytes": 4396
+        },
+        "reference/new-work-comp.md": {
+          "sha256": "4994bf8c6a74c623aeddd8b540e6278ffba5a35b6229d25fd4525aee30a29e1e",
+          "bytes": 14526
+        },
+        "reference/new-work-world.md": {
+          "sha256": "a0ca7486961f8154141c0382474f47b57d93a2c98a063ececdd6de72c4de946f",
+          "bytes": 19871
+        },
+        "reference/new-work.md": {
+          "sha256": "e4df7aae0564c28d7fe7d43332b8b5462e6903a6e20a65e910d9be28116c25e3",
+          "bytes": 32819
+        },
+        "reference/onboard.md": {
+          "sha256": "fde093391d5b8ce6a68c99c60be993f14486ec6be0bc12415fdc93b39c56c192",
+          "bytes": 7966
+        },
+        "reference/operate.md": {
+          "sha256": "a9d2203acd45ca33a13d5c68b02b23ed512425ac15f0e8438318ed124b43729d",
+          "bytes": 4145
+        },
+        "reference/optimize.md": {
+          "sha256": "092c85e5a644e6e528aaff0f341ee1ed57e012c195162fef0a5fc97605f9bb73",
+          "bytes": 7577
+        },
+        "reference/overdrive.md": {
+          "sha256": "ad0465df104431974d2cca39a910c84c72afad3addb1ddd4c8bf418dffdb653c",
+          "bytes": 9261
+        },
+        "reference/polish.md": {
+          "sha256": "81666fc7f783b4e3514db6554e713dc0479bd9cdedb06e93d15f8b579aae869a",
+          "bytes": 6646
+        },
+        "reference/quieter.md": {
+          "sha256": "e3bfcb08302cf14347f2a09de6460b1ec8df12dbf2c7d8474bede9a159298c3a",
+          "bytes": 5065
+        },
+        "reference/region-map.md": {
+          "sha256": "778cedc9199b407d3e23fa1041e38d548b00b1101a33517aa2a2eb299f9d0edc",
+          "bytes": 3361
+        },
+        "reference/routing.md": {
+          "sha256": "77ae09542fbc10aa4e8b119d6fd19359908a47c13c30068d6a150bfdb50e3e10",
+          "bytes": 3336
+        },
+        "reference/shape.md": {
+          "sha256": "a55f016c046cb6a27c55bd7f346375aeb506a755c4fbca19a5f92dbd42309c23",
+          "bytes": 3547
+        },
+        "reference/typeset.md": {
+          "sha256": "f943b43e009cedb13e97ab3c44049950b905b36b4325cfefc2155ea810d1b626",
+          "bytes": 7035
+        },
+        "reference/visualize.md": {
+          "sha256": "4a32d4f3eb29db217c210135680896f3e26907b2a9d53cc0126279116520af80",
+          "bytes": 14053
+        },
+        "scripts/VERSION": {
+          "sha256": "4a4f652678a28b9c8a2d3d89b6b865c84e328fdcb3e27c297c711c7e723073ed",
+          "bytes": 7
+        },
+        "scripts/command-metadata.json": {
+          "sha256": "c6dcbeed7f13152205ca022c8f24d08683770835083f0a7325261c1c2d5f215c",
+          "bytes": 8318
+        },
+        "scripts/data/font-index-failures.json": {
+          "sha256": "835f19a0a3812f3652dd6979a2ce5597f654fd01f26e1b420b92d5f42b997ce4",
+          "bytes": 2437
+        },
+        "scripts/data/font-index.json": {
+          "sha256": "47edbdfaf27073c47033d1ac7dfee881be49e2dcbda7671d1157300481dde6da",
+          "bytes": 1100013
+        },
+        "scripts/engine-checksums.txt": {
+          "sha256": "8b6e503413f838e9475d6b7253fac409468d23d8e74f23a2692276449a5d8b33",
+          "bytes": 787
+        },
+        "scripts/impeccable": {
+          "sha256": "9a82c1d8a5fc34b0edb3040cf25098c7c5a662e703118e99f96bacd543ed6d68",
+          "bytes": 13724,
+          "executable": true
+        },
+        "scripts/impeccable.cmd": {
+          "sha256": "34ce99f691c2380e27108915fe921e3c716bbe532d7a7cfce3b7f0d5c68dccdd",
+          "bytes": 15459
+        },
+        "scripts/live-browser-dom.js": {
+          "sha256": "4b379aff87ce0f485008a2b6a0dc711d00a869f5cf0ec2459279d6364fbf0c9e",
+          "bytes": 12283
+        },
+        "scripts/live-browser-ignores.js": {
+          "sha256": "ba8905ab865fde5162e34fc17eb80eba26cc990b319b14a6eed6ca89fd491897",
+          "bytes": 10423
+        },
+        "scripts/live-browser-session.js": {
+          "sha256": "e042339a54d4521fc47555b602013ed5b51410ec9d7d8878d99a526f5f237f68",
+          "bytes": 5838
+        },
+        "scripts/live-browser.js": {
+          "sha256": "718d8cef65b92222219a45ffd024230ffad7273ff368f80e41e9f4d56d3cbd96",
+          "bytes": 565828
+        },
+        "scripts/modern-screenshot.umd.js": {
+          "sha256": "bb36665889124a0b6e15f16045265737449c3bdcf2712cdb08af3cfa01563e2b",
+          "bytes": 29290
+        }
+      }
+    },
+    "unslop": {
+      "description": "Affinement visuel des interfaces",
+      "origin": "upstream-installed",
+      "dependencies": [],
+      "upstream": {
+        "repository": "https://github.com/heydamir/unslop",
+        "commit": "97daa3eb365670ea3f87ed85356cbfcee18105a5",
+        "license": "CC-BY-4.0"
+      },
+      "content_sha256": "570add4c0a074b8f45b4a83ae0f39cb0a381db3f23f54ef496bc05eec349f2cc",
+      "files": {
+        "CITATION.cff": {
+          "sha256": "05a1d33a8c94660a6240afa2adf2e0331abeccf178bf00827b8ebd7a4796fb11",
+          "bytes": 546
+        },
+        "INSTALLATION.json": {
+          "sha256": "5878343863a88f5046a58bb23b2ff2222c11f936594e31a32dc9d7837c7094da",
+          "bytes": 1821
+        },
+        "LICENSE": {
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+          "bytes": 18657
+        },
+        "SKILL.md": {
+          "sha256": "19afd7f1841316ddff3f854ea8ead675c738e08b30c41e51a8f1822fa0111947",
+          "bytes": 31658
+        },
+        "agents/openai.yaml": {
+          "sha256": "170d0b33a418d9d82beb7d15f8a91e314adef2edf53a81c37155b6f40dd52f06",
+          "bytes": 196
+        },
+        "references/effects.md": {
+          "sha256": "ded4f679e22843a8f68860e6cda0396fa8b8fa27202400e08337143b485c86a4",
+          "bytes": 4864
+        },
+        "references/refs/beacon-engraving.webp": {
+          "sha256": "44e7680e9c944f03c8fe45df999bdf74077a106925a8189eebf89e751e306e5b",
+          "bytes": 569124
+        },
+        "references/refs/meadow-3d.webp": {
+          "sha256": "84f526b68021a06fc6d32f162406fab6cc8074da1ef76d2ae4530e1b58219b14",
+          "bytes": 286608
+        },
+        "references/refs/story-dashboard-frames.webp": {
+          "sha256": "cfbf837e40b7626d5a5789dbce54f5c197aab303aa350d13a042048310717137",
+          "bytes": 187334
+        },
+        "references/refs/unslop-dashboard-after.webp": {
+          "sha256": "48067794f86b43dab20515b3810f245d67bff05d10bfa83c0f5885bee93cea52",
+          "bytes": 74724
+        },
+        "references/refs/unslop-hero-after.webp": {
+          "sha256": "92b2d796c5b6116a2039f5ca2b0f3edf700c92b41846b11b9501a4e32f72af6e",
+          "bytes": 223664
+        },
+        "references/refs.md": {
+          "sha256": "12a70ce17d574914ea69eb0809e5a9605de044df1b66619159c6d0b38d6b8353",
+          "bytes": 2458
+        },
+        "references/signs.md": {
+          "sha256": "6250d3c222c2aaa4ef4f31557d99d249e5be86d8720cd1157df14798caf1c8c4",
+          "bytes": 7038
+        },
+        "references/tokens.md": {
+          "sha256": "988b754612b3e2d42d87b1bbaca0b4a61f3e07a2b2eef782d3614e8fdb6db5b0",
+          "bytes": 6494
+        },
+        "references/visuals.md": {
+          "sha256": "7247da579d2d95ace1e051b867c757bd1e05aa02f3ab8dea0ead4cd4bf14d7d7",
+          "bytes": 8306
+        },
+        "scripts/snapshot.mjs": {
+          "sha256": "4b0c3639bd1c052fa1968c4bbe1b17acb5b108fd22ec70518628d9a4dbd5d6fa",
+          "bytes": 8271
+        },
+        "scripts/story.mjs": {
+          "sha256": "daef4d8eceb267535ef8db9964519154183234715a86bc2aa888ede0bd82ee72",
+          "bytes": 25382
+        }
+      }
+    }
+  },
+  "snapshot_date": "2026-12-13"
+}
