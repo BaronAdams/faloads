@@ -1,3 +1,5 @@
+import {isWallStudy, wallStudySchema} from "./rc/wall-model";
+import {wallStudySvg} from "./rc/wall-drawing";
 import { isRCModel, rcModelSchema } from "./rc/model";
 import { groundSlabSchema, groundSlabDrawing } from "./ground-slab";
 import { rcDrawing } from "./rc/drawing";
@@ -36,6 +38,10 @@ export function projectDrawing(
 ): string {
   if (project.type === "ground-slab")
     return groundSlabDrawing(groundSlabSchema.parse(project.data));
+  if(isWallStudy(project.data)) {
+    const parsed=wallStudySchema.safeParse(project.data);
+    if(parsed.success) return wallStudySvg(parsed.data);
+  }
   if (isRCModel(project.data)) {
     const parsed = rcModelSchema.safeParse(project.data);
     if (parsed.success) return rcDrawing(parsed.data);

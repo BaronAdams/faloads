@@ -21,3 +21,10 @@ writeFileSync(
   join(destination, "NOTICE.txt"),
   `Pyodide ${metadata.version} (${metadata.license}).\nSource: https://github.com/pyodide/pyodide/tree/0.27.7\nIncludes CPython (PSF license) and Emscripten runtime components.\n`,
 );
+
+// Install the reviewed wall skill into the offline worker package.
+for (const file of ["voile_ec2.py", "chainage_ec2.py"]) {
+  const dest=join(root,"public/ec2-engine/skills/ec2-voile/scripts",file);
+  mkdirSync(dirname(dest),{recursive:true});
+  copyFileSync(join(root,".agents/skills/ec2-voile/scripts",file),dest);
+}

@@ -1,4 +1,5 @@
 import {
+  descentWindForces,
   descentBeamWeights,
   descentLevelLoads,
   type DescentModel,
@@ -25,6 +26,7 @@ export function calculate(kind: string, model: unknown): unknown {
     m.quasi,
     {
       ...descentBeamWeights(m),
+      windForces: descentWindForces(m),
       perLevel: descentLevelLoads(m),
       reduction: m.reduction,
       selfWeight: true,

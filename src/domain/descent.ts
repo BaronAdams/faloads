@@ -1,3 +1,4 @@
+import { windSchema, windDefaults, windBuilding } from "./wind";
 import { z } from "zod";
 import { levelSchema } from "./levels";
 import { newLevel } from "./engineering";
@@ -16,6 +17,7 @@ export const descentSchema = z
     quasi: z.boolean(),
     reduction: reductionSchema.default("none"),
     sectionTypes: sectionTypesSchema,
+    wind: windSchema.optional(),
     zone: z.string(),
     region: z.string(),
     terrain: z.string(),
@@ -51,6 +53,7 @@ export function descentDefaults(
     quasi: false,
     reduction: "ec1",
     sectionTypes: sectionCatalogue(),
+    wind: windDefaults(),
     zone: "II",
     region: "Intérieure",
     terrain: "IIIb",
@@ -113,4 +116,27 @@ export function descentLevelLoads(model: DescentModel) {
         : 0,
     };
   });
+}
+
+/** Floors in isolated descent are stored roof → ground. */
+export function descentWind(model: DescentModel) {
+  if (model.kind !== "wall-load" || !model.wind) return null;
+  return windBuilding(
+    model.wind,
+    model.wind.x_m,
+    model.wind.y_m,
+    [...model.levels].reverse().map((l) => l.height),
+  );
+}
+export function descentWindForces(model: DescentModel) {
+  if (!model.wind || model.kind !== "wall-load") return undefined; // old studies retain explicit legacy mode
+  const r = descentWind(model);
+  if (!r) return model.levels.map(() => 0);
+  // One complete directional load case, never independent storey maxima.
+  const governing = r.directions.reduce((a, b) =>
+    a.baseMoment_kNm >= b.baseMoment_kNm ? a : b,
+  );
+  return [...governing.storeys]
+    .reverse()
+    .map((s) => s.force_kN * model.wind!.wallShare);
 }

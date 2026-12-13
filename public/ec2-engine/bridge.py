@@ -198,6 +198,9 @@ def document_requirements(m,r):
     return r
 
 def compute(m):
+    if m.get('kind') in ('rc-wall','rc-tie'):
+        module=load('wall_skill' if m['kind']=='rc-wall' else 'tie_skill', HERE/'skills/ec2-voile/scripts'/('voile_ec2.py' if m['kind']=='rc-wall' else 'chainage_ec2.py'))
+        return module.run(m)
     if m.get('legacy') and not m['legacy'].get('reviewed'):
         raise ValueError('Vérifiez et confirmez les données provenant de l’ancienne étude avant de calculer.')
     if m['kind']=='rc-column':return document_requirements(m,run_column(m))

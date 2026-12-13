@@ -28,7 +28,7 @@ test("creates from the project catalogue, autosaves edits and restores model pre
   const picker = page.getByRole("dialog", {
     name: "Quel projet voulez-vous créer ?",
   });
-  await expect(picker.locator(".picker-list > button")).toHaveCount(13);
+  await expect(picker.locator(".picker-list > button")).toHaveCount(14);
   await picker.getByRole("button", { name: /Analyse de poutres/ }).click();
   await expect(page).toHaveURL(/projects/);
   await createStudy(page, "Horizon — poutre principale");

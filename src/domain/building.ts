@@ -1,3 +1,4 @@
+import { windSchema, windDefaults, windBuilding } from "./wind";
 import {
   reductionSchema,
   reducedLive,
@@ -98,6 +99,7 @@ export const buildingSchema = z
     sectionTypes: sectionTypesSchema,
     floors: z.array(floorSchema).min(1).max(60),
     roof: roofSchema.optional(),
+    wind: windSchema.optional(),
     zone: z.string(),
     region: z.string(),
     terrain: z.string(),
@@ -215,6 +217,7 @@ export const buildingDefaults = (): BuildingModel => ({
   reduction: "ec1",
   sectionTypes: sectionCatalogue(),
   floors: [newFloor()],
+  wind: windDefaults(),
   zone: "II",
   region: "Intérieure",
   terrain: "IIIb",
@@ -720,19 +723,62 @@ export function mergePanels(f: Floor, a: string, b: string): Floor {
       p.group = group;
   return next;
 }
+export function buildingWind(model: BuildingModel) {
+  if (!model.wind?.enabled) return null;
+  const widths = model.floors.map((f) => ({
+    x: f.spanX.reduce((a, b) => a + b, 0),
+    y: f.spanY.reduce((a, b) => a + b, 0),
+  }));
+  if (
+    widths.some(
+      (w) =>
+        Math.abs(w.x - widths[0].x) > 1e-6 ||
+        Math.abs(w.y - widths[0].y) > 1e-6,
+    )
+  )
+    throw Error(
+      "Vent EC1 : les niveaux doivent avoir la même emprise rectangulaire. Le bâtiment à retraits nécessite une étude aérodynamique adaptée.",
+    );
+  return windBuilding(
+    model.wind,
+    widths[0].x,
+    widths[0].y,
+    model.floors.map((f) => f.height),
+  );
+}
 export function floorWind(model: BuildingModel, index: number) {
   const floor = model.floors[index],
     z =
       model.floors.slice(0, index).reduce((s, f) => s + f.height, 0) +
-      floor.height / 2,
-    width = (model.direction === 0 ? floor.spanY : floor.spanX).reduce(
-      (a, b) => a + b,
-      0,
-    );
+      floor.height / 2;
+  if (model.wind) {
+    const r = buildingWind(model);
+    const direction = r?.directions.reduce((a, b) =>
+        a.baseMoment_kNm >= b.baseMoment_kNm ? a : b,
+      ),
+      row = direction?.storeys[index];
+    return {
+      z,
+      pressure: row?.pressure_kPa ?? 0,
+      force: row?.forceElu_kN ?? 0,
+      method: r ? "EC1" : "disabled",
+      shear: 1.5 * (row?.shear_kN ?? 0),
+      moment: 1.5 * (row?.moment_kNm ?? 0),
+      axis: direction?.axis ?? "x",
+    };
+  }
+  const width = (model.direction === 0 ? floor.spanY : floor.spanX).reduce(
+    (a, b) => a + b,
+    0,
+  );
   return {
     z,
     pressure: windPressure(z),
     force: windPressure(z) * width * floor.height * 1.5,
+    method: "legacy",
+    shear: 0,
+    moment: 0,
+    axis: "x",
   };
 }
 

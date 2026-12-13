@@ -1,3 +1,4 @@
+import { isWallStudy, wallStudySchema } from "@/domain/rc/wall-model";
 import { isRCModel, rcModelSchema } from "@/domain/rc/model";
 import { isTauri } from "@tauri-apps/api/core";
 import type { Project } from "./storage";
@@ -8,6 +9,20 @@ export async function prepareReport(
   author: string,
 ): Promise<CalculationReport> {
   const generatedAt = new Date().toISOString();
+  if (isWallStudy(project.data)) {
+    const model = wallStudySchema.parse(project.data);
+    const { calculateRC } = await import("./rc-engine");
+    const { buildWallReport } = await import("@/domain/rc/wall-report");
+    const result = await calculateRC(model);
+    return buildWallReport(
+      project,
+      model,
+      result,
+      selection,
+      author,
+      generatedAt,
+    );
+  }
   if (isRCModel(project.data)) {
     const model = rcModelSchema.parse(project.data);
     const { calculateRC } = await import("./rc-engine");

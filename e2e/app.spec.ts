@@ -12,13 +12,16 @@ test.beforeEach(async ({ page }) => {
     throw e;
   });
 });
-test("the 13 project icons, typography, theme and project search are retained", async ({
+test("the 13 approved project icons plus the new tie icon, typography, theme and project search are retained", async ({
   page,
 }) => {
   await ready(page);
-  await expect(page.locator(".project-type-card")).toHaveCount(13);
+  await expect(page.locator(".project-type-card")).toHaveCount(14);
   for (const img of await page.locator(".project-type-card img").all()) {
-    await expect(img).toHaveJSProperty("naturalWidth", 352);
+    await expect(img).toHaveJSProperty(
+      "naturalWidth",
+      (await img.getAttribute("src"))?.includes("14A") ? 128 : 352,
+    );
   }
   expect(
     await page
@@ -196,13 +199,12 @@ test("building editing, deleted segments, floor duplication and results work", a
   ).toHaveCount(2);
   await expect(page.getByRole("dialog")).toContainText("Poutres et voiles");
 });
-test("the six remaining estimate projects expose editable inputs and computed results", async ({
+test("the five remaining estimate projects expose editable inputs and computed results", async ({
   page,
 }) => {
   test.setTimeout(90000);
   await ready(page);
   for (const type of [
-    "wall",
     "stairs",
     "ground-slab",
     "slab",
@@ -402,7 +404,7 @@ test("dashboard family filters, search reset and project picker work together", 
     page.getByRole("heading", { name: "Aucun type de projet trouvé" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
-  await expect(page.locator(".project-type-card")).toHaveCount(13);
+  await expect(page.locator(".project-type-card")).toHaveCount(14);
   await page
     .getByRole("link", { name: "Ouvrir un projet", exact: true })
     .click();

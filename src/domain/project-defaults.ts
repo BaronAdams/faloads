@@ -1,3 +1,4 @@
+import { rcWallDefaults, rcTieDefaults } from "./rc/wall-model";
 import { rcColumnDefaults, rcBeamDefaults } from "./rc/model";
 import { groundSlabDefaults } from "./ground-slab";
 import { beamPreset, framePreset } from "./analysis";
@@ -13,6 +14,8 @@ export function projectDefaults(
 ) {
   if (type === "ground-slab") return groundSlabDefaults();
   const fck = Number(preferences.concrete.match(/\d+/)?.[0] ?? 25);
+  if (type === "wall") return rcWallDefaults(fck);
+  if (type === "tie") return rcTieDefaults(fck);
   if (type === "column") return rcColumnDefaults(fck);
   if (type === "beam-size") return rcBeamDefaults(fck);
   if (type === "beam") return beamPreset();

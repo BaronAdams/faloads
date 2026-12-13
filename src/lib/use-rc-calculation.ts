@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { calculateRC, type RCResult } from "./rc-engine";
-import type { RCModel } from "@/domain/rc/model";
+import { calculateRC, type RCStudyModel, type RCResult } from "./rc-engine";
 import { studyAction } from "./study-events";
-export function useRCCalculation(model: RCModel) {
+export function useRCCalculation(model: RCStudyModel) {
   const { documentation, ...engineering } = model;
   const signature = JSON.stringify({
       ...engineering,

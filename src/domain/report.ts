@@ -1,3 +1,8 @@
+import { isWallStudy } from "./rc/wall-model";
+import { wallReportSteps } from "./rc/wall-report";
+import { windReportBlocks } from "./wind-report";
+import { descentWind, descentWindForces } from "./descent";
+import { buildingWind } from "./building";
 import { reportNumber } from "./report-format";
 import { isRCModel } from "./rc/model";
 import { groundSlabSteps, buildGroundSlabReport } from "./ground-slab-report";
@@ -74,12 +79,14 @@ export type CalculationReport = {
     id: string;
     title: string;
     detail: ReportDetail;
+    startNewPage?: boolean;
     blocks: ReportBlock[];
   }[];
 };
 const steps = (entries: [string, string, string][]): ReportStep[] =>
   entries.map(([id, title, description]) => ({ id, title, description }));
 export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
+  if (isWallStudy(data)) return wallReportSteps(data.kind === "rc-wall");
   if (type === "ground-slab") return groundSlabSteps;
   if (isRCModel(data)) return rcReportSteps(data.kind === "rc-column");
   if (type === "beam" || type === "frame")
@@ -192,7 +199,11 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
         "Porteurs les plus chargés",
         "Maximum par famille et cas de charges",
       ],
-      ["wind", "Vent par niveau", "Action simplifiée présentée séparément"],
+      [
+        "wind",
+        "Vent par niveau",
+        "Actions horizontales, exposition et cumulés séparés de G/Q",
+      ],
     ]);
   const common: [string, string, string][] = [
     [
@@ -282,7 +293,7 @@ export const defaultReportSelection = (
   Object.fromEntries(
     reportSteps(type, data).map((s) => [
       s.id,
-      isRCModel(data) ? "full" : "summary",
+      isRCModel(data) || isWallStudy(data) ? "full" : "summary",
     ]),
   );
 const f = (value: number, _digits = 3) => {
@@ -358,11 +369,11 @@ export function buildCalculationReport(
 ): CalculationReport {
   if (project.type === "ground-slab")
     return buildGroundSlabReport(project, selection, author, generatedAt);
-  if (isRCModel(project.data))
+  if (isRCModel(project.data) || isWallStudy(project.data))
     throw Error(
       "Le dimensionnement EC2 doit être recalculé avec le moteur local avant de préparer sa note.",
     );
-  const definitions = reportSteps(project.type),
+  const definitions = reportSteps(project.type, project.data),
     content: Content = {};
   if (!definitions.some((s) => selection[s.id]))
     throw Error("Sélectionnez au moins une étape pour votre note.");
@@ -897,6 +908,7 @@ export function buildCalculationReport(
       settings = descentLevelLoads(m);
     const rows = descent(m.levels, area, wall ? m.wallLength : 0, m.quasi, {
       perLevel: settings,
+      windForces: descentWindForces(m),
       reduction: m.reduction,
       selfWeight: true,
     });
@@ -1840,6 +1852,21 @@ export function buildCalculationReport(
         ),
       ],
     );
+  }
+  if (project.type === "wall-load") {
+    const m = descentSchema.parse(project.data);
+    if (m.wind) {
+      const blocks = windReportBlocks(m.wind, descentWind(m), m.wind.wallShare);
+      content.wind = { summary: blocks, full: blocks };
+      method += m.wind.enabled ? " · vent horizontal EC1" : " · vent désactivé";
+    }
+  } else if (project.type === "building") {
+    const m = buildingSchema.parse(project.data);
+    if (m.wind) {
+      const blocks = windReportBlocks(m.wind, buildingWind(m));
+      content.wind = { summary: blocks, full: blocks };
+      method += m.wind.enabled ? " · vent horizontal EC1" : " · vent désactivé";
+    }
   }
   return {
     project: project.name,

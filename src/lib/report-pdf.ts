@@ -255,8 +255,9 @@ export function reportDocument(
   for (const [i, s] of report.sections.entries()) {
     const id = `report-chapter-${i}`;
     if (
-      technical &&
-      (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id))
+      s.startNewPage ||
+      (technical &&
+        (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id)))
     )
       chapterStarts.add(id);
     const heading = {

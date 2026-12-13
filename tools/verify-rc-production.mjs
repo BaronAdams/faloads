@@ -51,7 +51,7 @@ try {
   await page.goto(url);
   await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
-  for (const type of ["column", "beam-size"]) {
+  for (const type of ["column", "beam-size", "wall", "tie"]) {
     await page.goto(`${url}/#/new/${type}`);
     await page
       .getByLabel("Nom du projet", { exact: true })
@@ -83,22 +83,34 @@ try {
         .getByRole("button", { name: "Appliquer les paramètres", exact: true })
         .click();
     }
+    const wallStudy = ["wall", "tie"].includes(type);
     await page
-      .getByRole("button", { name: "Calculer le dimensionnement", exact: true })
+      .getByRole("button", {
+        name: wallStudy ? "Lancer le calcul" : "Calculer le dimensionnement",
+        exact: true,
+      })
       .click();
-    await expect(page.locator(".rc-workspace-status")).toContainText(
-      "Calcul actualisé",
-      { timeout: 120000 },
-    );
-    await page
-      .getByRole("button", { name: "Ouvrir les résultats", exact: true })
-      .click();
-    await expect(page.getByTestId("rc-results")).toContainText(
-      type === "column" ? "4 HA12" : "2 HA16",
-    );
-    await page
-      .getByRole("button", { name: "Revenir au schéma", exact: true })
-      .click();
+    await expect(
+      page.locator(wallStudy ? ".wall-study-status" : ".rc-workspace-status"),
+    ).toContainText("Calcul actualisé", { timeout: 120000 });
+    if (wallStudy) {
+      await expect(page.locator(".wall-results-body")).toContainText(
+        "Section réelle",
+      );
+      await page
+        .getByRole("button", { name: "Fermer les résultats", exact: true })
+        .click();
+    } else {
+      await page
+        .getByRole("button", { name: "Ouvrir les résultats", exact: true })
+        .click();
+      await expect(page.getByTestId("rc-results")).toContainText(
+        type === "column" ? "4 HA12" : "2 HA16",
+      );
+      await page
+        .getByRole("button", { name: "Revenir au schéma", exact: true })
+        .click();
+    }
     await page
       .getByRole("button", { name: "Préparer la note de calcul", exact: true })
       .click();

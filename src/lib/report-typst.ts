@@ -101,6 +101,7 @@ export async function generateReportTypst(input: CalculationReport) {
   ];
   const sheets: Extract<ReportBlock, { kind: "plan" }>[] = [];
   for (const [sectionIndex, s] of report.sections.entries()) {
+    if (s.startNewPage) source.push("#pagebreak(weak: true)\n\n");
     source.push(
       `= ${sectionIndex + 1}. ${text(s.title)}\n\n#text(size: 7pt, fill: rgb("000000"))[${s.detail === "full" ? "Démarche complète" : "Synthèse"}]\n\n`,
     );

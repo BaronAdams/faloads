@@ -1,0 +1,30 @@
+{
+  "role": "CH",
+  "geometry": {
+    "length_m": 4,
+    "b_m": 0.2,
+    "h_m": 0.2,
+    "influence_m": 1,
+    "continuityConfirmed": true
+  },
+  "materials": {
+    "fck": 25,
+    "fyk": 500
+  },
+  "loads": {
+    "NEd_kN": 0
+  },
+  "detailing": {
+    "cnom_mm": 30,
+    "dg_mm": 20,
+    "diameters_mm": [
+      8,
+      10,
+      12,
+      14,
+      16,
+      20
+    ],
+    "linkPhi_mm": 6
+  }
+}

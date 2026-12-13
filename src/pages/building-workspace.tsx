@@ -93,7 +93,12 @@ import { useWorkspace } from "@/lib/workspace";
 import { studyAction } from "@/lib/study-events";
 import { type Project } from "@/lib/storage";
 import { fmt, uid } from "@/lib/utils";
-import { WindFields } from "./descent-page";
+import {
+  WindFields,
+  WindResults,
+  guardWindChanges,
+} from "@/components/wind-fields";
+import { buildingWind } from "@/domain/building";
 export function BuildingPage({ project }: { project?: Project }) {
   const [annotations, setAnnotations] = useState(defaultBuildingAnnotations),
     [orbitAxis, setOrbitAxis] = useState<OrbitAxis>("auto"),
@@ -426,6 +431,7 @@ export function BuildingPage({ project }: { project?: Project }) {
   };
   useEditorKeys(actions);
   const run = async () => {
+    if (!guardWindChanges()) return;
     const invalid = document.querySelector<HTMLInputElement>("input:invalid");
     if (invalid) return invalid.reportValidity();
     if (validateBuilding(model).some((issue) => issue.severity === "error")) {
@@ -835,7 +841,13 @@ export function BuildingPage({ project }: { project?: Project }) {
         les charges dans l’ordre inverse. La dégression concerne les porteurs
         verticaux ; les poutres conservent Q entier.
       </Notice>
-      <WindFields value={model} onChange={(v) => commit({ ...model, ...v })} />
+      <WindFields
+        value={model}
+        onChange={(v) => commit({ ...model, ...v })}
+        heights={model.floors.map((f) => f.height)}
+        x_m={model.floors[0].spanX.reduce((a, b) => a + b, 0)}
+        y_m={model.floors[0].spanY.reduce((a, b) => a + b, 0)}
+      />
     </>
   );
   useDesktopCommands({
@@ -1641,7 +1653,9 @@ export function BuildingPage({ project }: { project?: Project }) {
         <EditorFooter>
           <Button
             data-tour="parameters-done"
-            onClick={() => openParameters(false)}
+            onClick={() => {
+              if (guardWindChanges()) openParameters(false);
+            }}
           >
             Valider les paramètres
           </Button>
@@ -1816,7 +1830,13 @@ export function BuildingPage({ project }: { project?: Project }) {
                     <thead>
                       <tr>
                         <th>Niveau</th>
-                        <th>Vent simplifié · kN</th>
+                        <th>
+                          {model.wind?.enabled
+                            ? "Vent EC1 ELU · kN"
+                            : model.wind
+                              ? "Vent désactivé · kN"
+                              : "Vent historique · kN"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1830,6 +1850,9 @@ export function BuildingPage({ project }: { project?: Project }) {
                   </table>
                 </div>
               </Panel>
+              {model.wind && calculation.fresh && (
+                <WindResults result={buildingWind(model)} />
+              )}
               <Notice>
                 Descente gravitaire par surfaces d’influence et réactions de
                 poutres isostatiques. Poids propres des sections entières inclus

@@ -52,7 +52,14 @@ export const projectTypes = [
     id: "wall",
     icon: "08C",
     label: "Voile",
-    description: "Épaisseur et section de voile en béton armé",
+    description: "EC2 : stabilité, bandes comprimées et nappes de ferraillage",
+    family: "Dimensionnement Béton Armé",
+  },
+  {
+    id: "tie",
+    icon: "14A",
+    label: "Chaînage",
+    description: "EC2 : continuité, traction et armatures de liaison",
     family: "Dimensionnement Béton Armé",
   },
   {

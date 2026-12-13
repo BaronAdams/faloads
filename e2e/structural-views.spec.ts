@@ -170,7 +170,7 @@ test("reinforced concrete design is named consistently and retains honest method
     .getByRole("group", { name: "Filtrer les types de projets" })
     .getByRole("button", { name: "Dimensionnement Béton Armé", exact: true })
     .click();
-  await expect(page.locator(".project-type-card")).toHaveCount(8);
+  await expect(page.locator(".project-type-card")).toHaveCount(9);
   await expect(
     page.getByRole("heading", {
       name: "Dimensionnement Béton Armé",

@@ -1,3 +1,9 @@
+import {
+  WindFields,
+  WindResults,
+  guardWindChanges,
+} from "@/components/wind-fields";
+import { descentWind } from "@/domain/descent";
 import { SectionTypes } from "@/components/desktop-tools";
 import { DescentLevelFields } from "@/components/descent-level-fields";
 import { reductionOptions, type Reduction } from "@/domain/load-reduction";
@@ -91,6 +97,7 @@ export function DescentPage({
   const rows = calculation.result ?? [],
     base = rows[rows.length - 1];
   const run = async () => {
+    if (!guardWindChanges()) return;
     if (await calculation.run()) {
       setVisited(4);
       setStep(4);
@@ -98,6 +105,7 @@ export function DescentPage({
   };
   const patch = (p: Partial<DescentModel>) => setModel({ ...model, ...p });
   const advance = (next: number) => {
+    if (next > step && !guardWindChanges()) return;
     if (next > step) {
       const invalid = document.querySelector<HTMLInputElement>("input:invalid");
       if (invalid) {
@@ -250,7 +258,14 @@ export function DescentPage({
                 sont inclus. À l’étape Niveaux, vous pouvez adapter l’aire et
                 les poutres à chaque étage.
               </Notice>
-              {wall && <WindFields value={model} onChange={patch} />}
+              {wall && (
+                <WindFields
+                  value={model}
+                  onChange={patch}
+                  wall
+                  heights={[...model.levels].reverse().map((l) => l.height)}
+                />
+              )}
             </div>
           </div>
         )}
@@ -634,26 +649,34 @@ export function DescentPage({
                             : columnPredim(r.nElu, model.concrete, model.code)
                                 .side}
                         </td>
-                        {wall && (
-                          <td>
-                            {fmt(r.windElu)}
-                            {r.windDominant ? " · dominant" : ""}
-                          </td>
-                        )}
+                        {wall && <td>{fmt(r.windElu)}</td>}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             </Panel>
-            {wall && (
-              <Notice>
-                Vent simplifié : qp(z) = max(0,45 ; 0,55 + 0,032z) kN/m², à
-                mi-hauteur de chaque niveau. Le seuil « dominant » vaut 15 % de
-                N_ELU. Les efforts de vent sont présentés séparément des charges
-                verticales.
-              </Notice>
-            )}
+            {wall &&
+              (model.wind ? (
+                calculation.fresh ? (
+                  <WindResults
+                    result={descentWind(model)}
+                    share={model.wind.wallShare}
+                  />
+                ) : (
+                  <Notice danger>
+                    Calcul non actualisé : relancez le calcul pour consulter le
+                    vent.
+                  </Notice>
+                )
+              ) : (
+                <Notice>
+                  Vent historique simplifié : qp(z) = max(0,45 ; 0,55 + 0,032z)
+                  kN/m², à mi-hauteur de chaque niveau. Le seuil « dominant »
+                  vaut 15 % de N_ELU. Les efforts de vent sont présentés
+                  séparément des charges verticales.
+                </Notice>
+              ))}
             <Notice>
               Les sections affichées sont des estimations initiales. Les poids
               propres sont inclus. Les vérifications de flambement, flexion
@@ -748,57 +771,5 @@ export function DescentPage({
         )}
       </footer>
     </div>
-  );
-}
-export function WindFields({
-  value,
-  onChange,
-}: {
-  value: { zone: string; region: string; terrain: string; direction: number };
-  onChange: (
-    v: Partial<{
-      zone: string;
-      region: string;
-      terrain: string;
-      direction: number;
-    }>,
-  ) => void;
-}) {
-  return (
-    <Panel title="Contexte du vent">
-      <FormGrid>
-        <Choice
-          label="Zone"
-          value={value.zone}
-          options={["I", "II", "III", "IV"]}
-          onChange={(zone) => onChange({ zone })}
-        />
-        <Choice
-          label="Région"
-          value={value.region}
-          options={["Intérieure", "Littorale"]}
-          onChange={(region) => onChange({ region })}
-        />
-        <Choice
-          label="Terrain"
-          value={value.terrain}
-          options={["0", "II", "IIIa", "IIIb", "IV"]}
-          onChange={(terrain) => onChange({ terrain })}
-        />
-        <Choice
-          label="Direction"
-          value={String(value.direction)}
-          options={[
-            { value: "0", label: "X" },
-            { value: "90", label: "Y" },
-          ]}
-          onChange={(v) => onChange({ direction: Number(v) })}
-        />
-      </FormGrid>
-      <p className="hint">
-        Ces informations décrivent le contexte. Le modèle de vent simplifié
-        conservé du logiciel d’origine dépend uniquement de la hauteur.
-      </p>
-    </Panel>
   );
 }

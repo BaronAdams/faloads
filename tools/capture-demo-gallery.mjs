@@ -97,7 +97,8 @@ try {
         building: "Résidence R+2 — modèle structural",
         column: "Poteau P1 — flexion composée",
         "beam-size": "Poutre B1 — béton armé",
-        wall: "Voile V2 — pré-étude",
+        wall: "Voile V2 — béton armé",
+        tie: "Chaînage CH1 — continuité",
         stairs: "Escalier du hall — pré-étude",
         "ground-slab": "Dallage atelier — pré-étude",
         slab: "Plancher haut — pré-étude",
@@ -143,7 +144,7 @@ try {
         return {
           id: "demo-" + t.id,
           type: t.id,
-          name: names[t.id],
+          name: names[t.id] ?? t.label,
           data,
           updatedAt: new Date().toISOString(),
         };
@@ -156,14 +157,9 @@ try {
       ...p,
       imageDesktop: `desktop/${String(index + 1).padStart(2, "0")}-${p.type}.png`,
       imageMobile: `mobile/${String(index + 1).padStart(2, "0")}-${p.type}.png`,
-      scope: [
-        "wall",
-        "stairs",
-        "ground-slab",
-        "slab",
-        "retaining",
-        "footing",
-      ].includes(p.type)
+      scope: ["stairs", "ground-slab", "slab", "retaining", "footing"].includes(
+        p.type,
+      )
         ? "Pré-étude / estimation : pas un dimensionnement BA complet."
         : "Module de calcul",
     }));
@@ -210,6 +206,18 @@ try {
           "Calcul actualisé",
           { timeout: 120000 },
         );
+      }
+      if (["wall", "tie"].includes(p.type)) {
+        await page
+          .getByRole("button", { name: "Lancer le calcul", exact: true })
+          .click();
+        await expect(page.locator(".wall-study-status")).toContainText(
+          "Calcul actualisé",
+          { timeout: 120000 },
+        );
+        await page
+          .getByRole("button", { name: "Fermer les résultats", exact: true })
+          .click();
       }
       const file = `${String(index + 1).padStart(2, "0")}-${p.type}.png`;
       await page.locator(".project-header-toolbar").evaluateAll((elements) =>
@@ -277,10 +285,7 @@ try {
       if (!mobile) {
         if (!["column", "beam-size"].includes(p.type)) {
           const bytes = await page.evaluate(async (id) => {
-            const [
-              { buildCalculationReport, reportSteps },
-              { generateReportPdf },
-            ] = await Promise.all([
+            const [{ reportSteps }, { generateReportPdf }] = await Promise.all([
               import("/src/domain/report.ts"),
               import("/src/lib/report-pdf.ts"),
             ]);
@@ -293,7 +298,8 @@ try {
                 "full",
               ]),
             );
-            const report = buildCalculationReport(
+            const { prepareReport } = await import("/src/lib/report-export.ts");
+            const report = await prepareReport(
               project,
               selection,
               "Démonstration — données illustratives",

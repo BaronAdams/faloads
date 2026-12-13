@@ -19,8 +19,8 @@ describe("Dallage sur terre-plein", () => {
     expect(p.minimumCm).toBe(15);
     expect(p.thicknessOk).toBe(false);
   });
-  it("keeps the catalogue at 13 projects and preserves old balcony studies", () => {
-    expect(projectTypes).toHaveLength(13);
+  it("keeps the catalogue at 14 projects and preserves old balcony studies", () => {
+    expect(projectTypes).toHaveLength(14);
     expect(projectTypes.some((t) => String(t.id) === "balcony")).toBe(false);
     expect(typeInfo("ground-slab").icon).toBe("10D");
     const project = {

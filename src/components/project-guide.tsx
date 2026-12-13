@@ -74,7 +74,7 @@ const stepsFor = (type: ProjectType, rc = false): Step[] => {
       },
       save,
     ];
-  if (rc && (type === "column" || type === "beam-size"))
+  if (rc && ["column", "beam-size", "wall", "tie"].includes(type))
     return [
       {
         target: "parameters",

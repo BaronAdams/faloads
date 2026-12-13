@@ -166,6 +166,7 @@ export function descent(
   wallLength = 0,
   quasi = false,
   options: {
+    windForces?: number[];
     reduction?: Reduction;
     primary?: number;
     secondary?: number;
@@ -210,7 +211,7 @@ export function descent(
       }));
     const reduced = reducedLive(live, options.reduction);
     const q = reduced.q;
-    w += localWall ? windPressure(elevations[i]) * localWall * level.height : 0;
+    w += options.windForces?.[i] ?? (localWall ? windPressure(elevations[i]) * localWall * level.height : 0);
     return {
       id: level.id,
       label: level.label,

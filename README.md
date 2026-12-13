@@ -32,6 +32,8 @@ Le layout natif desktop dispose d’un atelier distinct du navigateur. Les édit
 
 La création et les modifications sont enregistrées automatiquement. Les [aperçus des projets et notes de calcul PDF configurables](docs/projects-and-calculation-notes.md) présentent la bibliothèque, les validations et le choix des étapes du rapport.
 
+Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
+
 ## Builds GitHub Actions
 
 Les workflows s’exécutent sur les pull requests, les pushes sur `main`, et manuellement après leur intégration à `main`. Les téléchargements se trouvent dans **Actions → run terminé → Artifacts** et restent disponibles 14 jours.

@@ -1,4 +1,10 @@
+import {
+  wallStudySchema,
+  isWallStudy,
+  type WallStudyModel,
+} from "@/domain/rc/wall-model";
 import { rcModelSchema, type RCModel } from "@/domain/rc/model";
+export type RCStudyModel = RCModel | WallStudyModel;
 export type RCCheck = {
   name: string;
   ok: boolean;
@@ -8,7 +14,7 @@ export type RCCheck = {
   element?: string;
 };
 export interface RCResult {
-  kind: "rc-column" | "rc-beam";
+  kind: "rc-column" | "rc-beam" | "rc-wall" | "rc-tie";
   all_ok: boolean;
   scope_complete: boolean;
   checks: RCCheck[];
@@ -24,7 +30,7 @@ let worker: Worker | undefined,
 const pending = new Map<
   number,
   {
-    model: RCModel;
+    model: RCStudyModel;
     resolve: (r: RCResult) => void;
     reject: (e: Error) => void;
     phase?: (p: string) => void;
@@ -32,7 +38,7 @@ const pending = new Map<
   }
 >();
 async function fallback(
-  model: RCModel,
+  model: RCStudyModel,
   phase?: (p: string) => void,
 ): Promise<RCResult> {
   const { runLocalRC, rcError } = await import("./rc-runtime");
@@ -53,10 +59,12 @@ function bootFailure() {
   pending.clear();
 }
 export async function calculateRC(
-  input: RCModel,
+  input: RCStudyModel,
   onPhase?: (phase: string) => void,
 ): Promise<RCResult> {
-  const parsed = rcModelSchema.safeParse(input);
+  const parsed = isWallStudy(input)
+    ? wallStudySchema.safeParse(input)
+    : rcModelSchema.safeParse(input);
   if (!parsed.success)
     throw Error(parsed.error.issues[0]?.message ?? "Données EC2 invalides.");
   const model = parsed.data;

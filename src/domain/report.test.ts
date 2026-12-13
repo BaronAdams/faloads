@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { isWallStudy } from "./rc/wall-model";
+import { buildWallReport } from "./rc/wall-report";
 import { predimDefaults } from "./predim";
 import { describe, it, expect } from "vitest";
 import { projectTypes } from "./projects";
@@ -32,28 +35,53 @@ describe("Type-specific calculation notes", () => {
     ({ id }) => {
       const p = project(id),
         selection = Object.fromEntries(
-          reportSteps(id).map((s) => [s.id, "full" as const]),
+          reportSteps(id, p.data).map((s) => [s.id, "full" as const]),
         );
-      const report = buildCalculationReport(
-        p,
-        selection,
-        "Agence témoin",
-        "2026-11-26T10:00:00.000Z",
-      );
-      expect(report.sections.map((s) => s.id)).toEqual(
-        reportSteps(id).map((s) => s.id),
-      );
+      const report = isWallStudy(p.data)
+        ? buildWallReport(
+            p,
+            p.data,
+            JSON.parse(
+              execFileSync("python3", ["public/ec2-engine/bridge.py"], {
+                input: JSON.stringify(p.data),
+                encoding: "utf8",
+              }),
+            ),
+            selection,
+            "Agence témoin",
+            "2026-11-26T10:00:00.000Z",
+          )
+        : buildCalculationReport(
+            p,
+            selection,
+            "Agence témoin",
+            "2026-11-26T10:00:00.000Z",
+          );
+      expect(report.sections.map((s) => s.id)).toEqual([
+        ...reportSteps(id, p.data).map((s) => s.id),
+        ...(isWallStudy(p.data) ? ["scope"] : []),
+      ]);
       expect(report.sections.every((s) => s.blocks.length > 0)).toBe(true);
       const formulas = report.sections
         .flatMap((s) => s.blocks)
         .filter((b) => b.kind === "formula");
-      expect(formulas.length).toBeGreaterThan(0);
+      expect(
+        formulas.length ||
+          report.sections
+            .flatMap((s) => s.blocks)
+            .filter((b) => b.kind === "calculation").length,
+      ).toBeGreaterThan(0);
       for (const b of formulas) {
         if (b.kind !== "formula") throw Error();
         const svg = latexSvg(b.latex);
         expect(svg.svg).toContain("<svg");
         expect(svg.svg).not.toContain("merror");
         expect(svg.width).toBeGreaterThan(0);
+      }
+      for (const b of report.sections.flatMap((s) => s.blocks)) {
+        if (b.kind !== "calculation") continue;
+        for (const expression of [b.formula, b.substitution, b.result])
+          expect(latexSvg(expression).svg).not.toContain("merror");
       }
       expect(reportDocument(report).info?.creator).toBe("CaliSigma Structural");
     },

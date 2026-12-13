@@ -1,3 +1,5 @@
+import { WallStudyPage } from "@/pages/wall-study-page";
+import { isWallStudy } from "@/domain/rc/wall-model";
 import { RCProjectPage } from "@/pages/rc-project-page";
 import { isRCModel } from "@/domain/rc/model";
 import { DesktopMenu } from "@/components/desktop-menu";
@@ -63,7 +65,7 @@ function Shell() {
     : workspace.projects.find((p) => location.pathname === `/project/${p.id}`)
         ?.type;
   const workbench =
-    ["beam", "frame", "building"].includes(projectType ?? "") ||
+    ["beam", "frame", "building", "wall", "tie"].includes(projectType ?? "") ||
     isRCModel(
       workspace.projects.find((p) => location.pathname === `/project/${p.id}`)
         ?.data,
@@ -266,6 +268,8 @@ function ProjectRoute() {
       <GroundSlabPage project={project} />
     ) : actual === "building" ? (
       <BuildingPage project={project} />
+    ) : actual === "wall" || actual === "tie" ? (
+      <WallStudyPage type={actual} project={project} />
     ) : (actual === "column" || actual === "beam-size") &&
       isRCModel(project?.data) ? (
       <RCProjectPage type={actual} project={project} />
@@ -275,7 +279,7 @@ function ProjectRoute() {
   return (
     <ProjectGuide
       type={actual}
-      rc={isRCModel(project?.data)}
+      rc={isRCModel(project?.data) || isWallStudy(project?.data)}
       existing={!!project && !location.state?.createdStudy}
     >
       {content}

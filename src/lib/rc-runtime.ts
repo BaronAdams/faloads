@@ -2,6 +2,8 @@
 let initialized: Promise<any> | undefined;
 const files = [
   "bridge.py",
+  "skills/ec2-voile/scripts/voile_ec2.py",
+  "skills/ec2-voile/scripts/chainage_ec2.py",
   "beam_sections.py",
   "beam_reinforcement.py",
   "beam_anchorage.py",

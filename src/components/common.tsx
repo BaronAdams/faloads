@@ -141,7 +141,7 @@ export function ProjectIcon({
   return (
     <img
       className="project-icon"
-      src={`/project-icons/${t.icon}-${resolvedTheme === "light" ? "light" : "dark"}.png`}
+      src={`/project-icons/${t.icon}-${resolvedTheme === "light" ? "light" : "dark"}.${type === "tie" ? "svg" : "png"}`}
       width={size}
       height={size}
       alt=""
