@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { soilLayerSchema } from "./foundation-soil";
 import { bearing, menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
 import { steel } from "../../.agents/skills/ec2-semelle/scripts/steel";
 
@@ -10,6 +11,7 @@ export const foundationSchema = z.object({
   casting: z.enum(["blinding", "soil"]).default("blinding"),
   settlement: z.boolean(),
   soilReference: reference,
+  soilLayers: z.array(soilLayerSchema).max(16).default([]),
   settlementReference: reference,
   stabilityReference: reference,
   differentialReference: reference,
@@ -50,6 +52,7 @@ export const foundationDefaults = (): Foundation => ({
   casting: "blinding",
   settlement: false,
   soilReference: "",
+  soilLayers: [],
   settlementReference: "",
   stabilityReference: "",
   differentialReference: "",

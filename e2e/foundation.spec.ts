@@ -40,7 +40,7 @@ test("Semelle · sol avant BA et péremption", async ({ page }) => {
   const dialog = page.getByRole("dialog", {
     name: "Préparer la note de calcul",
   });
-  await expect(dialog.getByRole("checkbox")).toHaveCount(6);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(7);
   for (const radio of await dialog
     .getByRole("radio", { name: "Démarche complète" })
     .all())

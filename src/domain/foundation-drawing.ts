@@ -1,3 +1,4 @@
+import { soilIntervals, type SoilLayer } from "./foundation-soil";
 import { drawing, scaleFor, type PlanMetadata } from "./rc/plans";
 import { num, type Foundation, type design } from "./foundation";
 
@@ -86,7 +87,8 @@ export function foundationReinforcementPlan(
   const axes = result.rc.axes;
   const length = strip ? 1 : f.L;
   const scale = Math.max(
-    scaleFor(Math.max(f.B, length) * 1000, 96),
+    scaleFor(f.B * 1000, 112),
+    scaleFor(length * 1000, 99),
     scaleFor(f.h * 1000, 22),
   );
   const k = 1000 / scale,
@@ -100,11 +102,10 @@ export function foundationReinforcementPlan(
     "SEM-01",
     "1:" + scale,
     meta,
-    "portrait",
   );
   const { line, rect, dim, text, circle } = plate;
-  const cx = 105,
-    cy = 80,
+  const cx = 78,
+    cy = 87,
     x = cx - b / 2,
     y = cy - l / 2;
   text(
@@ -197,18 +198,19 @@ export function foundationReinforcementPlan(
   for (const [i, a] of axes.entries()) {
     const depth = f.h * k,
       width = i === 0 ? b : l,
+      sectionX = 218,
       cross = i === 0 ? f.b : f.l;
-    const x1 = cx - width / 2,
-      x2 = cx + width / 2,
-      sy = strip ? 181 : 174 + i * 36;
+    const x1 = sectionX - width / 2,
+      x2 = sectionX + width / 2,
+      sy = strip ? 78 : 72 + i * 48;
     text(
-      12,
-      sy - depth - 11,
+      155,
+      sy - depth - 13,
       i === 0 ? "Coupe A–A · sens B" : "Coupe B–B · sens L",
       3,
     );
     rect(x1, sy - depth, width, depth);
-    rect(cx - (cross * k) / 2, sy - depth - 7, cross * k, 7);
+    rect(sectionX - (cross * k) / 2, sy - depth - 7, cross * k, 7);
     const barY = sy - cover - radius * (1 + 2 * i);
     line(
       [
@@ -219,49 +221,73 @@ export function foundationReinforcementPlan(
     );
     const other = axes[1 - i];
     if (other)
-      for (const pos of positions(other, cx, width))
+      for (const pos of positions(other, sectionX, width))
         circle(
           pos,
           sy - cover - radius * (1 + 2 * (1 - i)),
           radius,
           i === 0 ? "COMPRESSION" : "TENSION",
         );
-    text(x2 + 7, sy - depth / 2, "h = " + num(f.h) + " m", 2.2);
+    text(x2 + 4, sy - depth / 2, "h " + num(f.h) + " m", 2.1);
     dim(x1, x2, sy + 8, num(i === 0 ? f.B : length) + " m");
   }
-  text(12, 224, "Nappes et barres droites", 3);
+  text(155, 138, "Nappes et barres droites", 3);
   text(
-    12,
-    230,
+    155,
+    144,
     `${concrete} · B500 · Enrobage nominal ${num(f.cover)} mm`,
     2.5,
   );
   for (const [i, a] of axes.entries()) {
     const barLength = (i === 0 ? f.B : length) - (2 * f.cover) / 1000;
-    const y0 = 236 + i * 5;
+    const y0 = 151 + i * 6;
     const label = `${a.label}  |  ${a.count} HA${f.phi}${strip ? " / m" : ""}  |  entraxe ${num(100 * a.spacing)} cm  |  longueur droite ${num(barLength)} m`;
     line(
       [
-        [12, y0],
-        [19, y0],
+        [155, y0],
+        [162, y0],
       ],
       i === 0 ? "TENSION" : "COMPRESSION",
     );
-    text(22, y0, label, 2.4);
+    text(165, y0, label, 2.3);
   }
   text(
-    12,
-    248,
+    155,
+    165,
     strip
       ? "Nappe longitudinale, chaînage et attentes à détailler."
       : "Nappe B sous la nappe L. Attentes du poteau à détailler.",
     2.3,
   );
-  text(
-    12,
-    255,
-    "Plan des armatures calculées. Vérifier les dispositions d’exécution et de durabilité.",
-    2.2,
-  );
   return plate.plan;
+}
+
+export function foundationSoilSvg(layers: SoilLayer[], embedment: number) {
+  const rows = soilIntervals(layers);
+  const depth = rows.at(-1)?.bottom ?? 0;
+  if (!depth) return "";
+  const height = Math.max(248, 48 + rows.length * 19);
+  const top = 29;
+  const scale = (height - 60) / Math.max(depth, embedment);
+  const at = (z: number) => top + z * scale;
+  const escape = (s: string) =>
+    s.replace(/[<>&]/g, (char) =>
+      char === "<" ? "&lt;" : char === ">" ? "&gt;" : "&amp;",
+    );
+  const text = (x: number, y: number, value: string) =>
+    `<text x="${x}" y="${y}" fill="#172033" font-size="11">${escape(value)}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}">
+    <rect width="480" height="${height}" fill="#fff"/>
+    ${text(12, 17, "Coupe stratigraphique · profondeur sous le terrain après travaux")}
+    ${rows.map((r) => `<rect x="16" y="${at(r.top)}" width="180" height="${r.thickness * scale}" fill="${r.color}" stroke="#354154" stroke-width=".7"/>`).join("")}
+    <line x1="16" x2="211" y1="${at(embedment)}" y2="${at(embedment)}" stroke="#172033" stroke-width="1.4" stroke-dasharray="5 3"/>
+    ${rows
+      .map((r, i) => {
+        const y = 42 + i * 19;
+        return `<rect x="224" y="${y - 9}" width="11" height="10" rx="1" fill="${r.color}" stroke="#354154" stroke-width=".6"/>
+      ${text(243, y, `${num(r.top)}–${num(r.bottom)} m · ${(r.name || "Couche " + r.number).slice(0, 28)}`)}`;
+      })
+      .join("")}
+    ${text(12, height - 13, `Trait pointillé · base de la semelle D = ${num(embedment)} m${embedment > depth ? " · sous le profil renseigné" : ""}`)}
+  </svg>`;
 }

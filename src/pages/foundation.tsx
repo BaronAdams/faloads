@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Panel, Numeric, Choice, FormGrid, Notice } from "@/components/common";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FoundationSoilEditor } from "./foundation-soil-editor";
 import { foundationGeometrySvg } from "@/domain/foundation-drawing";
 import { Button } from "@/components/ui/button";
 import { concreteClasses } from "@/domain/engineering";
@@ -64,6 +65,7 @@ export function FoundationStudy({
       "equivalent",
       "factor",
       "soilMode",
+      "soilLayers",
       "run",
       "embedment",
       "equivalentEmbedment",
@@ -275,6 +277,11 @@ export function FoundationStudy({
               )}
             {field("q0", "q₀ après travaux sans semelle", "kPa")}
           </FormGrid>
+          <FoundationSoilEditor
+            layers={f.soilLayers}
+            depth={f.embedment}
+            onChange={(soilLayers) => edit({ soilLayers })}
+          />
           {reference("soilReference", "Référence des paramètres du sol")}
           <Choice
             label="Tassement à l’ELS quasi-permanent"

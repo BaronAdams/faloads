@@ -273,6 +273,13 @@ export function reportDocument(
   const sheets: ReportBlock[] = [];
   const chapterStarts = new Set<string>();
   for (const [i, s] of report.sections.entries()) {
+    if (
+      s.id === "reinforcement-plan" &&
+      s.blocks.every((b) => b.kind === "plan")
+    ) {
+      sheets.push(...s.blocks);
+      continue;
+    }
     const id = `report-chapter-${i}`;
     if (
       s.startNewPage ??

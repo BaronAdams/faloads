@@ -252,7 +252,7 @@ it("inverse l’excentrement selon le signe du moment en conservant la portance"
   expect(minus.capacity).toBe(plus.capacity);
 });
 
-it("joint une planche A4 portrait et la bloque quand le BA reste à reprendre", () => {
+it("joint une planche A4 paysage et la bloque quand le BA reste à reprendre", () => {
   const p = {
     id: "x",
     type: "footing" as const,
@@ -267,10 +267,68 @@ it("joint une planche A4 portrait et la bloque quand le BA reste à reprendre", 
     .sections[0];
   expect(section.blocks[0]).toMatchObject({
     kind: "plan",
-    plan: { width: 210, height: 297, number: "SEM-01" },
+    plan: { width: 297, height: 210, number: "SEM-01" },
   });
   p.data.foundation.B = 1.1;
   const revised = buildCalculationReport(p, { "reinforcement-plan": "full" })
     .sections[0];
   expect(revised.blocks[0].kind).toBe("text");
+});
+
+it("documente le sondage et donne les opérandes numériques de portance", () => {
+  const footing = {
+    id: "S2",
+    name: "Semelle de vérification",
+    type: "footing" as const,
+    updatedAt: "2026-12-13T12:00:00Z",
+    data: {
+      ...predimDefaults("footing"),
+      foundation: {
+        ...g,
+        net: 50,
+        soilLayers: [
+          {
+            name: "Limon & sable",
+            thickness: 1.2,
+            weight: 18,
+            pressure: 340,
+            modulus: 7.7,
+            cone: 0,
+            testRef: "PM-05",
+          },
+          {
+            name: "Grave",
+            thickness: 3.8,
+            weight: 21,
+            pressure: 1200,
+            modulus: 27,
+            cone: 0,
+            testRef: "PM-06",
+          },
+        ],
+      },
+    },
+  };
+  const report = buildCalculationReport(footing, {
+    soil: "full",
+    bearing: "full",
+  });
+  const [ground, bearingSection] = report.sections;
+  expect(ground.blocks).toContainEqual(
+    expect.objectContaining({
+      kind: "table",
+      rows: expect.arrayContaining([["2", "1,2 à 5", "Grave", "21"]]),
+    }),
+  );
+  const profile = ground.blocks.find((b) => b.kind === "svg");
+  expect(profile?.svg).toContain("Limon &amp; sable");
+  expect(profile?.svg).toContain("#9cc9c0");
+  const inequality = bearingSection.blocks.find(
+    (b) =>
+      b.kind === "formula" && b.latex.includes("Portance · ELU fondamental"),
+  );
+  expect(inequality).toMatchObject({
+    kind: "formula",
+    latex: expect.stringContaining("754\\;>\\;119.048"),
+  });
 });

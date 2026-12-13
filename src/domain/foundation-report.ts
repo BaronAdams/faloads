@@ -1,3 +1,6 @@
+import { soilIntervals } from "./foundation-soil";
+import { foundationSoilSvg } from "./foundation-drawing";
+import { numericVerification } from "./foundation-verification";
 import type { ReportBlock } from "./report";
 import { reportNumber } from "./report-format";
 import { num, type Foundation, type foundationRows } from "./foundation";
@@ -16,6 +19,56 @@ const table = (headers: string[], rows: string[][]): ReportBlock => ({
   rows,
 });
 const unit = (strip: boolean) => (strip ? "\\mathrm{kN/m}" : "\\mathrm{kN}");
+
+export function foundationSoilBlocks(f: Foundation): ReportBlock[] {
+  const rows = soilIntervals(f.soilLayers);
+  if (!rows.length)
+    return [
+      text("Aucune couche ou mesure de sondage renseignée dans ce dossier."),
+    ];
+  const shown = (v: number) => (v > 0 ? num(v) : "—");
+  return [
+    heading("Modèle géotechnique"),
+    text(
+      "Profondeurs mesurées depuis le terrain après travaux. Les valeurs du tableau d’essais sont les valeurs représentatives consignées par couche.",
+    ),
+    table(
+      [
+        "Couche",
+        "Profondeurs (m)",
+        "Nature du terrain",
+        "Poids volumique (kN/m³)",
+      ],
+      rows.map((r) => [
+        String(r.number),
+        num(r.top) + " à " + num(r.bottom),
+        r.name || "À renseigner",
+        shown(r.weight),
+      ]),
+    ),
+    { kind: "svg", svg: foundationSoilSvg(f.soilLayers, f.embedment) },
+    heading("Résultats des essais par couche"),
+    table(
+      [
+        "Couche",
+        "Référence de l’essai",
+        "Pression limite nette (kPa)",
+        "Module Ménard (MPa)",
+        "Résistance de pointe (kPa)",
+      ],
+      rows.map((r) => [
+        String(r.number),
+        r.testRef || "—",
+        shown(r.pressure),
+        shown(r.modulus),
+        shown(r.cone),
+      ]),
+    ),
+    text(
+      "Le profil documente le sondage. Les valeurs équivalentes utilisées en portance et en tassement sont celles retenues dans l’interprétation géotechnique, indiquée dans la suite de la note.",
+    ),
+  ];
+}
 
 export function foundationGeotechnicalBlocks(
   f: Foundation,
@@ -102,6 +155,17 @@ export function foundationGeotechnicalBlocks(
     ),
     heading("Résistance nette du terrain"),
   ];
+  const limitTitle = blocks.pop()!;
+  for (const [i, r] of geo.rows.entries())
+    if (r.signedE !== null)
+      blocks.push(
+        numericVerification(
+          `Excentrement · ${labels[i]}`,
+          r.minimumContact,
+          r.contact,
+        ),
+      );
+  blocks.push(limitTitle);
   if (f.soilReference)
     blocks.push(text("Origine des paramètres du sol · " + f.soilReference));
   if (f.soilMode === "net") {
@@ -168,8 +232,16 @@ export function foundationGeotechnicalBlocks(
       ),
     );
     blocks.push(
+      ...geo.rows.map((r, i) =>
+        numericVerification(
+          `Portance · ${labels[i]}`,
+          r.V - r.R0,
+          r.Rv,
+          strip ? "kN/m" : "kN",
+        ),
+      ),
       table(
-        ["Combinaison", "γR,v", "Vd − R₀", "Rv,d", "Portance et excentrement"],
+        ["Combinaison", "γR,v", "Vd − R₀", "Rv,d", "Vérification"],
         geo.rows.map((r, i) => [
           labels[i],
           num(r.resistance),
@@ -198,7 +270,14 @@ export function foundationGeotechnicalBlocks(
       eq(
         String.raw`R_{h;d}=\frac{V_{fav}\tan\delta}{\gamma_{R;h}\gamma_{R;d;h}}=\frac{${n(f.favorable)}\tan(${n(f.delta)}^\circ)}{1.1\times1.1}=${n(geo.friction)}\;${u}`,
       ),
-      eq(String.raw`H_d=${n(f.H)}\;${u}`),
+      usable
+        ? numericVerification(
+            "Glissement ELU",
+            f.H,
+            geo.friction,
+            strip ? "kN/m" : "kN",
+          )
+        : eq(String.raw`H_d=${n(f.H)}\;${u}`),
       text(
         !usable
           ? "Effort vertical favorable concomitant ou angle d’interface à corriger."
@@ -237,6 +316,16 @@ export function foundationGeotechnicalBlocks(
       eq(
         String.raw`s_f=s_c+s_d=${n(settlement.total)}\;\mathrm{mm},\qquad s_{lim}=${n(f.allowable)}\;\mathrm{mm}`,
       ),
+      ...(f.allowable > 0
+        ? [
+            numericVerification(
+              "Tassement final",
+              settlement.total,
+              f.allowable,
+              "mm",
+            ),
+          ]
+        : []),
       text(
         !f.allowable
           ? "Tassement admissible du projet à renseigner."

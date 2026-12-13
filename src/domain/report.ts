@@ -1,4 +1,8 @@
-import { foundationGeotechnicalBlocks } from "./foundation-report";
+import { numericVerification } from "./foundation-verification";
+import {
+  foundationGeotechnicalBlocks,
+  foundationSoilBlocks,
+} from "./foundation-report";
 import {
   foundationGeometrySvg,
   foundationReinforcementPlan,
@@ -96,6 +100,11 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
     return steps([
       ["inputs", "Hypothèses et données", "Base, sol, matériaux et charges"],
       [
+        "soil",
+        "Terrain et sondages",
+        "Coupe stratigraphique et résultats des essais",
+      ],
+      [
         "bearing",
         "Vérification géotechnique",
         "Actions, excentrement, portance, glissement, tassements et décision",
@@ -110,7 +119,7 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
       [
         "reinforcement-plan",
         "Plan de ferraillage",
-        "Vues, coupes et cartouche A4 portrait",
+        "Vues, coupes et cartouche A4 paysage",
       ],
     ]);
   if (isWallStudy(data)) return wallReportSteps(data.kind === "rc-wall");
@@ -1582,6 +1591,7 @@ export function buildCalculationReport(
       ),
       { kind: "svg", svg: foundationGeometrySvg(g, strip, calc.geo) },
     ]);
+    step(content, "soil", foundationSoilBlocks(g));
     content.bearing = {
       summary: [
         table(["Géotechnique", "Résultat"], r.ground),
@@ -1637,6 +1647,24 @@ export function buildCalculationReport(
               eq(
                 String.raw`l_{bd}=${n(a.anchorage)}\;m,\quad l_{disp}=${n(a.available)}\;m`,
               ),
+              numericVerification(
+                "Ancrage droit " + a.label,
+                a.anchorage,
+                a.available,
+                "m",
+              ),
+              numericVerification(
+                "Armature requise " + a.label,
+                Math.max(a.demand, a.minimum),
+                a.provided,
+                strip ? "cm^2/m" : "cm^2",
+              ),
+              numericVerification(
+                "Espacement libre " + a.label,
+                Math.max(20, g.phi, g.aggregate + 5),
+                a.spacing * 1000 - g.phi,
+                "mm",
+              ),
             ]),
           ]
         : [],
@@ -1662,6 +1690,25 @@ export function buildCalculationReport(
             eq(
               String.raw`v_{Rd,c}=\max(0.12k(100\rho f_{ck})^{1/3},0.035k^{3/2}\sqrt{f_{ck}})`,
             ),
+            ...(calc.rc?.axes ?? []).flatMap((a) => [
+              numericVerification(
+                "Domaine de flexion " + a.label,
+                a.flexionRatio,
+                1,
+              ),
+              numericVerification(
+                "Armature maximale " + a.label,
+                a.provided,
+                a.maxSteel,
+                strip ? "cm^2/m" : "cm^2",
+              ),
+              numericVerification(
+                "Cisaillement " + a.label,
+                a.shear,
+                a.limit,
+                "MPa",
+              ),
+            ]),
             ...(strip
               ? []
               : [
@@ -1679,6 +1726,18 @@ export function buildCalculationReport(
                   ),
                   ...(calc.rc?.punch
                     ? [
+                        numericVerification(
+                          "Poinçonnement au nu",
+                          calc.rc.punch.face,
+                          calc.rc.punch.max,
+                          "MPa",
+                        ),
+                        numericVerification(
+                          "Poinçonnement au contour critique",
+                          calc.rc.punch.stress,
+                          calc.rc.punch.limit,
+                          "MPa",
+                        ),
                         eq(
                           String.raw`r_{crit}=${n(calc.rc.punch.r)}\;m,\quad A_{int}=${n(calc.rc.punch.inner)}\;m^2,\quad u=${n(calc.rc.punch.u)}\;m`,
                         ),
@@ -2110,8 +2169,8 @@ export function buildCalculationReport(
           detail,
           ...(project.type === "footing" &&
           !!content["reinforcement-plan"] &&
-          ["bearing", "checks"].includes(s.id)
-            ? { startNewPage: s.id === "bearing" }
+          ["soil", "bearing", "checks"].includes(s.id)
+            ? { startNewPage: s.id !== "checks" }
             : {}),
           blocks: detail === "full" ? source.full : source.summary,
         };

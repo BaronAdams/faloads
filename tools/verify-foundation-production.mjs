@@ -107,6 +107,30 @@ try {
       .click();
     for (const [label, value] of Object.entries(fixture.inputs))
       await page.getByLabel(label, { exact: true }).fill(String(value));
+    await page
+      .getByText("Couches du terrain et essais (0)", { exact: true })
+      .click();
+    for (const [index, layer] of fixture.layers.entries()) {
+      const n = index + 1;
+      await page
+        .getByRole("button", { name: "Ajouter une couche de terrain" })
+        .click();
+      for (const [name, value] of Object.entries({
+        ["Nature de la couche " + n]: layer.name,
+        ["Épaisseur couche " + n]: layer.thickness,
+        ["Poids volumique couche " + n]: layer.weight,
+        ["Pression limite nette couche " + n]: layer.pressure,
+        ["Module Ménard couche " + n]: layer.modulus,
+        ["Résistance de pointe couche " + n]: layer.cone,
+        ["Référence d’essai couche " + n]: layer.testRef,
+      }))
+        await page.getByLabel(name, { exact: true }).fill(String(value));
+    }
+    await page
+      .getByText(`Couches du terrain et essais (${fixture.layers.length})`, {
+        exact: true,
+      })
+      .click();
     for (const [label, value] of Object.entries(fixture.references))
       await page.getByLabel(label, { exact: true }).fill(value);
 
@@ -144,7 +168,7 @@ try {
         .click();
       const download = await pending;
       expect(await download.failure()).toBeNull();
-      await download.saveAs(resolve(out, "note-semelle-S1.pdf"));
+      await download.saveAs(resolve(out, "note-semelle-S2.pdf"));
       await expect(dialog).toHaveCount(0);
       await expect
         .poll(async () =>
@@ -154,9 +178,9 @@ try {
                 .projects[0].data.foundation.B,
           ),
         )
-        .toBe(2.4);
+        .toBe(fixture.inputs["Largeur B"]);
       writeFileSync(
-        resolve(out, "semelle-S1.json"),
+        resolve(out, "semelle-S2.json"),
         JSON.stringify(
           await page.evaluate(
             () =>
@@ -170,7 +194,7 @@ try {
     }
     await page.reload();
     await expect(page.getByLabel("Largeur B", { exact: true })).toHaveValue(
-      "2,4",
+      String(fixture.inputs["Largeur B"]).replace(".", ","),
     );
     await page
       .getByRole("button", { name: "Calculer la semelle", exact: true })

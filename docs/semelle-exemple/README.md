@@ -1,7 +1,12 @@
-# Exemple pédagogique de semelle isolée
+# Semelle S2 sur sables et limons
 
-La [note de calcul](note-semelle-S1.pdf) déroule la géotechnique avant le béton armé. Elle montre la géométrie et la position de la résultante, détaille les substitutions aux ELU et ELS, puis regroupe les armatures et leurs contrôles. Le [plan de ferraillage A4 portrait](plan-ferraillage-SEM-01.pdf) est aussi joint en dernière page de la note.
+S2 est un cas pédagogique original. La semelle mesure 2,70 × 2,25 × 0,46 m, sous une charge verticale centrée. Le sondage PM-S2, ses quatre couches et ses résultats d’essais sont fictifs. Les paramètres équivalents de portance et de tassement sont renseignés séparément.
 
-Le [dossier JSON](semelle-S1.json) permet de reprendre les mêmes données. Les paramètres de sol et les conclusions externes de cet exemple sont pédagogiques. Le plan indique les armatures calculées et les dispositions à confirmer.
+- [Note de calcul complète](note-semelle-S2.pdf)
+- [Extrait de la note du terrain à la portance](extrait-calcul-semelle-S2.pdf)
+- [Plan de ferraillage A4 paysage](plan-ferraillage-S2.pdf)
+- [Projet JSON](semelle-S2.json)
 
-Les entrées de l’exemple se trouvent dans `tools/fixtures/foundation-example.json`. Après le build et la préparation des polices Arial de test, `node tools/verify-foundation-production.mjs` reproduit la note depuis l’application.
+La note est produite depuis l’application avec la démarche complète. L’extrait conserve les pages et la numérotation de la note. Le plan séparé reprend la planche à son échelle d’origine. Les données d’entrée se trouvent dans `tools/fixtures/foundation-example.json`. Après le build et la préparation des polices Arial de test, `node tools/verify-foundation-production.mjs` reproduit la note.
+
+La [note S1](note-semelle-S1.pdf) et son [dossier JSON](semelle-S1.json) restent disponibles comme archives.
