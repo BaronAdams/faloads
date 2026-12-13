@@ -1,9 +1,11 @@
 # Skills du projet CaliSigma Structural
 
-Ce dossier conserve les **13 skills métier et design effectivement utilisés pour le projet**, avec leurs références, exemples, scripts et fichiers d’attribution. Il s’agit des dernières versions **locales utilisées et amendées ici**, pas d’une mise à jour automatique depuis Internet. Un nouveau checkout du dépôt les récupère sans dépendre de l’ancien chat.
+Ce dossier conserve les **15 skills métier et design effectivement utilisés pour le projet**, avec leurs références, exemples, scripts et fichiers d’attribution. Il s’agit des dernières versions **locales utilisées et amendées ici**, pas d’une mise à jour automatique depuis Internet. Un nouveau checkout du dépôt les récupère sans dépendre de l’ancien chat.
 
 | Skill | Rôle |
 | --- | --- |
+| [ec7-soutenement](ec7-soutenement/SKILL.md) | Poussées, combinaisons et vérifications géotechniques des murs |
+| [ec2-soutenement](ec2-soutenement/SKILL.md) | Voile, patin, talon et enveloppes des contreforts avec la flexion CaliSigma |
 | [ec7-semelle](ec7-semelle/SKILL.md) | Portance, glissement drainé et tassement Ménard |
 | [ec2-semelle](ec2-semelle/SKILL.md) | Armatures inférieures, cisaillement et poinçonnement |
 | [ec1-calcul-au-vent](ec1-calcul-au-vent/SKILL.md) | Exposition EC1, façades, efforts horizontaux par étage |

@@ -4,7 +4,11 @@
 
 Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’application active est en React/Vite + TypeScript, shadcn/ui et Tauri 2 pour desktop/mobile. Le code Flutter reste archivé. Les données de projet sont locales.
 
-La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 13 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 15 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+
+## Murs de soutènement
+
+Voir [Mur de soutènement BA](soutenement.md) pour les deux nouveaux skills sourcés Cerema/ADETS, les quatre types et le modèle `rc-retaining`. Les nouvelles études passent par la vérification géotechnique avant le BA ; les anciennes estimations sont conservées. Le domaine intégré est statique drainé hors nappe. Les contreforts disposent d’enveloppes de sections ; leurs bielles-tirants et nœuds ne sont pas validés automatiquement. Les paramètres de sol sont interprétés par l’utilisateur, et les références externes restent déclaratives.
 
 ## Semelles superficielles
 

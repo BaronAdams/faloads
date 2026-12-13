@@ -24,7 +24,16 @@ writeFileSync(
 
 // Install the reviewed wall skill into the offline worker package.
 for (const file of ["voile_ec2.py", "chainage_ec2.py"]) {
-  const dest=join(root,"public/ec2-engine/skills/ec2-voile/scripts",file);
-  mkdirSync(dirname(dest),{recursive:true});
-  copyFileSync(join(root,".agents/skills/ec2-voile/scripts",file),dest);
+  const dest = join(root, "public/ec2-engine/skills/ec2-voile/scripts", file);
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(join(root, ".agents/skills/ec2-voile/scripts", file), dest);
+}
+
+for (const [skill, file] of [
+  ["ec7-soutenement", "retaining_geo.py"],
+  ["ec2-soutenement", "retaining_rc.py"],
+]) {
+  const dest = join(root, "public/ec2-engine/skills", skill, "scripts", file);
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(join(root, ".agents/skills", skill, "scripts", file), dest);
 }

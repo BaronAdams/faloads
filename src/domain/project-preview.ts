@@ -1,5 +1,7 @@
-import {isWallStudy, wallStudySchema} from "./rc/wall-model";
-import {wallStudySvg} from "./rc/wall-drawing";
+import { isRetainingModel, retainingSchema } from "./retaining/model";
+import { retainingSvg } from "./retaining/drawing";
+import { isWallStudy, wallStudySchema } from "./rc/wall-model";
+import { wallStudySvg } from "./rc/wall-drawing";
 import { isRCModel, rcModelSchema } from "./rc/model";
 import { groundSlabSchema, groundSlabDrawing } from "./ground-slab";
 import { rcDrawing } from "./rc/drawing";
@@ -36,11 +38,15 @@ const num = (n: number) =>
 export function projectDrawing(
   project: Pick<Project, "type" | "data">,
 ): string {
+  if (isRetainingModel(project.data)) {
+    const parsed = retainingSchema.safeParse(project.data);
+    if (parsed.success) return retainingSvg(parsed.data);
+  }
   if (project.type === "ground-slab")
     return groundSlabDrawing(groundSlabSchema.parse(project.data));
-  if(isWallStudy(project.data)) {
-    const parsed=wallStudySchema.safeParse(project.data);
-    if(parsed.success) return wallStudySvg(parsed.data);
+  if (isWallStudy(project.data)) {
+    const parsed = wallStudySchema.safeParse(project.data);
+    if (parsed.success) return wallStudySvg(parsed.data);
   }
   if (isRCModel(project.data)) {
     const parsed = rcModelSchema.safeParse(project.data);
@@ -292,7 +298,11 @@ export function projectDrawing(
           rect(120, 180, 240, 45) +
           rect(220, 55, 40, 125) +
           arrow(240, 20, 240, 50) +
-          text(240, 252, `${num(r.width)} cm · N ELS ${num(m.foundation?.service ?? m.n)} ${m.footing === "filante" ? "kN/m" : "kN"}`);
+          text(
+            240,
+            252,
+            `${num(r.width)} cm · N ELS ${num(m.foundation?.service ?? m.n)} ${m.footing === "filante" ? "kN/m" : "kN"}`,
+          );
       } else {
         const e =
           project.type === "slab"

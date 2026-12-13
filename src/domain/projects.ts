@@ -87,7 +87,7 @@ export const projectTypes = [
     id: "retaining",
     icon: "12B",
     label: "Mur de soutènement",
-    description: "Poussée des terres et dimensions du mur en béton armé",
+    description: "Géotechnique puis ferraillage EC2, quatre types de murs",
     family: "Dimensionnement Béton Armé",
   },
   {

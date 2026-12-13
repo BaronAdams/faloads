@@ -1,3 +1,5 @@
+import { isRetainingModel } from "./retaining/model";
+import { retainingReportSteps } from "./retaining/report";
 import {
   numericVerification,
   verificationTable,
@@ -126,6 +128,7 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
         "Vues, coupes et cartouche A4 paysage",
       ],
     ]);
+  if (isRetainingModel(data)) return retainingReportSteps;
   if (isWallStudy(data)) return wallReportSteps(data.kind === "rc-wall");
   if (type === "ground-slab") return groundSlabSteps;
   if (isRCModel(data)) return rcReportSteps(data.kind === "rc-column");
@@ -333,6 +336,7 @@ export const defaultReportSelection = (
   Object.fromEntries(
     reportSteps(type, data).map((s) => [
       s.id,
+      isRetainingModel(data) ||
       isRCModel(data) ||
       isWallStudy(data) ||
       (type === "footing" && predimSchema.safeParse(data).data?.foundation)
@@ -413,7 +417,11 @@ export function buildCalculationReport(
 ): CalculationReport {
   if (project.type === "ground-slab")
     return buildGroundSlabReport(project, selection, author, generatedAt);
-  if (isRCModel(project.data) || isWallStudy(project.data))
+  if (
+    isRetainingModel(project.data) ||
+    isRCModel(project.data) ||
+    isWallStudy(project.data)
+  )
     throw Error(
       "Le dimensionnement EC2 doit être recalculé avec le moteur local avant de préparer sa note.",
     );

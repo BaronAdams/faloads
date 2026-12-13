@@ -873,6 +873,82 @@
       },
       "version": "1.2.0",
       "source_document_sha256": "468073b8e792bb71748345a2c5af303843236d52c901c1a4239ef939dd723307"
+    },
+    "ec7-soutenement": {
+      "description": "Géotechnique des murs de soutènement NF P94-281",
+      "origin": "project-authored-from-user-documents",
+      "version": "1.0.0",
+      "dependencies": [
+        "ec7-semelle"
+      ],
+      "source_documents": [
+        {
+          "name": "Cerema NF P94-281, mai 2017",
+          "sha256": "3fa3b5fa729525ece7f611a3d65ef617e277db04d4949cf3792fb9a5dc6cc462"
+        },
+        {
+          "name": "ADETS Chapitre 5, mai 2015",
+          "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
+        }
+      ],
+      "content_sha256": "acfa830b796f8523a82c8051b2540d93a777dec2be4931f17d94f13d52e34af0",
+      "files": {
+        "SKILL.md": {
+          "sha256": "92688256c35b79b53f7df3cfb1c68efa9620f2d8efb69b9d13a0e3158c21046d",
+          "bytes": 3541
+        },
+        "references/exemples.md": {
+          "sha256": "1e3f6e8b5fda9488040eb51dca80c5d563b6ad0ad83dd4a5a1df6377b748f3ee",
+          "bytes": 2186
+        },
+        "references/methode.md": {
+          "sha256": "f4fa9ced3b97d4b74a14be24f503b7b42a3629e48f13d4cb2323339e3038ef6e",
+          "bytes": 3806
+        },
+        "scripts/retaining_geo.py": {
+          "sha256": "680277f59fbb6407270d7a06903eba27971854ee2479966d412a8fcd8c65b5b6",
+          "bytes": 8994
+        }
+      }
+    },
+    "ec2-soutenement": {
+      "description": "Bandes et éléments de murs de soutènement BA",
+      "origin": "project-authored-from-user-documents",
+      "version": "1.0.0",
+      "dependencies": [
+        "ec7-soutenement",
+        "ec2-flexion-simple",
+        "ec2-effort-tranchant"
+      ],
+      "source_documents": [
+        {
+          "name": "Cerema NF P94-281, mai 2017",
+          "sha256": "3fa3b5fa729525ece7f611a3d65ef617e277db04d4949cf3792fb9a5dc6cc462"
+        },
+        {
+          "name": "ADETS Chapitre 5, mai 2015",
+          "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
+        }
+      ],
+      "content_sha256": "ac131bd49151cf87f33ca21cecac80dc3d024ea2484f1886621eba0ceacb68e8",
+      "files": {
+        "SKILL.md": {
+          "sha256": "57b1e30ac9cc15060d08d0826865ba08957bbc5eae75bb983cf0440e8d9f4a2f",
+          "bytes": 2970
+        },
+        "references/exemples.md": {
+          "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
+          "bytes": 1503
+        },
+        "references/methode.md": {
+          "sha256": "1e0e44212252bafc5233f344e9536db5a316adffee40ccc62e02e550b8cd6b0a",
+          "bytes": 3816
+        },
+        "scripts/retaining_rc.py": {
+          "sha256": "d18ef50073c9e715fb0c13572470c2d4ee9cfb757fce938343e6bc36380503e9",
+          "bytes": 7655
+        }
+      }
     }
   },
   "snapshot_date": "2026-12-13"

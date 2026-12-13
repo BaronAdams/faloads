@@ -1,3 +1,5 @@
+import { isRetainingModel } from "./retaining/model";
+import { buildRetainingReport } from "./retaining/report";
 import { execFileSync } from "node:child_process";
 import { isWallStudy } from "./rc/wall-model";
 import { buildWallReport } from "./rc/wall-report";
@@ -37,8 +39,8 @@ describe("Type-specific calculation notes", () => {
         selection = Object.fromEntries(
           reportSteps(id, p.data).map((s) => [s.id, "full" as const]),
         );
-      const report = isWallStudy(p.data)
-        ? buildWallReport(
+      const report = isRetainingModel(p.data)
+        ? buildRetainingReport(
             p,
             p.data,
             JSON.parse(
@@ -51,12 +53,26 @@ describe("Type-specific calculation notes", () => {
             "Agence témoin",
             "2026-11-26T10:00:00.000Z",
           )
-        : buildCalculationReport(
-            p,
-            selection,
-            "Agence témoin",
-            "2026-11-26T10:00:00.000Z",
-          );
+        : isWallStudy(p.data)
+          ? buildWallReport(
+              p,
+              p.data,
+              JSON.parse(
+                execFileSync("python3", ["public/ec2-engine/bridge.py"], {
+                  input: JSON.stringify(p.data),
+                  encoding: "utf8",
+                }),
+              ),
+              selection,
+              "Agence témoin",
+              "2026-11-26T10:00:00.000Z",
+            )
+          : buildCalculationReport(
+              p,
+              selection,
+              "Agence témoin",
+              "2026-11-26T10:00:00.000Z",
+            );
       expect(report.sections.map((s) => s.id)).toEqual([
         ...reportSteps(id, p.data).map((s) => s.id),
         ...(isWallStudy(p.data) ? ["scope"] : []),

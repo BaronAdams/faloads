@@ -25,11 +25,14 @@ const stepsFor = (type: ProjectType, rc = false): Step[] => {
     text: "La sauvegarde est automatique sur cet appareil. Le bouton Enregistrer permet aussi de la forcer à tout moment.",
     action: "project:saved",
   };
-  if (type === "footing" && rc)
+  if ((type === "footing" || type === "retaining") && rc)
     return [
       {
         target: "parameters",
-        title: "Définissez la semelle",
+        title:
+          type === "retaining"
+            ? "Définissez le mur et son terrain"
+            : "Définissez la semelle",
         text: "Ouvrez les paramètres. Le plan et la coupe restent votre espace de travail.",
         action: "parameters:open",
       },

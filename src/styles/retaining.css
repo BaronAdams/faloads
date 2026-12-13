@@ -1,0 +1,45 @@
+.retaining-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.retaining-form-heading {
+  margin-top: 28px !important;
+}
+.retaining-checks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.retaining-checks li {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.retaining-checks .pass {
+  background: #dff2e4;
+  color: #18552d;
+}
+.retaining-checks .fail {
+  background: #fbe3e3;
+  color: #8c2020;
+}
+.retaining-comparison {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.wall-results-body details {
+  margin-top: 16px;
+}
+.wall-results-body summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .retaining-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

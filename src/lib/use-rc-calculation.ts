@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { calculateRC, type RCStudyModel, type RCResult } from "./rc-engine";
 import { studyAction } from "./study-events";
 export function useRCCalculation(model: RCStudyModel) {
-  const { documentation, ...engineering } = model;
+  const documentation =
+    "documentation" in model ? model.documentation : undefined;
+  const engineering = { ...model, documentation: undefined };
   const signature = JSON.stringify({
       ...engineering,
       requirements: {

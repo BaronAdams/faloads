@@ -1,10 +1,15 @@
 import {
+  retainingSchema,
+  isRetainingModel,
+  type RetainingModel,
+} from "@/domain/retaining/model";
+import {
   wallStudySchema,
   isWallStudy,
   type WallStudyModel,
 } from "@/domain/rc/wall-model";
 import { rcModelSchema, type RCModel } from "@/domain/rc/model";
-export type RCStudyModel = RCModel | WallStudyModel;
+export type RCStudyModel = RCModel | WallStudyModel | RetainingModel;
 export type RCCheck = {
   name: string;
   ok: boolean;
@@ -14,7 +19,7 @@ export type RCCheck = {
   element?: string;
 };
 export interface RCResult {
-  kind: "rc-column" | "rc-beam" | "rc-wall" | "rc-tie";
+  kind: "rc-column" | "rc-beam" | "rc-wall" | "rc-tie" | "rc-retaining";
   all_ok: boolean;
   scope_complete: boolean;
   checks: RCCheck[];
@@ -62,9 +67,11 @@ export async function calculateRC(
   input: RCStudyModel,
   onPhase?: (phase: string) => void,
 ): Promise<RCResult> {
-  const parsed = isWallStudy(input)
-    ? wallStudySchema.safeParse(input)
-    : rcModelSchema.safeParse(input);
+  const parsed = isRetainingModel(input)
+    ? retainingSchema.safeParse(input)
+    : isWallStudy(input)
+      ? wallStudySchema.safeParse(input)
+      : rcModelSchema.safeParse(input);
   if (!parsed.success)
     throw Error(parsed.error.issues[0]?.message ?? "Données EC2 invalides.");
   const model = parsed.data;

@@ -198,6 +198,9 @@ def document_requirements(m,r):
     return r
 
 def compute(m):
+    if m.get('kind') == 'rc-retaining':
+        from retaining_design import run
+        return run(m)
     if m.get('kind') in ('rc-wall','rc-tie'):
         module=load('wall_skill' if m['kind']=='rc-wall' else 'tie_skill', HERE/'skills/ec2-voile/scripts'/('voile_ec2.py' if m['kind']=='rc-wall' else 'chainage_ec2.py'))
         return module.run(m)

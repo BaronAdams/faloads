@@ -17,7 +17,7 @@ Les méthodes et leurs limites sont précisées dans l’interface et dans [la d
 
 ## Reprise dans Codex et skills
 
-Les [13 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+Les [15 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
 
 ## Développement
 
@@ -32,11 +32,13 @@ npm run tauri build    # bundles desktop de votre système
 
 Le navigateur utilise son stockage local ; l’application native utilise un fichier JSON géré par Rust. Les données restent sur l’appareil. Pour Android : JDK 17, SDK/NDK Android et cible Rust `aarch64-linux-android` ; puis `npm run android:init`, `npm run icons` et `npm run tauri android dev`. La commande d’initialisation applique aussi les zones de sécurité de la WebView Android et le nom CaliSigma Structural. Pour iOS, utilisez macOS/Xcode puis `npm run tauri ios init` et `npm run icons`. Générez toujours les icônes après l’initialisation du projet mobile.
 
-Le layout natif desktop dispose d’un atelier distinct du navigateur. Sur desktop, les éditeurs d’analyse s’ouvrent à gauche et les paramètres des projets Poteau, Poutre, Voile et Semelle BA s’ouvrent dans une boîte de dialogue centrée. Sur mobile, ces éditeurs s’ouvrent en bas de l’écran. La création, le guide et les espaces de calcul sont illustrés dans les [aperçus du parcours d’étude](docs/study-experience.md). Les [vues de réactions et de diagrammes](docs/structural-result-views.md) présentent les résultats à jour et leurs annotations.
+Le layout natif desktop dispose d’un atelier distinct du navigateur. Sur desktop, les éditeurs d’analyse s’ouvrent à gauche et les paramètres des projets Poteau, Poutre, Voile, Semelle et Mur de soutènement BA s’ouvrent dans une boîte de dialogue centrée. Sur mobile, ces éditeurs s’ouvrent en bas de l’écran. La création, le guide et les espaces de calcul sont illustrés dans les [aperçus du parcours d’étude](docs/study-experience.md). Les [vues de réactions et de diagrammes](docs/structural-result-views.md) présentent les résultats à jour et leurs annotations.
 
 La création et les modifications sont enregistrées automatiquement. Les [aperçus des projets et notes de calcul PDF configurables](docs/projects-and-calculation-notes.md) présentent la bibliothèque, les validations et le choix des étapes du rapport.
 
 Le projet [Semelle](docs/semelle.md) vérifie la portance, le glissement drainé et, sur demande, le tassement Ménard avant le calcul EC2 sous charge verticale centrée.
+
+Le [Mur de soutènement BA](docs/soutenement.md) propose quatre géométries, la vérification géotechnique préalable, les sections EC2 et une note détaillée. Son domaine statique drainé et les compléments nécessaires, notamment pour les contreforts, sont explicités.
 
 Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
 

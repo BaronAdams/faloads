@@ -1,3 +1,4 @@
+import { isRetainingModel, retainingSchema } from "@/domain/retaining/model";
 import { isWallStudy, wallStudySchema } from "@/domain/rc/wall-model";
 import { isRCModel, rcModelSchema } from "@/domain/rc/model";
 import { isTauri } from "@tauri-apps/api/core";
@@ -9,6 +10,19 @@ export async function prepareReport(
   author: string,
 ): Promise<CalculationReport> {
   const generatedAt = new Date().toISOString();
+  if (isRetainingModel(project.data)) {
+    const model = retainingSchema.parse(project.data);
+    const { calculateRC } = await import("./rc-engine");
+    const { buildRetainingReport } = await import("@/domain/retaining/report");
+    return buildRetainingReport(
+      project,
+      model,
+      await calculateRC(model),
+      selection,
+      author,
+      generatedAt,
+    );
+  }
   if (isWallStudy(project.data)) {
     const model = wallStudySchema.parse(project.data);
     const { calculateRC } = await import("./rc-engine");

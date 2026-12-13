@@ -1,3 +1,5 @@
+import { RetainingPage } from "@/pages/retaining-page";
+import { isRetainingModel } from "@/domain/retaining/model";
 import { WallStudyPage } from "@/pages/wall-study-page";
 import { isWallStudy } from "@/domain/rc/wall-model";
 import { RCProjectPage } from "@/pages/rc-project-page";
@@ -70,6 +72,8 @@ function Shell() {
   const workbench =
     ["beam", "frame", "building", "wall", "tie"].includes(projectType ?? "") ||
     isRCModel(currentProject?.data) ||
+    (projectType === "retaining" &&
+      (!currentProject || isRetainingModel(currentProject.data))) ||
     (projectType === "footing" &&
       (!currentProject || isFoundationStudy(currentProject.data)));
   if (!workspace.onboarding) return <Onboarding />;
@@ -266,6 +270,9 @@ function ProjectRoute() {
       <AnalysisPage kind={actual} project={project} />
     ) : actual === "column-load" || actual === "wall-load" ? (
       <DescentPage kind={actual} project={project} />
+    ) : actual === "retaining" &&
+      (!project || isRetainingModel(project.data)) ? (
+      <RetainingPage project={project} />
     ) : actual === "ground-slab" ? (
       <GroundSlabPage project={project} />
     ) : actual === "building" ? (
@@ -282,6 +289,8 @@ function ProjectRoute() {
     <ProjectGuide
       type={actual}
       rc={
+        (actual === "retaining" &&
+          (!project || isRetainingModel(project.data))) ||
         isRCModel(project?.data) ||
         isWallStudy(project?.data) ||
         (actual === "footing" && (!project || isFoundationStudy(project.data)))
