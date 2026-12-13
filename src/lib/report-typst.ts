@@ -120,8 +120,10 @@ export async function generateReportTypst(input: CalculationReport) {
     const { renderRcPlan } = await import("./plan-typography");
     for (const p of sheets) {
       const svg = await renderRcPlan(p.plan);
+      const landscape = p.plan.width > p.plan.height;
+      const width = landscape ? 841.89 : 595.28;
       source.push(
-        `#page(paper: "a4", flipped: true, margin: 0pt, footer: none)[#place(bottom + left, dx: 42pt, dy: -8pt)[#box(width: 757.89pt)[#context[${footer}]]]${image(svg, 841.89)}]\n\n`,
+        `#page(paper: "a4", flipped: ${landscape}, margin: 0pt, footer: none)[#place(bottom + left, dx: 42pt, dy: -8pt)[#box(width: ${width - 84}pt)[#context[${footer}]]]${image(svg, width)}]\n\n`,
       );
     }
   }

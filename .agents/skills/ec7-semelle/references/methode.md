@@ -27,3 +27,8 @@ Les couches molles intercalaires, le voisinage et les faibles incréments exigen
 ## Errata repérés dans le guide
 
 La p.50 réimprime sd avec l’expression de sc dans le paragraphe « sol homogène ». Utiliser les formules générales de p.48 avec Ec = Ed = EM. La note 45 p.50 corrige le poids 0,294 en 0,30 pour E2. Le tableau 36 emploie 117 kN/m alors que le texte voisin indique 118, et travaille avec q arrondi à 39 kPa. La reproduction numérique du tableau utilise explicitement 39.
+
+
+## Ordre de présentation dans la note
+
+Présenter d’abord l’effort du porteur, les poids propres et le remblai pour chaque combinaison. Distinguer l’excentrement signé dans la vue en plan et sa valeur absolue dans A’. Pour les méthodes directes en charge centrée, la note montre hr = 1,5 B, l’intervalle D à D + hr et l’encastrement équivalent De déclaré. Les paramètres équivalents sont interprétés à partir des essais et restent des entrées. La portance, le glissement et les tassements sont détaillés avec les données numériques et une conclusion par contrôle. Le calcul des armatures intervient ensuite, une fois les justifications externes du site renseignées et les contrôles intégrés satisfaits.

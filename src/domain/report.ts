@@ -1,3 +1,8 @@
+import { foundationGeotechnicalBlocks } from "./foundation-report";
+import {
+  foundationGeometrySvg,
+  foundationReinforcementPlan,
+} from "./foundation-drawing";
 import { foundationRows, scope } from "./foundation";
 import { isWallStudy } from "./rc/wall-model";
 import { wallReportSteps } from "./rc/wall-report";
@@ -90,7 +95,11 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
   if (type === "footing" && predimSchema.safeParse(data).data?.foundation)
     return steps([
       ["inputs", "Hypothèses et données", "Base, sol, matériaux et charges"],
-      ["bearing", "Portance et glissement", "ELU et ELS"],
+      [
+        "bearing",
+        "Vérification géotechnique",
+        "Actions, excentrement, portance, glissement, tassements et décision",
+      ],
       ["bars", "Armatures inférieures", "Traction et disposition"],
       [
         "checks",
@@ -98,6 +107,11 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
         "Contrôles selon le type de semelle",
       ],
       ["limits", "Portée des résultats", "Vérifications complémentaires"],
+      [
+        "reinforcement-plan",
+        "Plan de ferraillage",
+        "Vues, coupes et cartouche A4 portrait",
+      ],
     ]);
   if (isWallStudy(data)) return wallReportSteps(data.kind === "rc-wall");
   if (type === "ground-slab") return groundSlabSteps;
@@ -306,7 +320,11 @@ export const defaultReportSelection = (
   Object.fromEntries(
     reportSteps(type, data).map((s) => [
       s.id,
-      isRCModel(data) || isWallStudy(data) ? "full" : "summary",
+      isRCModel(data) ||
+      isWallStudy(data) ||
+      (type === "footing" && predimSchema.safeParse(data).data?.foundation)
+        ? "full"
+        : "summary",
     ]),
   );
 const f = (value: number, _digits = 3) => {
@@ -1531,6 +1549,7 @@ export function buildCalculationReport(
           ["H / V favorable (" + u + ")", f(g.H) + " / " + f(g.favorable)],
           ["Frottement (°)", g.delta],
           ["Remblai / q₀ (kPa)", f(g.fill) + " / " + f(g.q0)],
+          ["Profondeur D (m)", g.embedment],
           g.soilMode === "net"
             ? ["qnet fourni (kPa)", g.net]
             : [
@@ -1561,50 +1580,34 @@ export function buildCalculationReport(
           ],
         ],
       ),
-      sketch,
+      { kind: "svg", svg: foundationGeometrySvg(g, strip, calc.geo) },
     ]);
-    step(
-      content,
-      "bearing",
-      [table(["Géotechnique", "Résultat"], r.ground), ...r.issues.map(txt)],
-      [
+    content.bearing = {
+      summary: [
+        table(["Géotechnique", "Résultat"], r.ground),
         txt(
-          "Poids volumique du béton 25 kN/m³. Charges réparties majorées à 1,35 à l’ELU et 1 aux ELS. Résistance nette commune minorante. Vérifier A’/A ≥ 1/15 à l’ELU, 1/2 à l’ELS caractéristique et 2/3 à l’ELS quasi-permanent. Au-delà de e = B/3, une justification spécifique est requise.",
+          calc.geotechnicalOK
+            ? "Contrôles intégrés satisfaits et justifications externes renseignées."
+            : "BA suspendu. La vérification géotechnique doit être complétée.",
         ),
-        eq(String.raw`V=N+\gamma_G BL(25h+q_{remb})\quad e=|M|/V`),
-        eq(String.raw`V\le BLq_0+\frac{(B-2e)Lq_{net}}{1.2\gamma_{R;v}}`),
-        txt(
-          "Facteur de portance 1,4 à l’ELU et 2,3 aux ELS. Largeur minimale à L fixé arrondie au pas supérieur de 5 cm.",
-        ),
-        ...(g.settlement
-          ? [
-              txt(
-                "Ménard · modules en MPa, Δq en kPa, B la petite dimension en mètres, tassement en mm.",
-              ),
-              eq(
-                String.raw`s=\frac{\alpha\Delta q\lambda_c B}{9 E_c}+\frac{2\Delta q B_0}{9 E_d}(\lambda_d B/B_0)^{\alpha},\quad B_0=0.6\,m`,
-              ),
-            ]
-          : []),
-        ...calc.geo.rows
-          .filter((x) => x.V > 0 && Number.isFinite(x.e))
-          .map((x) =>
-            eq(
-              String.raw`V_{${x.label.startsWith("ELU") ? "u" : x.label.includes("caract") ? "c" : "qp"}}=${n(x.V)}\;\mathrm{${strip ? "kN/m" : "kN"}},\quad R_0+R_{v;d}=${n(x.capacity)}\;\mathrm{${strip ? "kN/m" : "kN"}}`,
-            ),
-          ),
-        ...(g.H ? [eq(String.raw`H\le V_{fav}\tan(\delta)/1.21`)] : []),
+        ...calc.geotechnicalIssues.map(txt),
       ],
-    );
+      full: foundationGeotechnicalBlocks(g, strip, calc),
+    };
     step(
       content,
       "bars",
       r.bars.length
         ? [
             table(["Nappe inférieure", "Résultat"], r.bars),
-            ...r.issues.map(txt),
+            ...calc.baIssues.map(txt),
           ]
-        : [txt("BA suspendu. " + r.issues.join(" "))],
+        : [
+            txt(
+              "BA suspendu. Consultez la décision géotechnique et les hypothèses de calcul.",
+            ),
+            ...calc.baIssues.map(txt),
+          ],
       r.bars.length
         ? [
             txt(
@@ -1685,7 +1688,25 @@ export function buildCalculationReport(
           ]
         : [],
     );
-    step(content, "limits", [txt(scope), ...r.issues.map(txt)]);
+    step(content, "limits", [txt(scope), ...calc.baIssues.map(txt)]);
+    const plan = foundationReinforcementPlan(g, strip, m.concrete, calc, {
+      project: project.name,
+      author,
+      date: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }).format(
+        new Date(generatedAt),
+      ),
+    });
+    step(
+      content,
+      "reinforcement-plan",
+      plan
+        ? [{ kind: "plan", plan }]
+        : [
+            txt(
+              "Plan de ferraillage suspendu. Compléter la vérification géotechnique et résoudre les points BA signalés.",
+            ),
+          ],
+    );
   } else {
     const m = predimSchema.parse(project.data),
       code = m.code === "ec2" ? "EC2" : "BAEL 91";
@@ -2087,6 +2108,11 @@ export function buildCalculationReport(
           id: s.id,
           title: s.title,
           detail,
+          ...(project.type === "footing" &&
+          !!content["reinforcement-plan"] &&
+          ["bearing", "checks"].includes(s.id)
+            ? { startNewPage: s.id === "bearing" }
+            : {}),
           blocks: detail === "full" ? source.full : source.summary,
         };
       }),

@@ -1,5 +1,5 @@
 {
-  "name": "Semelle S1 — exemple pédagogique vérifié",
+  "name": "Semelle S1 · vérification géotechnique et ferraillage",
   "description": "Exemple pédagogique sous charge centrée. Paramètres de sol illustratifs, sans rattachement à un chantier.",
   "inputs": {
     "Largeur B": 2.4,
@@ -11,7 +11,6 @@
     "N ELS caractéristique": 500,
     "N ELS quasi-permanent": 400,
     "Remblai permanent": 10,
-    "Résistance nette qnet": 800,
     "q₀ après travaux sans semelle": 18,
     "Contrainte effective avant travaux": 18,
     "Module Ec": 15,
@@ -19,7 +18,17 @@
     "Coefficient α": 0.5,
     "Tassement admissible": 10,
     "Enrobage nominal": 50,
-    "Granulat maximal": 20
+    "Granulat maximal": 20,
+    "Pression limite p*le": 1000,
+    "Facteur kp": 0.8,
+    "Profondeur de la base D": 0.9,
+    "Encastrement équivalent De": 0.9
   },
-  "diameter": "16"
+  "diameter": "16",
+  "soilMode": "Pressiomètre",
+  "references": {
+    "Référence des paramètres du sol": "Données pédagogiques S1. Profil pressiométrique idéalisé homogène, pression limite nette de 1 000 kPa dans la zone D à D + hr. Facteur kp = 0,80 donné dans l’exemple.",
+    "Justification de la stabilité et des autres états limites": "Hypothèses pédagogiques S1. Terrain horizontal étendu hors nappe, sans talus ni surcharge voisine. Les autres situations sont supposées traitées dans ce cas fictif.",
+    "Justification des tassements différentiels et des rotations": "Hypothèses pédagogiques S1. Semelle unique, sol homogène et charge centrée. Aucun appui voisin dans le modèle."
+  }
 }

@@ -12,6 +12,22 @@ test("Semelle · sol avant BA et péremption", async ({ page }) => {
   const net = page.getByLabel("Résistance nette qnet", { exact: true });
   await net.fill("800");
   await calculate.click();
+  await expect(page.getByText("Calcul BA suspendu.")).toBeVisible();
+  await page
+    .getByLabel("Justification externe du tassement total", { exact: true })
+    .fill("Étude géotechnique, tassement vérifié.");
+  await page
+    .getByLabel("Justification de la stabilité et des autres états limites", {
+      exact: true,
+    })
+    .fill("Étude géotechnique, stabilité vérifiée.");
+  await page
+    .getByLabel("Justification des tassements différentiels et des rotations", {
+      exact: true,
+    })
+    .fill("Étude géotechnique, déplacements vérifiés.");
+
+  await calculate.click();
   await expect(page.getByText("As proposé").first()).toBeVisible();
   expect(
     await page.evaluate(
@@ -24,7 +40,7 @@ test("Semelle · sol avant BA et péremption", async ({ page }) => {
   const dialog = page.getByRole("dialog", {
     name: "Préparer la note de calcul",
   });
-  await expect(dialog.getByRole("checkbox")).toHaveCount(5);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(6);
   for (const radio of await dialog
     .getByRole("radio", { name: "Démarche complète" })
     .all())
@@ -71,6 +87,16 @@ test("Filante · changement d’unités et tassement Ménard", async ({ page }) 
   })) {
     await page.getByLabel(label, { exact: true }).fill(String(value));
   }
+  await page
+    .getByLabel("Justification de la stabilité et des autres états limites", {
+      exact: true,
+    })
+    .fill("Étude géotechnique, stabilité vérifiée.");
+  await page
+    .getByLabel("Justification des tassements différentiels et des rotations", {
+      exact: true,
+    })
+    .fill("Étude géotechnique, déplacements vérifiés.");
   await page.getByRole("button", { name: "Calculer la semelle" }).click();
   await expect(page.getByText("Sens B · par mètre")).toBeVisible();
   await expect(page.getByText("Total / seuil")).toBeVisible();

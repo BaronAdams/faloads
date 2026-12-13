@@ -201,6 +201,26 @@ function blockContent(
     },
   };
 }
+function planPage(
+  plan: import("@/domain/rc/plans").RCPlan,
+  svg?: string,
+  first = false,
+): Content {
+  const portrait = plan.height > plan.width;
+  return {
+    ...(svg
+      ? {
+          svg,
+          width: portrait ? 595.28 : 841.89,
+          height: portrait ? 841.89 : 595.28,
+          absolutePosition: { x: 0, y: 0 },
+        }
+      : { text: `Plan LaTeX : ${plan.title}` }),
+    ...(!first ? { pageBreak: "before" as const } : {}),
+    pageOrientation: portrait ? "portrait" : "landscape",
+  };
+}
+
 export function reportDocument(
   input: CalculationReport,
   plans?: Map<ReportBlock, string>,
@@ -255,7 +275,7 @@ export function reportDocument(
   for (const [i, s] of report.sections.entries()) {
     const id = `report-chapter-${i}`;
     if (
-      s.startNewPage ||
+      s.startNewPage ??
       (technical &&
         (i === 0 || ["analysis", "longitudinal", "checks"].includes(s.id)))
     )
@@ -304,7 +324,7 @@ export function reportDocument(
     }
     if (s.blocks.some((b) => b.kind === "plan"))
       content.push({
-        text: "Les planches A4 paysage avec cartouche sont jointes en fin de note.",
+        text: "Les planches A4 avec cartouche sont jointes en fin de note.",
         color: "#000000",
       });
   }
@@ -312,23 +332,7 @@ export function reportDocument(
     if (block.kind !== "plan") continue;
     const svg = plans?.get(block);
     if (!svg && plans) throw Error("Le plan LaTeX n’a pas été composé.");
-    // Full-scale A4 sheet: no proportional fit into the portrait text column.
-    content.push(
-      svg
-        ? {
-            svg,
-            width: 841.89,
-            height: 595.28,
-            absolutePosition: { x: 0, y: 0 },
-            pageBreak: "before",
-            pageOrientation: "landscape",
-          }
-        : {
-            text: `Plan LaTeX : ${block.plan.title}`,
-            pageBreak: "before",
-            pageOrientation: "landscape",
-          },
-    );
+    content.push(planPage(block.plan, svg));
   }
   return {
     pageSize: "A4",
@@ -446,16 +450,13 @@ export async function generateReportPdf(
     );
   const definition = reportDocument(prepared, plans, supports);
   if (onlyPlans) {
-    definition.pageOrientation = "landscape";
+    definition.pageOrientation =
+      planBlocks[0]?.plan.height === 297 ? "portrait" : "landscape";
     definition.pageMargins = 0;
     definition.footer = undefined;
-    definition.content = planBlocks.map((block, i) => ({
-      svg: plans.get(block)!,
-      width: 841.89,
-      height: 595.28,
-      absolutePosition: { x: 0, y: 0 },
-      ...(i ? { pageBreak: "before" as const } : {}),
-    }));
+    definition.content = planBlocks.map((block, i) =>
+      planPage(block.plan, plans.get(block), i === 0),
+    );
   }
   const pdf = pdfMake.createPdf(definition, undefined, fonts, vfs);
   return new Promise((resolve, reject) => {

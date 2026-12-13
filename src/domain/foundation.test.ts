@@ -9,7 +9,14 @@ import { predimDefaults, predimSchema } from "./predim";
 import { reportSteps, buildCalculationReport } from "./report";
 import { bearing, menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
 import { latexSvg } from "../lib/report-pdf";
-const g = { ...foundationDefaults(), net: 800 };
+const g = {
+  ...foundationDefaults(),
+  net: 800,
+  settlementReference: "Rapport G2, tassement vérifié",
+  stabilityReference: "Rapport G2, stabilité vérifiée",
+  differentialReference:
+    "Rapport G2, rotations et tassements différentiels vérifiés",
+};
 it("Cerema 2015 tableaux 38 et 41 · bande de 1 m, poids déduit des efforts à la base", () => {
   const { geo } = design(
     {
@@ -209,4 +216,61 @@ it("protection des entrées, enrobage, bloc comprimé et import BAEL", () => {
       (a) => a.anchorage < a.available,
     ),
   ).toBe(true);
+});
+
+it("suspend le BA et le plan quand la géotechnique reste ouverte", () => {
+  for (const key of [
+    "settlementReference",
+    "stabilityReference",
+    "differentialReference",
+  ] as const) {
+    const foundation = { ...g, [key]: "" };
+    const result = design(foundation, false, "C25/30");
+    expect(result.geotechnicalOK).toBe(false);
+    expect(result.rc).toBeUndefined();
+    const report = buildCalculationReport(
+      {
+        id: "x",
+        type: "footing",
+        name: "Semelle",
+        updatedAt: new Date().toISOString(),
+        data: { ...predimDefaults("footing"), foundation },
+      },
+      { "reinforcement-plan": "full" },
+    );
+    expect(report.sections[0].blocks.every((b) => b.kind !== "plan")).toBe(
+      true,
+    );
+  }
+});
+
+it("inverse l’excentrement selon le signe du moment en conservant la portance", () => {
+  const plus = design({ ...g, mu: 100 }, false, "C25/30").geo.rows[0];
+  const minus = design({ ...g, mu: -100 }, false, "C25/30").geo.rows[0];
+  expect(minus.signedE).toBe(-plus.signedE!);
+  expect(minus.effective).toBe(plus.effective);
+  expect(minus.capacity).toBe(plus.capacity);
+});
+
+it("joint une planche A4 portrait et la bloque quand le BA reste à reprendre", () => {
+  const p = {
+    id: "x",
+    type: "footing" as const,
+    name: "Semelle",
+    updatedAt: new Date().toISOString(),
+    data: {
+      ...predimDefaults("footing"),
+      foundation: { ...g, B: 2.4, L: 2.4, h: 0.45, b: 0.4, l: 0.4, phi: 16 },
+    },
+  };
+  const section = buildCalculationReport(p, { "reinforcement-plan": "full" })
+    .sections[0];
+  expect(section.blocks[0]).toMatchObject({
+    kind: "plan",
+    plan: { width: 210, height: 297, number: "SEM-01" },
+  });
+  p.data.foundation.B = 1.1;
+  const revised = buildCalculationReport(p, { "reinforcement-plan": "full" })
+    .sections[0];
+  expect(revised.blocks[0].kind).toBe("text");
 });

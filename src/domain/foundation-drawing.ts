@@ -1,0 +1,267 @@
+import { drawing, scaleFor, type PlanMetadata } from "./rc/plans";
+import { num, type Foundation, type design } from "./foundation";
+
+type FoundationResult = ReturnType<typeof design>;
+type GroundResult = FoundationResult["geo"];
+
+export function foundationGeometrySvg(
+  f: Foundation,
+  strip: boolean,
+  geo: GroundResult,
+) {
+  const length = strip ? 1 : f.L;
+  const scale = Math.min(142 / f.B, 113 / length);
+  const width = f.B * scale;
+  const depth = length * scale;
+  const supportWidth = Math.min(f.b, f.B) * scale;
+  const supportDepth = strip ? depth : Math.min(f.l, length) * scale;
+  const cx = 110,
+    cy = 91;
+  const left = cx - width / 2,
+    right = cx + width / 2;
+  const top = cy - depth / 2,
+    bottom = cy + depth / 2;
+  const sectionScale = Math.min(165 / f.B, 49 / f.h);
+  const sectionWidth = f.B * sectionScale,
+    thickness = f.h * sectionScale;
+  const stem = Math.min(f.b, f.B) * sectionScale;
+  const controlling = geo.rows.reduce((a, b) =>
+    Math.abs(b.signedE ?? 0) > Math.abs(a.signedE ?? 0) ? b : a,
+  );
+  const e = controlling.signedE;
+  const offset =
+    e === null ? 0 : Math.max(-width / 2, Math.min(width / 2, e * scale));
+  const loadX = cx + offset;
+  const effectiveWidth =
+    e === null ? 0 : Math.max(0, width - 2 * Math.abs(e) * scale);
+  const text = (x: number, y: number, value: string, anchor = "middle") =>
+    `<text x="${x}" y="${y}" font-size="11" text-anchor="${anchor}" fill="#111827">${value}</text>`;
+  const line = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color = "#334155",
+  ) => `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${color}"/>`;
+  const rect = (x: number, y: number, w: number, h: number, fill: string) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#334155"/>`;
+  const sx = 354,
+    base = 132,
+    footingTop = base - thickness;
+  const sx1 = sx - sectionWidth / 2,
+    sx2 = sx + sectionWidth / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="218" viewBox="0 0 480 218">
+    <rect width="480" height="218" fill="#fff"/>
+    ${text(110, 16, "Vue en plan · " + controlling.label)}
+    ${rect(left, top, width, depth, "#f1f5f9")}
+    ${effectiveWidth > 0 && effectiveWidth < width ? `<rect x="${loadX - effectiveWidth / 2}" y="${top}" width="${effectiveWidth}" height="${depth}" fill="#dbeafe" stroke="#2563eb" stroke-dasharray="4 3"/>` : ""}
+    ${rect(cx - supportWidth / 2, cy - supportDepth / 2, supportWidth, supportDepth, "none")}
+    <path d="M${left - 11} ${cy}H${right + 13} M${cx} ${top - 8}V${bottom + 6}" stroke="#64748b" stroke-dasharray="4 3"/>
+    <circle cx="${cx}" cy="${cy}" r="3" fill="#111827"/>
+    ${e === null ? "" : `<circle cx="${loadX}" cy="${cy}" r="5" fill="none" stroke="#1d4ed8" stroke-width="2"/>`}
+    ${offset === 0 ? "" : line(cx, cy, loadX, cy, "#1d4ed8")}
+    ${text(right + 16, cy - 5, "+B", "start")}${text(left - 9, cy - 5, "A", "end")}${text(right + 16, cy + 12, "A", "start")}
+    ${line(left, bottom + 15, right, bottom + 15)}${line(left, bottom + 10, left, bottom + 19)}${line(right, bottom + 10, right, bottom + 19)}
+    ${text(cx, bottom + 30, "B = " + num(f.B) + " m")}
+    ${text(right + 8, top + 8, strip ? "1 m" : "L = " + num(length) + " m", "start")}
+    ${text(sx, 16, "Coupe A–A dans la direction B")}
+    ${rect(sx1, footingTop, sectionWidth, thickness, "#e2e8f0")}
+    ${rect(sx - stem / 2, footingTop - 29, stem, 29, "#f1f5f9")}
+    ${line(sx1 - 8, base, sx2 + 8, base)}
+    ${text(sx, 154, "h = " + num(f.h) + " m · b = " + num(f.b) + " m")}
+    ${text(240, 194, e === null ? "Résultante non définie" : "Centre O •  Résultante V ◯  ·  eB signé = " + num(e) + " m")}
+    ${text(240, 211, e !== null && Math.abs(e) > f.B / 2 ? "Résultante hors emprise, repère projeté au bord" : "Aire efficace A′ = " + num(controlling.effective) + (strip ? " m²/m" : " m²"))}
+  </svg>`;
+}
+
+export function foundationReinforcementPlan(
+  f: Foundation,
+  strip: boolean,
+  concrete: string,
+  result: Pick<FoundationResult, "rc" | "geotechnicalOK" | "baIssues">,
+  meta: PlanMetadata,
+) {
+  if (!result.rc || !result.geotechnicalOK || result.baIssues.length)
+    return undefined;
+  const axes = result.rc.axes;
+  const length = strip ? 1 : f.L;
+  const scale = Math.max(
+    scaleFor(Math.max(f.B, length) * 1000, 96),
+    scaleFor(f.h * 1000, 22),
+  );
+  const k = 1000 / scale,
+    b = f.B * k,
+    l = length * k,
+    h = f.h * k;
+  const cover = f.cover / scale,
+    radius = f.phi / (2 * scale);
+  const plate = drawing(
+    "Ferraillage inférieur de la semelle",
+    "SEM-01",
+    "1:" + scale,
+    meta,
+    "portrait",
+  );
+  const { line, rect, dim, text, circle } = plate;
+  const cx = 105,
+    cy = 80,
+    x = cx - b / 2,
+    y = cy - l / 2;
+  text(
+    12,
+    30,
+    strip ? "Plan de la bande de 1 m" : "Vue en plan des nappes inférieures",
+    3,
+  );
+  rect(x, y, b, l);
+  rect(
+    cx - (f.b * k) / 2,
+    strip ? y : cy - (f.l * k) / 2,
+    f.b * k,
+    strip ? l : f.l * k,
+  );
+  const positions = (
+    axis: (typeof axes)[number],
+    middle: number,
+    extent: number,
+  ) =>
+    Array.from({ length: axis.count }, (_, i) =>
+      strip
+        ? middle + (i - (axis.count - 1) / 2) * axis.spacing * k
+        : middle - extent / 2 + cover + radius + i * axis.spacing * k,
+    );
+  for (const ypos of positions(axes[0], cy, l))
+    line(
+      [
+        [x + cover, ypos],
+        [x + b - cover, ypos],
+      ],
+      "TENSION",
+    );
+  if (axes[1])
+    for (const xpos of positions(axes[1], cx, b))
+      line(
+        [
+          [xpos, y + cover],
+          [xpos, y + l - cover],
+        ],
+        "COMPRESSION",
+      );
+  line(
+    [
+      [x - 5, cy],
+      [x + b + 5, cy],
+    ],
+    "DIMENSIONS",
+    true,
+  );
+  text(x - 6, cy - 2, "A", 2.3, undefined, "right");
+  text(x + b + 6, cy - 2, "A", 2.3);
+  if (!strip) {
+    line(
+      [
+        [cx, y - 5],
+        [cx, y + l + 5],
+      ],
+      "DIMENSIONS",
+      true,
+    );
+    text(cx + 2, y - 5, "B", 2.3);
+    text(cx + 2, y + l + 5, "B", 2.3);
+  }
+  dim(x, x + b, y + l + 10, num(f.B) + " m");
+  const dimL = x + b + 13;
+  line(
+    [
+      [dimL, y],
+      [dimL, y + l],
+    ],
+    "DIMENSIONS",
+  );
+  line(
+    [
+      [dimL - 2, y],
+      [dimL + 2, y],
+    ],
+    "DIMENSIONS",
+  );
+  line(
+    [
+      [dimL - 2, y + l],
+      [dimL + 2, y + l],
+    ],
+    "DIMENSIONS",
+  );
+  text(dimL + 3, cy - 5, num(length) + " m (L)", 2.2);
+
+  for (const [i, a] of axes.entries()) {
+    const depth = f.h * k,
+      width = i === 0 ? b : l,
+      cross = i === 0 ? f.b : f.l;
+    const x1 = cx - width / 2,
+      x2 = cx + width / 2,
+      sy = strip ? 181 : 174 + i * 36;
+    text(
+      12,
+      sy - depth - 11,
+      i === 0 ? "Coupe A–A · sens B" : "Coupe B–B · sens L",
+      3,
+    );
+    rect(x1, sy - depth, width, depth);
+    rect(cx - (cross * k) / 2, sy - depth - 7, cross * k, 7);
+    const barY = sy - cover - radius * (1 + 2 * i);
+    line(
+      [
+        [x1 + cover, barY],
+        [x2 - cover, barY],
+      ],
+      i === 0 ? "TENSION" : "COMPRESSION",
+    );
+    const other = axes[1 - i];
+    if (other)
+      for (const pos of positions(other, cx, width))
+        circle(
+          pos,
+          sy - cover - radius * (1 + 2 * (1 - i)),
+          radius,
+          i === 0 ? "COMPRESSION" : "TENSION",
+        );
+    text(x2 + 7, sy - depth / 2, "h = " + num(f.h) + " m", 2.2);
+    dim(x1, x2, sy + 8, num(i === 0 ? f.B : length) + " m");
+  }
+  text(12, 224, "Nappes et barres droites", 3);
+  text(
+    12,
+    230,
+    `${concrete} · B500 · Enrobage nominal ${num(f.cover)} mm`,
+    2.5,
+  );
+  for (const [i, a] of axes.entries()) {
+    const barLength = (i === 0 ? f.B : length) - (2 * f.cover) / 1000;
+    const y0 = 236 + i * 5;
+    const label = `${a.label}  |  ${a.count} HA${f.phi}${strip ? " / m" : ""}  |  entraxe ${num(100 * a.spacing)} cm  |  longueur droite ${num(barLength)} m`;
+    line(
+      [
+        [12, y0],
+        [19, y0],
+      ],
+      i === 0 ? "TENSION" : "COMPRESSION",
+    );
+    text(22, y0, label, 2.4);
+  }
+  text(
+    12,
+    248,
+    strip
+      ? "Nappe longitudinale, chaînage et attentes à détailler."
+      : "Nappe B sous la nappe L. Attentes du poteau à détailler.",
+    2.3,
+  );
+  text(
+    12,
+    255,
+    "Plan des armatures calculées. Vérifier les dispositions d’exécution et de durabilité.",
+    2.2,
+  );
+  return plate.plan;
+}

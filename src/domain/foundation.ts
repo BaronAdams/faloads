@@ -4,9 +4,15 @@ import { steel } from "../../.agents/skills/ec2-semelle/scripts/steel";
 
 const load = z.number().min(0).max(1e7),
   size = z.number().min(0.1).max(50);
+const moment = z.number().min(-1e7).max(1e7);
+const reference = z.string().trim().max(400).default("");
 export const foundationSchema = z.object({
   casting: z.enum(["blinding", "soil"]).default("blinding"),
   settlement: z.boolean(),
+  soilReference: reference,
+  settlementReference: reference,
+  stabilityReference: reference,
+  differentialReference: reference,
   Ec: load,
   Ed: load,
   alpha: z.number().min(0).max(1),
@@ -24,12 +30,14 @@ export const foundationSchema = z.object({
   factor: z.number().min(0).max(10),
   q0: load,
   fill: load,
+  embedment: z.number().min(0).max(50).default(0),
+  equivalentEmbedment: z.number().min(0).max(50).default(0),
   ultimate: load,
   service: load,
   sustained: load,
-  mu: load,
-  ms: load,
-  mq: load,
+  mu: moment,
+  ms: moment,
+  mq: moment,
   H: load,
   favorable: load,
   delta: z.number().min(0).max(55),
@@ -41,6 +49,10 @@ export type Foundation = z.infer<typeof foundationSchema>;
 export const foundationDefaults = (): Foundation => ({
   casting: "blinding",
   settlement: false,
+  soilReference: "",
+  settlementReference: "",
+  stabilityReference: "",
+  differentialReference: "",
   Ec: 0,
   Ed: 0,
   alpha: 0,
@@ -58,6 +70,8 @@ export const foundationDefaults = (): Foundation => ({
   factor: 0,
   q0: 0,
   fill: 0,
+  embedment: 0,
+  equivalentEmbedment: 0,
   ultimate: 700,
   service: 500,
   sustained: 400,
@@ -72,7 +86,7 @@ export const foundationDefaults = (): Foundation => ({
   aggregate: 20,
 });
 export const scope =
-  "Base horizontale hors nappe. Vérifier les paramètres du sol pour la géométrie retenue, les autres combinaisons, les tassements différentiels, les rotations et la stabilité générale. En BA, vérifier rigidité, ancrages, attentes, répartition, fissuration, enrobage et durabilité. Aucun verdict global.";
+  "Le calcul géotechnique intégré suppose une base horizontale hors nappe. Les références externes sont déclarées par l’utilisateur pour la géométrie et les actions étudiées. En BA, confirmer la rigidité, les attentes, la fissuration, la durabilité et les dispositions d’exécution.";
 export function design(f: Foundation, strip: boolean, concrete: string) {
   const parsed = foundationSchema.safeParse(f);
   if (!parsed.success)
@@ -93,23 +107,6 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
     issues.push("Les trois efforts de compression doivent être positifs.");
   if (b >= B || (!strip && l >= L))
     issues.push("Le support doit être plus petit que la semelle.");
-  if (!geo.centered)
-    issues.push(
-      "BA suspendu. Le calcul des nappes exige des charges verticales centrées.",
-    );
-  if (![8, 10, 12, 14, 16, 20, 25, 32].includes(phi))
-    issues.push("Choisir un diamètre HA usuel de 8 à 32 mm.");
-  if (Math.min(B, L, h) * 1000 <= 2 * cover + 2 * phi)
-    issues.push(
-      "Augmenter les dimensions pour loger les nappes et l’enrobage.",
-    );
-  const minimumCover = f.casting === "soil" ? 75 : 40;
-  if (cover < minimumCover)
-    issues.push(
-      "Enrobage insuffisant pour le support de coulage choisi (minimum " +
-        minimumCover +
-        " mm, durabilité à confirmer).",
-    );
   const settlement =
     f.settlement && geo.centered && (!strip || f.run >= B)
       ? menard(
@@ -130,21 +127,54 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
     else if (settlement.total > f.allowable)
       issues.push("Tassement estimé supérieur au seuil du projet.");
   }
-  const rc = issues.length
-    ? undefined
-    : steel(
-        B,
-        L,
-        h,
-        b,
-        l,
-        strip,
-        ultimate,
-        Number(concrete.slice(1, 3)),
-        cover,
-        phi,
-        aggregate,
-      );
+  if (!f.settlement && !f.settlementReference)
+    issues.push(
+      "Tassement total à vérifier. Calculer par Ménard ou renseigner une justification externe favorable.",
+    );
+  if (!f.stabilityReference)
+    issues.push(
+      "Stabilité générale et autres états limites du site à justifier dans l’étude géotechnique.",
+    );
+  if (!f.differentialReference)
+    issues.push(
+      "Tassements différentiels et rotations à justifier dans l’étude géotechnique.",
+    );
+  const geotechnicalIssues = [...issues];
+  const geotechnicalOK = geotechnicalIssues.length === 0;
+  issues.length = 0;
+  if (!geo.centered)
+    issues.push(
+      "BA suspendu. Le calcul des nappes exige des charges verticales centrées.",
+    );
+  if (![8, 10, 12, 14, 16, 20, 25, 32].includes(phi))
+    issues.push("Choisir un diamètre HA usuel de 8 à 32 mm.");
+  if (Math.min(B, L, h) * 1000 <= 2 * cover + 2 * phi)
+    issues.push(
+      "Augmenter les dimensions pour loger les nappes et l’enrobage.",
+    );
+  const minimumCover = f.casting === "soil" ? 75 : 40;
+  if (cover < minimumCover)
+    issues.push(
+      "Enrobage insuffisant pour le support de coulage choisi (minimum " +
+        minimumCover +
+        " mm, durabilité à confirmer).",
+    );
+  const rc =
+    !geotechnicalOK || issues.length
+      ? undefined
+      : steel(
+          B,
+          L,
+          h,
+          b,
+          l,
+          strip,
+          ultimate,
+          Number(concrete.slice(1, 3)),
+          cover,
+          phi,
+          aggregate,
+        );
   for (const a of rc?.axes ?? []) {
     if (a.flexionRatio > 1)
       issues.push(
@@ -184,7 +214,15 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
     if (p.stress > p.limit || p.face > p.max)
       issues.push("Poinçonnement excessif. Revoir la hauteur ou le support.");
   }
-  return { geo, rc, issues, settlement };
+  return {
+    geo,
+    rc,
+    issues: [...geotechnicalIssues, ...issues],
+    baIssues: issues,
+    geotechnicalIssues,
+    geotechnicalOK,
+    settlement,
+  };
 }
 export const num = (v: number) =>
   Number.isFinite(v)
@@ -195,7 +233,15 @@ export function foundationRows(
   strip: boolean,
   concrete: string,
 ) {
-  const { geo, rc, issues, settlement } = design(f, strip, concrete),
+  const {
+      geo,
+      rc,
+      issues,
+      baIssues,
+      geotechnicalIssues,
+      geotechnicalOK,
+      settlement,
+    } = design(f, strip, concrete),
     unit = strip ? "kN/m" : "kN",
     p = rc?.punch;
   const ground: string[][] = [
@@ -219,7 +265,10 @@ export function foundationRows(
         ["V / (R₀ + Rv,d)", num(r.V) + " / " + num(r.capacity) + " " + unit],
         [
           "Excentricité · aire efficace",
-          num(r.e) + " m · " + num(r.effective) + (strip ? " m²/m" : " m²"),
+          num(r.signedE ?? Infinity) +
+            " m · " +
+            num(r.effective) +
+            (strip ? " m²/m" : " m²"),
         ],
       );
       ground.push([
@@ -246,7 +295,26 @@ export function foundationRows(
       ],
     );
   else
-    ground.push(["Tassement", f.settlement ? "Non calculable" : "À vérifier"]);
+    ground.push([
+      "Tassement",
+      f.settlement
+        ? "Non calculable"
+        : f.settlementReference
+          ? "Justification externe renseignée"
+          : "À vérifier",
+    ]);
+  ground.push(
+    [
+      "Stabilité et autres états limites",
+      f.stabilityReference ? "Justification externe renseignée" : "À justifier",
+    ],
+    [
+      "Déplacements différentiels et rotations",
+      f.differentialReference
+        ? "Justification externe renseignée"
+        : "À justifier",
+    ],
+  );
   if (valid && !f.H) ground.push(["Glissement", "H nul"]);
   const bars: string[][] = [],
     checks: string[][] = [];
@@ -302,7 +370,14 @@ export function foundationRows(
       ],
     );
   return {
-    calculation: { geo, rc, settlement },
+    calculation: {
+      geo,
+      rc,
+      settlement,
+      geotechnicalOK,
+      geotechnicalIssues,
+      baIssues,
+    },
     ground,
     bars,
     checks,

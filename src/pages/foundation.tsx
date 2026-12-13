@@ -1,5 +1,8 @@
 import { useState, useRef } from "react";
 import { Panel, Numeric, Choice, FormGrid, Notice } from "@/components/common";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { foundationGeometrySvg } from "@/domain/foundation-drawing";
 import { Button } from "@/components/ui/button";
 import { concreteClasses } from "@/domain/engineering";
 import type { PredimModel } from "@/domain/predim";
@@ -40,10 +43,73 @@ export function FoundationStudy({
     target = useRef<HTMLDivElement>(null);
   const r =
     calculated === model ? foundationRows(f, strip, model.concrete) : undefined;
-  const edit = (change: Partial<Foundation>) =>
-    patch({ foundation: { ...f, ...change } });
+  const edit = (change: Partial<Foundation>) => {
+    // External conclusions apply to the documented geometry and actions.
+    const affected = [
+      "B",
+      "L",
+      "b",
+      "l",
+      "h",
+      "ultimate",
+      "service",
+      "sustained",
+      "fill",
+      "mu",
+      "ms",
+      "mq",
+      "H",
+      "q0",
+      "net",
+      "equivalent",
+      "factor",
+      "soilMode",
+      "run",
+      "embedment",
+      "equivalentEmbedment",
+    ].some(
+      (key) =>
+        key in change &&
+        change[key as keyof Foundation] !== f[key as keyof Foundation],
+    );
+    patch({
+      foundation: {
+        ...f,
+        ...(affected
+          ? {
+              settlementReference: "",
+              stabilityReference: "",
+              differentialReference: "",
+            }
+          : {}),
+        ...change,
+      },
+    });
+  };
+  function reference(
+    key:
+      | "soilReference"
+      | "settlementReference"
+      | "stabilityReference"
+      | "differentialReference",
+    label: string,
+  ) {
+    return (
+      <div className="field">
+        <Label htmlFor={"footing-" + key}>{label}</Label>
+        <Input
+          id={"footing-" + key}
+          value={f[key]}
+          maxLength={400}
+          onChange={(event) => edit({ [key]: event.target.value })}
+        />
+      </div>
+    );
+  }
   function field(
-    key: Exclude<keyof Foundation, "soilMode" | "settlement" | "casting">,
+    key: {
+      [K in keyof Foundation]: Foundation[K] extends number ? K : never;
+    }[keyof Foundation],
     label: string,
     u: string,
     min = 0,
@@ -61,10 +127,6 @@ export function FoundationStudy({
       />
     );
   }
-  const w = 340,
-    scale = Math.min(w / f.B, 110 / f.h),
-    height = f.h * scale,
-    support = Math.min(f.b, f.B) * scale;
   return (
     <div className="two-columns">
       <Panel
@@ -96,6 +158,9 @@ export function FoundationStudy({
                   footing: v as PredimModel["footing"],
                   foundation: {
                     ...f,
+                    settlementReference: "",
+                    stabilityReference: "",
+                    differentialReference: "",
                     ultimate: 0,
                     service: 0,
                     sustained: 0,
@@ -141,13 +206,14 @@ export function FoundationStudy({
               Moments et glissement · géotechnique seule
             </summary>
             <p className="text-sm">
-              Moments absolus à la base autour de L, transfert de H inclus. Pour
-              le glissement drainé, saisir V total favorable concomitant à H.
+              Moments signés à la base, transfert de H inclus. Un moment positif
+              déplace la résultante vers +B sur le plan. Pour le glissement
+              drainé, saisir V total favorable concomitant à H.
             </p>
             <FormGrid>
-              {field("mu", "M ELU", moment)}
-              {field("ms", "M ELS caractéristique", moment)}
-              {field("mq", "M ELS quasi-permanent", moment)}
+              {field("mu", "M ELU", moment, -1e7)}
+              {field("ms", "M ELS caractéristique", moment, -1e7)}
+              {field("mq", "M ELS quasi-permanent", moment, -1e7)}
               {field("H", "H ELU", unit)}
               {field("favorable", "V favorable ELU", unit)}
               {field("delta", "Frottement δ", "°", 0, 55)}
@@ -198,8 +264,18 @@ export function FoundationStudy({
                 )}
               </>
             )}
+            {field("embedment", "Profondeur de la base D", "m", 0, 50)}
+            {f.soilMode !== "net" &&
+              field(
+                "equivalentEmbedment",
+                "Encastrement équivalent De",
+                "m",
+                0,
+                50,
+              )}
             {field("q0", "q₀ après travaux sans semelle", "kPa")}
           </FormGrid>
+          {reference("soilReference", "Référence des paramètres du sol")}
           <Choice
             label="Tassement à l’ELS quasi-permanent"
             value={f.settlement ? "yes" : "no"}
@@ -225,6 +301,26 @@ export function FoundationStudy({
                 {field("allowable", "Tassement admissible", "mm")}
               </FormGrid>
             </>
+          )}
+          {!f.settlement &&
+            reference(
+              "settlementReference",
+              "Justification externe du tassement total",
+            )}
+          <h4 className="font-semibold">Contrôles complémentaires du site</h4>
+          <p className="text-sm">
+            Indiquer le rapport, les pages et la conclusion favorable ou la
+            raison de non-applicabilité pour les données saisies. Après
+            modification de la géométrie, des charges ou de la résistance du
+            sol, confirmer ces justifications.
+          </p>
+          {reference(
+            "stabilityReference",
+            "Justification de la stabilité et des autres états limites",
+          )}
+          {reference(
+            "differentialReference",
+            "Justification des tassements différentiels et des rotations",
           )}
           <h3 className="font-semibold">2 · Béton armé EC2 · B500</h3>
           <Choice
@@ -263,49 +359,19 @@ export function FoundationStudy({
         </form>
       </Panel>
       <div className="result-stack" ref={target} aria-live="polite">
-        <Panel
-          title="Coupe suivant B"
-          description={
-            strip ? "Bande de 1 m" : "Poteau centré · nappe B inférieure"
-          }
-        >
-          <svg
-            viewBox="0 0 400 220"
-            role="img"
-            aria-label="Coupe cotée de la semelle"
-            className="w-full mono text-xs"
-          >
-            <g stroke="currentColor" fill="currentColor" fillOpacity=".05">
-              <rect
-                x={200 - (f.B * scale) / 2}
-                y={170 - height}
-                width={f.B * scale}
-                height={height}
-              />
-              <rect
-                x={200 - support / 2}
-                y={25}
-                height={145 - height}
-                width={support}
-              />
-              <path d="M15 170H385 M200 0V180" strokeDasharray="5 5" />
-            </g>
-            {r?.bars.length ? (
-              <path
-                stroke="#638deb"
-                strokeWidth="3"
-                d={`M${200 - (f.B * scale) / 2 + (f.cover * scale) / 1000} ${170 - ((f.cover + f.phi / 2) * scale) / 1000} h${(f.B - (2 * f.cover) / 1000) * scale}`}
-              />
-            ) : null}
-            <g fill="currentColor" textAnchor="middle">
-              <text x="200" y="16">
-                b = {num(f.b)} m
-              </text>
-              <text x="200" y="194">
-                B = {num(f.B)} m · h = {num(f.h)} m
-              </text>
-            </g>
-          </svg>
+        <Panel title="Plan et coupe de la semelle">
+          {r && (
+            <img
+              className="w-full rounded-md"
+              alt="Vue en plan avec le centre, la résultante et l’excentrement signé, puis coupe A–A."
+              src={
+                "data:image/svg+xml;charset=utf-8," +
+                encodeURIComponent(
+                  foundationGeometrySvg(f, strip, r.calculation.geo),
+                )
+              }
+            />
+          )}
           {!r && (
             <p className="text-sm">
               Validez les données par « Calculer la semelle » pour actualiser
@@ -323,10 +389,15 @@ export function FoundationStudy({
               </Notice>
             )}
             <Panel
-              title="1 · Portance et glissement"
+              title="1 · Vérification géotechnique"
               description="NF P94-261 · Cerema 2015"
             >
               <Rows rows={r.ground} />
+              <p className="text-sm font-medium">
+                {r.calculation.geotechnicalOK
+                  ? "Passage au BA autorisé pour les données étudiées."
+                  : "Compléter la géotechnique avant de dimensionner les armatures."}
+              </p>
               {r.width !== null && r.width !== f.B && (
                 <p className="text-sm mb-3">
                   Après modification de B, confirmer les paramètres du sol pour

@@ -30,8 +30,8 @@ export type RCPlan = {
   number: string;
   scale: string;
   items: PlanPrimitive[];
-  width: 297;
-  height: 210;
+  width: 297 | 210;
+  height: 210 | 297;
 };
 export type PlanMetadata = {
   project: string;
@@ -55,12 +55,16 @@ const weights: Record<string, number> = {
   DEMAND: 0.2,
   CAPACITY: 0.25,
 };
-function drawing(
+export function drawing(
   title: string,
   number: string,
   scale: string,
   meta: PlanMetadata,
+  orientation: "landscape" | "portrait" = "landscape",
 ) {
+  const portrait = orientation === "portrait";
+  const width = portrait ? 210 : 297;
+  const height = portrait ? 297 : 210;
   const items: PlanPrimitive[] = [];
   const line = (points: [number, number][], layer = "CONCRETE", dash = false) =>
     items.push({ kind: "line", points, layer, dash });
@@ -135,89 +139,138 @@ function drawing(
   };
   const circle = (x: number, y: number, r: number, layer = "STEEL") =>
     items.push({ kind: "circle", x, y, r, layer });
-  rect(5, 5, 287, 200, "FRAME");
+  rect(5, 5, width - 10, height - 10, "FRAME");
   text(12, 14, title, 4);
   text(
     12,
     20,
-    "Longueurs : m · sections et espacements : cm · diamètres et enrobage : mm",
+    portrait
+      ? "Cotes en m · espacements en cm · diamètres et enrobage en mm"
+      : "Longueurs : m · sections et espacements : cm · diamètres et enrobage : mm",
     2.2,
   );
-  line(
-    [
-      [5, 174],
-      [292, 174],
-    ],
-    "FRAME",
-  );
-  text(
-    12,
-    180,
-    "Dispositions à confirmer avant exécution : ancrages, recouvrements, interfaces et contrôles non couverts.",
-    2.1,
-  );
-  rect(5, 184, 287, 21, "FRAME");
-  line(
-    [
-      [174, 184],
-      [174, 205],
-    ],
-    "FRAME",
-  );
-  line(
-    [
-      [232, 184],
-      [232, 205],
-    ],
-    "FRAME",
-  );
-  line(
-    [
-      [174, 195],
-      [292, 195],
-    ],
-    "FRAME",
-  );
-  text(
-    9,
-    190,
-    (meta.organization?.trim() || "CaliSigma Structural").slice(0, 64),
-    3.1,
-  );
-  text(9, 196, meta.project.slice(0, 76), 2.8);
-  text(
-    9,
-    201.5,
-    `Auteur : ${meta.author.trim() || "Non renseigné"}`.slice(0, 90),
-    2.1,
-  );
-  text(178, 189, "FORMAT / ÉCHELLES", 1.9);
-  text(178, 193, `A4 paysage · ${scale}`, 2.3);
-  text(236, 189, "PLAN / INDICE", 1.9);
-  text(236, 193, `${number} / ${meta.revision || "A"}`, 2.3);
-  text(178, 199, "ÉTABLI LE", 1.9);
-  text(178, 203, meta.date, 2.1);
-  text(
-    236,
-    199,
-    `Vérifié : ${meta.checkedBy?.trim() || "—"}`.slice(0, 32),
-    1.8,
-  );
-  text(
-    236,
-    203,
-    (meta.projectReference?.trim() || "297 × 210 mm").slice(0, 32),
-    2.1,
-  );
+  if (portrait) {
+    rect(5, 260, 200, 32, "FRAME");
+    line(
+      [
+        [111, 260],
+        [111, 292],
+      ],
+      "FRAME",
+    );
+    line(
+      [
+        [157, 260],
+        [157, 292],
+      ],
+      "FRAME",
+    );
+    line(
+      [
+        [111, 275],
+        [205, 275],
+      ],
+      "FRAME",
+    );
+    text(
+      9,
+      267,
+      (meta.organization?.trim() || "CaliSigma Structural").slice(0, 44),
+      3.1,
+    );
+    text(9, 274, meta.project.slice(0, 53), 2.7);
+    text(
+      9,
+      282,
+      `Auteur : ${meta.author.trim() || "Non renseigné"}`.slice(0, 55),
+      2.1,
+    );
+    text(9, 287, "Étude de ferraillage · dispositions à confirmer", 2.1);
+    text(115, 265, "FORMAT / ÉCHELLE", 2);
+    text(115, 271, `A4 portrait · ${scale}`, 2.4);
+    text(161, 265, "PLAN / INDICE", 2);
+    text(161, 271, `${number} / ${meta.revision || "A"}`, 2.4);
+    text(115, 281, "ÉTABLI LE", 2);
+    text(115, 287, meta.date, 2.2);
+    text(161, 281, "VÉRIFIÉ PAR", 2);
+    text(161, 287, (meta.checkedBy?.trim() || "—").slice(0, 24), 2.2);
+  } else {
+    line(
+      [
+        [5, 174],
+        [292, 174],
+      ],
+      "FRAME",
+    );
+    text(
+      12,
+      180,
+      "Dispositions à confirmer avant exécution : ancrages, recouvrements, interfaces et contrôles non couverts.",
+      2.1,
+    );
+    rect(5, 184, 287, 21, "FRAME");
+    line(
+      [
+        [174, 184],
+        [174, 205],
+      ],
+      "FRAME",
+    );
+    line(
+      [
+        [232, 184],
+        [232, 205],
+      ],
+      "FRAME",
+    );
+    line(
+      [
+        [174, 195],
+        [292, 195],
+      ],
+      "FRAME",
+    );
+    text(
+      9,
+      190,
+      (meta.organization?.trim() || "CaliSigma Structural").slice(0, 64),
+      3.1,
+    );
+    text(9, 196, meta.project.slice(0, 76), 2.8);
+    text(
+      9,
+      201.5,
+      `Auteur : ${meta.author.trim() || "Non renseigné"}`.slice(0, 90),
+      2.1,
+    );
+    text(178, 189, "FORMAT / ÉCHELLES", 1.9);
+    text(178, 193, `A4 paysage · ${scale}`, 2.3);
+    text(236, 189, "PLAN / INDICE", 1.9);
+    text(236, 193, `${number} / ${meta.revision || "A"}`, 2.3);
+    text(178, 199, "ÉTABLI LE", 1.9);
+    text(178, 203, meta.date, 2.1);
+    text(
+      236,
+      199,
+      `Vérifié : ${meta.checkedBy?.trim() || "—"}`.slice(0, 32),
+      1.8,
+    );
+    text(
+      236,
+      203,
+      (meta.projectReference?.trim() || "297 × 210 mm").slice(0, 32),
+      2.1,
+    );
+  }
   return {
     plan: {
       title,
       number,
       scale,
       items,
-      width: 297 as const,
-      height: 210 as const,
-    },
+      width,
+      height,
+    } satisfies RCPlan,
     line,
     rect,
     text,
@@ -226,7 +279,7 @@ function drawing(
     polygon,
   };
 }
-function scaleFor(mm: number, max: number) {
+export function scaleFor(mm: number, max: number) {
   return (
     [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => mm / s <= max) ??
     Math.ceil(mm / max / 100) * 100
@@ -1334,5 +1387,5 @@ export function planTikz(
       return `\\node[text=${ink},anchor=${p.anchor === "center" ? "center" : p.anchor === "right" ? "east" : "west"},inner sep=0pt,font=\\fontsize{${n((p.size * 72) / 25.4, 3)}}{${n((p.size * 1.2 * 72) / 25.4, 3)}}\\selectfont${p.bold ? "\\bfseries" : ""}] at (${n(p.x, 4)},${n(p.y, 4)}) {${content}};`;
     })
     .join("\n");
-  return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (297,210);\n${body}\n\\end{tikzpicture}\n\\end{document}`;
+  return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (${plan.width},${plan.height});\n${body}\n\\end{tikzpicture}\n\\end{document}`;
 }

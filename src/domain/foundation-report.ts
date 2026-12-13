@@ -1,0 +1,283 @@
+import type { ReportBlock } from "./report";
+import { reportNumber } from "./report-format";
+import { num, type Foundation, type foundationRows } from "./foundation";
+
+type Calculation = ReturnType<typeof foundationRows>["calculation"];
+const n = (x: number) => reportNumber(x, true);
+const eq = (latex: string): ReportBlock => ({ kind: "formula", latex });
+const text = (value: string): ReportBlock => ({ kind: "text", text: value });
+const heading = (value: string): ReportBlock => ({
+  kind: "heading",
+  text: value,
+});
+const table = (headers: string[], rows: string[][]): ReportBlock => ({
+  kind: "table",
+  headers,
+  rows,
+});
+const unit = (strip: boolean) => (strip ? "\\mathrm{kN/m}" : "\\mathrm{kN}");
+
+export function foundationGeotechnicalBlocks(
+  f: Foundation,
+  strip: boolean,
+  c: Calculation,
+) {
+  const { geo, settlement } = c;
+  const L = strip ? 1 : f.L;
+  const u = unit(strip);
+  const labels = [
+    "ELU fondamental",
+    "ELS caractéristique",
+    "ELS quasi-permanent",
+  ];
+  const Bmin = strip ? f.B : Math.min(f.B, L);
+  const suitableResistance =
+    geo.net > 0 && (f.soilMode === "net" || geo.centered);
+  const blocks: ReportBlock[] = [
+    heading("Efforts à la base de la fondation"),
+    text(
+      "Cerema, chapitre 2 et exercices du chapitre 7. Les actions du porteur sont déjà combinées. Le poids du béton et le remblai permanent uniforme sont ajoutés à chaque combinaison.",
+    ),
+    eq(
+      String.raw`A=B L=${n(f.B)}\times${n(L)}=${n(geo.A)}\;\mathrm{${strip ? "m^2/m" : "m^2"}}`,
+    ),
+    eq(
+      String.raw`G_{sem}=25hA=25\times${n(f.h)}\times${n(geo.A)}=${n(25 * f.h * geo.A)}\;${u},\quad G_{remb}=q_{remb}A=${n(f.fill * geo.A)}\;${u}`,
+    ),
+    eq(
+      String.raw`V_d=N_d+\gamma_G(G_{sem}+G_{remb}),\qquad \gamma_G=1.35\;\mathrm{(ELU)},\quad 1\;\mathrm{(ELS)}`,
+    ),
+    table(
+      [
+        "Combinaison",
+        "N du porteur",
+        "Poids ajouté",
+        "V à la base",
+        "M à la base",
+      ],
+      geo.rows.map((r, i) => [
+        labels[i],
+        num(r.N),
+        num(r.V - r.N),
+        num(r.V),
+        num(r.M),
+      ]),
+    ),
+    text(
+      strip
+        ? "Efforts verticaux en kN/m et moments en kN·m/m."
+        : "Efforts verticaux en kN et moments en kN·m.",
+    ),
+    heading("Excentrement et surface efficace"),
+    text(
+      "Cerema, tableaux 7, 8, 9 et 15. Le signe du moment situe la résultante suivant B. Sa valeur absolue réduit la largeur efficace. L’aire efficace sert à la portance.",
+    ),
+    eq(String.raw`e_B=M_d/V_d,\qquad A'=L\max(0,B-2|e_B|),\qquad i_e=A'/A`),
+    table(
+      [
+        "Combinaison",
+        "eB signé (m)",
+        "A’ (" + (strip ? "m²/m" : "m²") + ")",
+        "ie",
+        "ie minimal",
+        "Excentrement",
+      ],
+      geo.rows.map((r, i) => [
+        labels[i],
+        r.signedE === null ? "Indéfini" : num(r.signedE),
+        num(r.effective),
+        num(r.contact),
+        ["1/15", "1/2", "2/3"][i],
+        r.signedE === null
+          ? "Indéfini"
+          : !r.eccentricOK
+            ? "Non vérifié"
+            : r.e > f.B / 3
+              ? "Précautions requises"
+              : "Vérifié",
+      ]),
+    ),
+    text(
+      "Au-delà de |eB| = B/3, la note requiert les précautions du §9.5(2), dont l’examen des tolérances d’exécution. Le moteur suspend alors la vérification.",
+    ),
+    heading("Résistance nette du terrain"),
+  ];
+  if (f.soilReference)
+    blocks.push(text("Origine des paramètres du sol · " + f.soilReference));
+  if (f.soilMode === "net") {
+    blocks.push(
+      text(
+        "qnet est fourni après corrections d’inclinaison et de site, avant les facteurs de résistance. La valeur saisie doit minorer toutes les combinaisons étudiées. L’effet du moment intervient séparément par A’.",
+      ),
+      eq(String.raw`q_{net}=${n(geo.net)}\;\mathrm{kPa}`),
+    );
+  } else {
+    const pmt = f.soilMode === "pmt",
+      factor = pmt ? "k_p" : "k_c",
+      equivalent = pmt ? "p^*_{le}" : "q_{ce}";
+    blocks.push(
+      text(
+        pmt
+          ? "Cerema, §2.2 et annexe D. La pression limite nette équivalente est interprétée entre D et D + hr. Le facteur kp et l’encastrement équivalent proviennent de l’étude de sol."
+          : "Cerema, §2.3 et annexe E. La résistance de pointe équivalente est interprétée entre D et D + hr. Le facteur kc et l’encastrement équivalent proviennent de l’étude de sol.",
+      ),
+    );
+    if (geo.centered)
+      blocks.push(
+        eq(
+          String.raw`h_r=1.5B_{\min}=1.5\times${n(Bmin)}=${n(1.5 * Bmin)}\;\mathrm{m}`,
+        ),
+        eq(
+          String.raw`D=${n(f.embedment)}\;\mathrm{m},\quad D+h_r=${n(f.embedment + 1.5 * Bmin)}\;\mathrm{m},\quad D_e=${n(f.equivalentEmbedment)}\;\mathrm{m}`,
+        ),
+        text(
+          "D et De sont repris de la saisie. L’interprétation du sondage et le calcul du facteur de portance relèvent de l’étude de sol.",
+        ),
+        text(
+          "Charge verticale centrée sur terrain plat. Les facteurs d’inclinaison et de talus valent 1 dans cette configuration.",
+        ),
+        eq(
+          String.raw`q_{net}=${factor}\,${equivalent}\,i_\beta i_\delta=${n(f.factor)}\times${n(f.equivalent)}\times1\times1=${n(geo.net)}\;\mathrm{kPa}`,
+        ),
+      );
+    else
+      blocks.push(
+        text(
+          "Les paramètres équivalents directs exigent une charge verticale centrée. Fournir qnet corrigé pour cette étude.",
+        ),
+      );
+  }
+  blocks.push(
+    heading("Vérification de la portance aux ELU et ELS"),
+    text(
+      "Cerema, chapitre 3 §3, formules 9.1.1 à 9.1.4 et 13.4.1 à 13.4.3. q₀ est la contrainte totale après travaux en l’absence de semelle. Le coefficient de modèle vaut 1,2.",
+    ),
+    eq(
+      String.raw`R_0=Aq_0=${n(geo.A)}\times${n(f.q0)}=${n(geo.A * f.q0)}\;${u}`,
+    ),
+    eq(
+      String.raw`V_d-R_0\le R_{v;d},\qquad R_{v;d}=\frac{A' q_{net}}{\gamma_{R;v}\,\gamma_{R;d;v}}`,
+    ),
+  );
+  if (suitableResistance && geo.rows.every((r) => r.N > 0)) {
+    blocks.push(
+      ...geo.rows.map((r, i) =>
+        eq(
+          String.raw`R_{v;d,${["ELU", "car", "QP"][i]}}=\frac{${n(r.effective)}\times${n(geo.net)}}{${n(r.resistance)}\times1.2}=${n(r.Rv)}\;${u}`,
+        ),
+      ),
+    );
+    blocks.push(
+      table(
+        ["Combinaison", "γR,v", "Vd − R₀", "Rv,d", "Portance et excentrement"],
+        geo.rows.map((r, i) => [
+          labels[i],
+          num(r.resistance),
+          num(r.V - r.R0),
+          num(r.Rv),
+          r.ok ? "Vérifiés" : "Non vérifiés",
+        ]),
+      ),
+    );
+  } else
+    blocks.push(
+      text(
+        "Données de résistance ou de charge incomplètes pour conclure sur la portance.",
+      ),
+    );
+  blocks.push(
+    heading("Vérification du glissement à l’ELU"),
+    text(
+      "Cerema, chapitre 4, formules 10.1.1 et 10.1.4. Conditions drainées. Butée et cohésion négligées.",
+    ),
+  );
+  if (f.H > 0) {
+    const usable =
+      f.favorable > 0 && f.favorable <= geo.rows[0].V && f.delta > 0;
+    blocks.push(
+      eq(
+        String.raw`R_{h;d}=\frac{V_{fav}\tan\delta}{\gamma_{R;h}\gamma_{R;d;h}}=\frac{${n(f.favorable)}\tan(${n(f.delta)}^\circ)}{1.1\times1.1}=${n(geo.friction)}\;${u}`,
+      ),
+      eq(String.raw`H_d=${n(f.H)}\;${u}`),
+      text(
+        !usable
+          ? "Effort vertical favorable concomitant ou angle d’interface à corriger."
+          : f.H <= geo.friction
+            ? "Glissement vérifié pour la combinaison saisie."
+            : "Glissement non vérifié pour la combinaison saisie.",
+      ),
+    );
+  } else
+    blocks.push(
+      eq(String.raw`H_d=0\;${u}`),
+      text(
+        "Aucune sollicitation horizontale dans la combinaison saisie. La résistance au glissement n’est pas mobilisée.",
+      ),
+    );
+  blocks.push(heading("Tassement final à l’ELS quasi-permanent"));
+  if (settlement) {
+    const length = strip ? f.run : f.L;
+    const small = Math.min(f.B, length);
+    blocks.push(
+      text(
+        "Cerema, chapitre 5 §2 et chapitre 7 §2.4. Ec et Ed sont les modules pressiométriques équivalents fournis pour la zone volumique (B/2) et la zone déviatorique (8B).",
+      ),
+      eq(
+        String.raw`q'=V_{QP}/A=${n(geo.rows[2].V)}/${n(geo.A)}=${n(settlement.q)}\;\mathrm{kPa},\qquad \Delta q=q'-\sigma'_{v0}=${n(settlement.q)}-${n(f.initial)}=${n(settlement.q - f.initial)}\;\mathrm{kPa}`,
+      ),
+      eq(
+        String.raw`L_{\max}/B_{\min}=${n(Math.max(f.B, length))}/${n(small)}=\,${n(Math.max(f.B, length) / small)},\quad \lambda_c=${n(settlement.lc)},\quad \lambda_d=${n(settlement.ld)}`,
+      ),
+      eq(
+        String.raw`s_c=\frac{\alpha\Delta q\lambda_c B}{9E_c}=\frac{${n(f.alpha)}\times${n(settlement.q - f.initial)}\times${n(settlement.lc)}\times${n(small)}}{9\times${n(f.Ec)}}=${n(settlement.sc)}\;\mathrm{mm}`,
+      ),
+      eq(
+        String.raw`s_d=\frac{2\Delta q B_0}{9E_d}\left(\frac{\lambda_d B}{B_0}\right)^\alpha=\frac{2\times${n(settlement.q - f.initial)}\times0.6}{9\times${n(f.Ed)}}\left(\frac{${n(settlement.ld)}\times${n(small)}}{0.6}\right)^{${n(f.alpha)}}=${n(settlement.sd)}\;\mathrm{mm}`,
+      ),
+      eq(
+        String.raw`s_f=s_c+s_d=${n(settlement.total)}\;\mathrm{mm},\qquad s_{lim}=${n(f.allowable)}\;\mathrm{mm}`,
+      ),
+      text(
+        !f.allowable
+          ? "Tassement admissible du projet à renseigner."
+          : settlement.total <= f.allowable
+            ? "Tassement final inférieur à la limite saisie."
+            : "Tassement final supérieur à la limite saisie.",
+      ),
+    );
+  } else
+    blocks.push(
+      text(
+        !f.settlement && f.settlementReference
+          ? "Conclusion favorable issue de la justification externe · " +
+              f.settlementReference
+          : "Tassement final à justifier avant le dimensionnement BA.",
+      ),
+    );
+  blocks.push(
+    heading("Stabilité, déplacements différentiels et décision"),
+    table(
+      ["Contrôle du site et de l’ouvrage", "Justification externe déclarée"],
+      [
+        [
+          "Stabilité générale et autres états limites applicables",
+          f.stabilityReference || "À justifier",
+        ],
+        [
+          "Tassements différentiels et rotations",
+          f.differentialReference || "À justifier",
+        ],
+      ],
+    ),
+    text(
+      "Les références externes désignent des conclusions favorables ou des cas motivés comme non applicables. Elles doivent couvrir la géométrie, les actions et les combinaisons de l’étude.",
+    ),
+    text(
+      c.geotechnicalOK
+        ? "Passage au BA. Les contrôles intégrés et les justifications externes renseignées couvrent les données étudiées."
+        : "BA suspendu. La vérification géotechnique doit être complétée.",
+    ),
+    ...c.geotechnicalIssues.map(text),
+  );
+  return blocks;
+}

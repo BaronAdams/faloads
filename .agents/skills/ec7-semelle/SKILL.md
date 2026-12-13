@@ -1,7 +1,7 @@
 ---
 name: ec7-semelle
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 description: Vérifier portance ELU/ELS, excentrement, glissement drainé et tassement Ménard de semelles superficielles avec paramètres géotechniques interprétés.
 ---
 
@@ -13,7 +13,7 @@ Le moteur TypeScript [geo.ts](scripts/geo.ts) est importé directement par l’a
 
 ## Contrat d’entrée
 
-Base horizontale, terrain horizontal hors nappe. Étude en approche 2, situations durables/transitoires. Fondation rectangulaire sous poteau ou bande transversale de 1 m sous mur. Actions compressives déjà combinées du porteur, hors semelle et remblai. B, L, h en m, N et H en kN, M en kN·m. En filante, N et H en kN/m et M en kN·m/m. Moments uniaxiaux à la base, transfert de H inclus. Aucun moment suivant le second axe.
+Base horizontale, terrain horizontal hors nappe. Étude en approche 2, situations durables/transitoires. Fondation rectangulaire sous poteau ou bande transversale de 1 m sous mur. Actions compressives déjà combinées du porteur, hors semelle et remblai. B, L, h en m, N et H en kN, M en kN·m. En filante, N et H en kN/m et M en kN·m/m. Moments uniaxiaux signés à la base, transfert de H inclus. Un moment positif déplace la résultante vers le sens +B du dessin. Aucun moment suivant le second axe.
 
 Saisir séparément l’ELU fondamental, l’ELS caractéristique et l’ELS quasi-permanent. Refaire l’étude pour les autres combinaisons potentiellement dimensionnantes. La masse volumique du béton vaut 25 kN/m³. Le remblai est une charge permanente uniforme. Le moteur ajoute une seule fois ces poids, avec γG = 1,35 à l’ELU et 1 aux ELS pour la portance.
 
@@ -25,8 +25,9 @@ Fournir qnet en kPa, avant facteurs de résistance, après corrections de site e
 2. Calculer V, excentrement et A’. Contrôler les limitations propres à chaque combinaison et les précautions au-delà de B/3.
 3. Vérifier V − Aq0 ≤ A’qnet/(γRv γRd,v), avec γRd,v = 1,2 pour les essais pressiométriques et pénétrométriques.
 4. Vérifier le glissement drainé sans cohésion ni butée.
-5. Si demandé, estimer le tassement Ménard avec Ec, Ed, α et une limite propre au projet. Ne pas inventer un seuil général.
-6. Transmettre au skill `ec2-semelle` les géométries acceptées et les actions verticales centrées. Un contrôle géotechnique partiel ne démontre pas la conformité globale.
+5. Vérifier le tassement final par Ménard avec Ec, Ed, α et une limite propre au projet, ou joindre une conclusion justifiée par une méthode géotechnique adaptée.
+6. Consigner le rapport et les conclusions de stabilité générale, des autres états limites applicables, des tassements différentiels et des rotations. Pour les contrôles non applicables, préciser pourquoi. Les références déclarées ne sont pas des calculs du moteur.
+7. Transmettre au skill `ec2-semelle` les géométries acceptées et les actions verticales centrées, après clôture de ces contrôles. La note détaille les substitutions par état limite et situe la résultante de la combinaison la plus excentrée.
 
 ## Limites de l’adaptateur
 

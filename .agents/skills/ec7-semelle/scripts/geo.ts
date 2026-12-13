@@ -32,13 +32,11 @@ export function bearing(g: Ground) {
       g.ultimate,
       g.service,
       g.sustained,
-      g.mu,
-      g.ms,
-      g.mq,
       g.H,
       g.favorable,
       g.delta,
     ].every((v) => Number.isFinite(v) && v >= 0) ||
+    ![g.mu, g.ms, g.mq].every(Number.isFinite) ||
     Math.min(g.B, g.L, g.h) <= 0 ||
     g.delta >= 90 ||
     !["net", "pmt", "cpt"].includes(g.soilMode)
@@ -62,6 +60,13 @@ export function bearing(g: Ground) {
     const margin = g.q0 + net / (1.2 * resistance) - gamma * weight;
     return {
       label,
+      N,
+      M,
+      gamma,
+      resistance,
+      signedE: V > 0 ? M / V : null,
+      R0: A * g.q0,
+      Rv: capacity - A * g.q0,
       V,
       e,
       effective,

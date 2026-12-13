@@ -36,3 +36,9 @@ Les parcours de rendu sont réalisés dans Chromium avec des tailles desktop/mob
 ## Résultats de vérification
 
 Les 235 tests TypeScript passent, ainsi que les comparaisons arithmétiques indépendantes et le contrôle d’intégrité des 13 skills. Le build de production passe. L’exemple et sa note ont été exécutés sur le bundle hors ligne avec la CSP Tauri, à 1440 et 390 px. La note a été relue sur ses cinq pages rendues. Un [exemplaire PDF et son dossier JSON](semelle-exemple/README.md) sont conservés pour fournir un lien reproductible.
+
+## Complément sur la note et la clôture géotechnique
+
+La note révisée suit l’ordre du chapitre 7 du Cerema. Elle détaille les actions, les aires efficaces, les coefficients de portance, le glissement et les contributions au tassement Ménard. Les paramètres interprétés sont identifiés dans le calcul. Le BA reste suspendu tant qu’un contrôle requis est défavorable ou qu’une justification manque. La stabilité du site et les déplacements différentiels sont consignés par référence à l’étude géotechnique.
+
+La [version révisée de l’exemple S1](semelle-exemple/README.md) utilise les mêmes dimensions et une pression limite nette équivalente pédagogique de 1000 kPa avec kp = 0,80. Les références externes de cet exemple décrivent les hypothèses du cas fictif. La vue en plan repère l’excentrement signé et le plan A4 portrait reprend le cadre et le cartouche des autres plans de ferraillage.

@@ -101,8 +101,15 @@ try {
     await page
       .getByRole("option", { name: fixture.diameter, exact: true })
       .click();
+    await page.getByLabel("Données du rapport de sol", { exact: true }).click();
+    await page
+      .getByRole("option", { name: fixture.soilMode, exact: true })
+      .click();
     for (const [label, value] of Object.entries(fixture.inputs))
       await page.getByLabel(label, { exact: true }).fill(String(value));
+    for (const [label, value] of Object.entries(fixture.references))
+      await page.getByLabel(label, { exact: true }).fill(value);
+
     await page
       .getByRole("button", { name: "Calculer la semelle", exact: true })
       .click();
