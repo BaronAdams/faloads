@@ -1,13 +1,33 @@
 ---
 name: ec7-semelle
-description: Dimensionner en portance et vérifier le glissement drainé des semelles superficielles rectangulaires ou filantes suivant le guide Cerema 2015.
+metadata:
+  version: 1.1.0
+description: Vérifier portance ELU/ELS, excentrement, glissement drainé et tassement Ménard de semelles superficielles avec paramètres géotechniques interprétés.
 ---
-## Données et procédure
-Lire le rapport géotechnique, identifier l’édition et le domaine de validité. Base horizontale, terrain plat hors nappe, compression, approche 2, ELU fondamental et deux ELS. Évaluer toutes les combinaisons pertinentes séparément. Pour une filante prendre une bande de 1 m. Utiliser scripts/geo.ts (m, kN, kPa, degrés). Fournir les actions du porteur déjà combinées, moments totaux à la base autour de l’axe parallèle à L, poids répartis supplémentaires sur toute l’aire et poids propre calculé une seule fois (25 kN/m³, 1,35 défavorable à l’ELU).
- 
-Cerema, Application aux fondations superficielles NF P94-261, déc. 2015, chap. 3, tableaux 15 et 19, pp. 41-42. Saisir qnet issu du pressiomètre ou pénétromètre, avant facteurs de résistance, après réductions, minorant commun aux combinaisons et dimensions étudiées. Alternative centrée verticale sans talus, qnet = kp ple* ou kc qce (valeurs équivalentes et facteurs fournis par le géotechnicien). Ne jamais convertir une contrainte admissible. q0 est la contrainte totale après travaux sans fondation. A’=(B−2|M|/V)L. Comparer V à A q0 + A’ qnet/(1,2 γRv). Limitation volontaire au noyau central uniaxial pour tous les états. La largeur proposée suppose L fixe et qnet constant à reconfirmer.
- 
-Chap. 4, formule 10.1.4, tableau 20. Vérifier H contre V favorable concomitant × tan δ / (1,1 × 1,1), sans butée. Saisir V favorable total indépendamment. Ne pas extrapoler aux sols non drainés, au décollement, aux moments biaxiaux, au séisme ou aux situations accidentelles. Tassements, rotations, stabilité générale et hydraulique restent à justifier. Transmettre à ec2-semelle seulement les cas centrés verticaux acceptés. Exemple de contrôle, tableau 41 p.75, B=3, qnet=800, Rv ELU=1429 kN/m.
 
-## Tassement optionnel
-Cerema chap. 5 §2, pp. 47–50, tableau 25 et note 43. À l’ELS quasi-permanent, pour une fondation rigide isolée et une augmentation significative de pression, calculer sc + sd avec menard. Fournir la contrainte effective avant travaux (distincte de q0), Ec sur B/2 et Ed sur 8B selon H.2, en MPa, et α selon le sol. Utiliser la petite dimension comme B et la longueur réelle (même en bande). Interpolation linéaire des coefficients de forme, palier dès L/B = 20. Comparer au seuil du projet sans imposer de limite universelle. Non applicable aux interactions, aux couches molles nécessitant une correction ou aux faibles incréments. Tableau 36, B=3, L=15, q=39, σ=16 kPa, Ec=6, Ed=9, α=0,5 → environ 2 mm.
+## Utilisation
+
+Lire [la méthode et les limites](references/methode.md) puis [les exemples contrôlés](references/exemples.md). La source est le guide Cerema de décembre 2015, *Eurocode 7, Application aux fondations superficielles, NF P94-261*. Les pages indiquées sont les pages imprimées, identiques aux indices du PDF fourni. Ce guide décrit les normes de première génération. Confirmer leur applicabilité au projet.
+
+Le moteur TypeScript [geo.ts](scripts/geo.ts) est importé directement par l’application. Node.js 24 permet aussi de l’importer avec `--experimental-strip-types`. Le manifeste du projet fixe l’empreinte exacte du moteur. Les essais de non-régression sont dans `src/domain/foundation.test.ts` et le recalcul arithmétique indépendant dans `tools/check-foundation-references.py`.
+
+## Contrat d’entrée
+
+Base horizontale, terrain horizontal hors nappe. Étude en approche 2, situations durables/transitoires. Fondation rectangulaire sous poteau ou bande transversale de 1 m sous mur. Actions compressives déjà combinées du porteur, hors semelle et remblai. B, L, h en m, N et H en kN, M en kN·m. En filante, N et H en kN/m et M en kN·m/m. Moments uniaxiaux à la base, transfert de H inclus. Aucun moment suivant le second axe.
+
+Saisir séparément l’ELU fondamental, l’ELS caractéristique et l’ELS quasi-permanent. Refaire l’étude pour les autres combinaisons potentiellement dimensionnantes. La masse volumique du béton vaut 25 kN/m³. Le remblai est une charge permanente uniforme. Le moteur ajoute une seule fois ces poids, avec γG = 1,35 à l’ELU et 1 aux ELS pour la portance.
+
+Fournir qnet en kPa, avant facteurs de résistance, après corrections de site et d’inclinaison, sans y inclure la réduction d’aire A’/A calculée séparément. Retenir une valeur minorante commune aux cas et à la géométrie étudiés. q0 est la contrainte totale après travaux à la base, en l’absence de fondation. Une contrainte admissible ne constitue pas qnet. Pour le glissement fournir V favorable concomitant total, poids inclus, et δ d’interface.
+
+## Enchaînement
+
+1. Valider les données et leur origine. Les paramètres équivalents et facteurs de portance doivent provenir de l’interprétation géotechnique des essais.
+2. Calculer V, excentrement et A’. Contrôler les limitations propres à chaque combinaison et les précautions au-delà de B/3.
+3. Vérifier V − Aq0 ≤ A’qnet/(γRv γRd,v), avec γRd,v = 1,2 pour les essais pressiométriques et pénétrométriques.
+4. Vérifier le glissement drainé sans cohésion ni butée.
+5. Si demandé, estimer le tassement Ménard avec Ec, Ed, α et une limite propre au projet. Ne pas inventer un seuil général.
+6. Transmettre au skill `ec2-semelle` les géométries acceptées et les actions verticales centrées. Un contrôle géotechnique partiel ne démontre pas la conformité globale.
+
+## Limites de l’adaptateur
+
+L’application ne déduit ni p*le, ni qce, ni kp/kc à partir de sondages bruts. En mode pressiomètre/pénétromètre elle calcule seulement leur produit, pour le cas vertical centré et sans talus. Les modes avec efforts horizontaux exigent qnet déjà corrigé. La limitation d’excentrement est traitée suivant les tableaux 8 et 9, avec arrêt au-delà de e = B/3 car les précautions et tolérances complémentaires ne sont pas modélisées. Les ELS fréquents ne disposent pas d’une ligne dédiée. Le glissement non drainé, la stabilité générale, les interactions, les déplacements différentiels, la nappe, le séisme et les situations accidentelles demandent une étude complémentaire.

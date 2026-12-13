@@ -43,7 +43,7 @@ export function FoundationStudy({
   const edit = (change: Partial<Foundation>) =>
     patch({ foundation: { ...f, ...change } });
   function field(
-    key: Exclude<keyof Foundation, "soilMode" | "settlement">,
+    key: Exclude<keyof Foundation, "soilMode" | "settlement" | "casting">,
     label: string,
     u: string,
     min = 0,
@@ -227,6 +227,20 @@ export function FoundationStudy({
             </>
           )}
           <h3 className="font-semibold">2 · Béton armé EC2 · B500</h3>
+          <Choice
+            label="Support de coulage"
+            value={f.casting}
+            options={[
+              { value: "blinding", label: "Béton de propreté · minimum 40 mm" },
+              { value: "soil", label: "Directement sur sol · minimum 75 mm" },
+            ]}
+            onChange={(v) =>
+              edit({
+                casting: v as Foundation["casting"],
+                cover: Math.max(f.cover, v === "soil" ? 75 : 40),
+              })
+            }
+          />
           <FormGrid>
             <Choice
               label="Béton"

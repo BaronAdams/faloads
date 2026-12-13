@@ -1,0 +1,25 @@
+{
+  "name": "Semelle S1 — exemple pédagogique vérifié",
+  "description": "Exemple pédagogique sous charge centrée. Paramètres de sol illustratifs, sans rattachement à un chantier.",
+  "inputs": {
+    "Largeur B": 2.4,
+    "Longueur L": 2.4,
+    "Poteau b suivant B": 0.4,
+    "Poteau ℓ suivant L": 0.4,
+    "Hauteur h": 0.45,
+    "N ELU fondamental": 700,
+    "N ELS caractéristique": 500,
+    "N ELS quasi-permanent": 400,
+    "Remblai permanent": 10,
+    "Résistance nette qnet": 800,
+    "q₀ après travaux sans semelle": 18,
+    "Contrainte effective avant travaux": 18,
+    "Module Ec": 15,
+    "Module Ed": 15,
+    "Coefficient α": 0.5,
+    "Tassement admissible": 10,
+    "Enrobage nominal": 50,
+    "Granulat maximal": 20
+  },
+  "diameter": "16"
+}

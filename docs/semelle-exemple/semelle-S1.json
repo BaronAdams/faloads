@@ -1,0 +1,223 @@
+{
+  "id": "ceb79dd4-4f1e-419b-bf77-6bcea28d1cd3",
+  "name": "Semelle S1 — exemple pédagogique vérifié",
+  "type": "footing",
+  "updatedAt": "2026-12-13T10:36:52.127Z",
+  "data": {
+    "foundation": {
+      "casting": "blinding",
+      "settlement": true,
+      "Ec": 15,
+      "Ed": 15,
+      "alpha": 0.5,
+      "initial": 18,
+      "allowable": 10,
+      "run": 10,
+      "B": 2.4,
+      "L": 2.4,
+      "b": 0.4,
+      "l": 0.4,
+      "h": 0.45,
+      "soilMode": "net",
+      "net": 800,
+      "equivalent": 0,
+      "factor": 0,
+      "q0": 18,
+      "fill": 10,
+      "ultimate": 700,
+      "service": 500,
+      "sustained": 400,
+      "mu": 0,
+      "ms": 0,
+      "mq": 0,
+      "H": 0,
+      "favorable": 0,
+      "delta": 0,
+      "cover": 50,
+      "phi": 16,
+      "aggregate": 20
+    },
+    "sectionTypes": [
+      {
+        "id": "beam-20-20",
+        "name": "Poutre 20 × 20",
+        "kind": "beam",
+        "b": 20,
+        "h": 20
+      },
+      {
+        "id": "beam-20-30",
+        "name": "Poutre 20 × 30",
+        "kind": "beam",
+        "b": 20,
+        "h": 30
+      },
+      {
+        "id": "beam-25-40",
+        "name": "Poutre 25 × 40",
+        "kind": "beam",
+        "b": 25,
+        "h": 40
+      },
+      {
+        "id": "beam-30-30",
+        "name": "Poutre 30 × 30",
+        "kind": "beam",
+        "b": 30,
+        "h": 30
+      },
+      {
+        "id": "beam-30-40",
+        "name": "Poutre 30 × 40",
+        "kind": "beam",
+        "b": 30,
+        "h": 40
+      },
+      {
+        "id": "beam-30-50",
+        "name": "Poutre 30 × 50",
+        "kind": "beam",
+        "b": 30,
+        "h": 50
+      },
+      {
+        "id": "beam-30-60",
+        "name": "Poutre 30 × 60",
+        "kind": "beam",
+        "b": 30,
+        "h": 60
+      },
+      {
+        "id": "beam-40-40",
+        "name": "Poutre 40 × 40",
+        "kind": "beam",
+        "b": 40,
+        "h": 40
+      },
+      {
+        "id": "column-20-20",
+        "name": "Poteau 20 × 20",
+        "kind": "column",
+        "b": 20,
+        "h": 20
+      },
+      {
+        "id": "column-20-30",
+        "name": "Poteau 20 × 30",
+        "kind": "column",
+        "b": 20,
+        "h": 30
+      },
+      {
+        "id": "column-25-40",
+        "name": "Poteau 25 × 40",
+        "kind": "column",
+        "b": 25,
+        "h": 40
+      },
+      {
+        "id": "column-30-30",
+        "name": "Poteau 30 × 30",
+        "kind": "column",
+        "b": 30,
+        "h": 30
+      },
+      {
+        "id": "column-30-40",
+        "name": "Poteau 30 × 40",
+        "kind": "column",
+        "b": 30,
+        "h": 40
+      },
+      {
+        "id": "column-30-50",
+        "name": "Poteau 30 × 50",
+        "kind": "column",
+        "b": 30,
+        "h": 50
+      },
+      {
+        "id": "column-30-60",
+        "name": "Poteau 30 × 60",
+        "kind": "column",
+        "b": 30,
+        "h": 60
+      },
+      {
+        "id": "column-40-40",
+        "name": "Poteau 40 × 40",
+        "kind": "column",
+        "b": 40,
+        "h": 40
+      },
+      {
+        "id": "wall-15",
+        "name": "Voile 15 cm",
+        "kind": "wall",
+        "b": 15,
+        "h": 300
+      },
+      {
+        "id": "wall-20",
+        "name": "Voile 20 cm",
+        "kind": "wall",
+        "b": 20,
+        "h": 300
+      },
+      {
+        "id": "wall-25",
+        "name": "Voile 25 cm",
+        "kind": "wall",
+        "b": 25,
+        "h": 300
+      },
+      {
+        "id": "slab-15",
+        "name": "Dalle 15 cm",
+        "kind": "slab",
+        "b": 100,
+        "h": 15,
+        "slab": "dp"
+      },
+      {
+        "id": "slab-20",
+        "name": "Dalle 20 cm",
+        "kind": "slab",
+        "b": 100,
+        "h": 20,
+        "slab": "dp"
+      },
+      {
+        "id": "slab-25",
+        "name": "Dalle 25 cm",
+        "kind": "slab",
+        "b": 100,
+        "h": 25,
+        "slab": "dp"
+      },
+      {
+        "id": "slab-cc16",
+        "name": "Plancher 16+4",
+        "kind": "slab",
+        "b": 100,
+        "h": 20,
+        "slab": "cc16"
+      }
+    ],
+    "n": 500,
+    "length": 4.5,
+    "height": 2.5,
+    "g": 3,
+    "q": 1.5,
+    "concrete": "C25/30",
+    "code": "ec2",
+    "support": "isostatique",
+    "full": false,
+    "soil": 200,
+    "supportCm": 30,
+    "footing": "isolee",
+    "gamma": 18,
+    "phi": 30,
+    "width": 1
+  }
+}

@@ -33,6 +33,8 @@ jobs:
           python-version: "3.12"
       - name: Verify project skills snapshot
         run: python3 tools/verify-project-skills.py
+      - name: Check published foundation examples independently
+        run: python3 tools/check-foundation-references.py
       - run: npm run test:ec2
       - run: npm test
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
@@ -42,6 +44,8 @@ jobs:
         run: node tools/test-arial.mjs --download
       - name: Verify bundled EC2 runtime and PDFs with the native CSP
         run: node tools/verify-rc-production.mjs
+      - name: Verify bundled footing calculations and PDF with the native CSP
+        run: node tools/verify-foundation-production.mjs
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,12 +1,31 @@
 ---
 name: ec2-semelle
-description: Calculer les nappes inférieures et contrôler le cisaillement et le poinçonnement de semelles centrées après contrôle géotechnique.
+metadata:
+  version: 1.1.0
+description: Calculer les armatures, contrôler leur ancrage droit et vérifier le cisaillement et le poinçonnement de semelles rectangulaires centrées selon Paillé et l’EC2.
 ---
-## Mode d’emploi
-Exécuter ec7-semelle. Réserver scripts/steel.ts aux bases rectangulaires d’épaisseur constante, porteur centré rectangulaire, compression verticale, réaction uniforme, sans soulèvement. Vérifier la compatibilité de la rigidité avec cette hypothèse. Prendre Nu du porteur hors poids répartis compensés par le sol, en kN ou kN/m. Dimensions en m, cnom, HA et granulats en mm, résistances en MPa. Nappe B en dessous de L. Filante calculée par mètre transversal, répartition longitudinale à détailler séparément.
- 
-Paillé, Calcul des structures en béton, Eyrolles 2013, §14.4.2 pp.618–621, exemple pp.640–641. Dans chaque direction X, section à 0,35x du centre. F=Nu(X−0,70x)²/(7,2 d X), z=0,9d. L’exemple donne environ 1,76 MN avec Nu=4514 kN, X=2,60, x=0,60, d=0,65. Utiliser B500, γs=1,15 sans écrouissage (différent du 470 MPa de l’exemple). Compléments EC2 première génération §§6.2.2, 8.2 et 9.2.1.1, minimum de flexion de poutre retenu par prudence, entraxe plafonné par choix à 25 cm et 2h. Vérifier le passage des granulats. Cisaillement à d du nu sans armatures transversales, γc=1,5, σcp=0.
- 
-§14.4.7 pp.627–629, expressions 6.48–50. Pour un poteau intérieur, β=1. Aire intérieure ab+2(a+b)r+πr². Maximiser la sollicitation relative entre 0 et 2d par recherche de l’unique zéro de la dérivée du rapport proportionnel à (A−Aint)r/u. Limiter aux contours entiers. Si un bord intercepte les contours, ne pas conclure sur les autres tracés. Contrôle au nu sur u0 d avec plafond conservateur 0,4ν fcd. Ne pas valider le ferraillage sans justifier les ancrages (§14.4.3), les dispositions locales, les attentes, la fissuration et la durabilité. Vérifier les annexes nationales applicables.
 
-Pour une semelle sous voile, rappeler le minimum de chaînage B500 de 1,6 cm² proposé par extension dans Paillé §14.4.5. Il ne remplace ni la répartition ni la justification des efforts de robustesse.
+## Utilisation
+
+Lire [la méthode et les limites](references/methode.md) et [les exemples et écarts de référence](references/exemples.md). La source principale est Jean-Marie Paillé, *Calcul des structures en béton, Guide d’application*, Eyrolles, 2013, chapitre 14. Les pages imprimées 605–646 correspondent aux pages 1–42 du PDF fourni. Les formules des images ont été relues visuellement, car l’extraction de texte les altère.
+
+Commencer par `ec7-semelle`. Le moteur [steel.ts](scripts/steel.ts) est utilisé directement par l’application. Il couvre les semelles rectangulaires à épaisseur constante et porteur intérieur centré, sous compression verticale, réaction uniforme et sans soulèvement. Pour les moments, les cas de rive, les ouvertures et les encuvements, appliquer une méthode adaptée avec des contrôles supplémentaires. L’adaptateur ne calcule pas ces cas.
+
+## Contrat
+
+Dimensions en m, forces en kN ou kN/m pour une filante, résistances en MPa. Diamètres, granulats et enrobages en mm. Sections d’acier en cm² ou cm²/m. B500 avec fyd = 500/1,15 = 434,783 MPa, sans écrouissage. Bétons C20/25 à C35/45, γc = 1,5 et αcc = 1. Les compléments de flexion et de cisaillement s’appuient sur les références des skills `ec2-flexion-simple` et `ec2-effort-tranchant`. Ces deux skills ne couvrent pas le poinçonnement.
+
+L’effort Nu du porteur exclut les poids répartis uniformes, compensés par la réaction correspondante du sol dans le calcul BA. La nappe B est inférieure à L. Les barres d’une filante sont calculées par mètre transversal. Les aciers longitudinaux de répartition, de chaînage et de robustesse doivent être détaillés séparément.
+
+## Procédure
+
+1. Contrôler la géotechnique, les cotes et les hypothèses de rigidité. Retenir un enrobage conforme au support de coulage, au sol et à l’exposition.
+2. Calculer d de chaque nappe, F et As selon Paillé §14.4.2, avec z = 0,9d. Vérifier que le bloc de compression autorise ce bras de levier.
+3. Retenir le minimum d’acier, un nombre entier de HA, l’entraxe et le passage des granulats. Contrôler le taux maximal.
+4. Contrôler l’ancrage droit selon le critère suffisant du §14.4.3, sans prendre de réduction favorable des coefficients. Un échec appelle des crosses ou une justification complémentaire.
+5. Vérifier le cisaillement à d du nu et les contours de poinçonnement jusqu’à 2d. La résistance sans armatures de cisaillement est conditionnée par l’ancrage effectif des aciers.
+6. Conserver les vérifications ouvertes dans les résultats et la note PDF. Une simple quantité d’aciers ne constitue pas une validation d’exécution.
+
+## Portée
+
+Le cisaillement excessif ne déclenche pas un dimensionnement automatique d’étriers. Les contours interceptés par un bord empêchent une conclusion complète sur le poinçonnement. Les crosses, les attentes, les recouvrements, les efforts de robustesse, les ELS de fissuration et contraintes, la durabilité et la validation de rigidité restent à justifier. Le contrôle d’ancrage droit est un critère suffisant et conservateur, pas une optimisation des longueurs.

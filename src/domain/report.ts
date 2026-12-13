@@ -1504,7 +1504,8 @@ export function buildCalculationReport(
       g = m.foundation!,
       strip = m.footing === "filante",
       u = strip ? "kN/m" : "kN",
-      r = foundationRows(g, strip, m.concrete);
+      r = foundationRows(g, strip, m.concrete),
+      calc = r.calculation;
     method =
       "Semelle " +
       (strip ? "filante par mètre" : "isolée") +
@@ -1549,6 +1550,12 @@ export function buildCalculationReport(
             : []),
           ["Béton / acier", m.concrete + " / B500"],
           [
+            "Support de coulage",
+            g.casting === "soil"
+              ? "Sol (minimum 75 mm)"
+              : "Béton de propreté (minimum 40 mm)",
+          ],
+          [
             "Enrobage / HA / granulat (mm)",
             [g.cover, g.phi, g.aggregate].map((x) => f(x)).join(" / "),
           ],
@@ -1562,7 +1569,7 @@ export function buildCalculationReport(
       [table(["Géotechnique", "Résultat"], r.ground), ...r.issues.map(txt)],
       [
         txt(
-          "Poids volumique du béton 25 kN/m³. Charges réparties majorées à 1,35 à l’ELU et 1 aux ELS. Résistance nette commune minorante. Vérifier e ≤ B/6.",
+          "Poids volumique du béton 25 kN/m³. Charges réparties majorées à 1,35 à l’ELU et 1 aux ELS. Résistance nette commune minorante. Vérifier A’/A ≥ 1/15 à l’ELU, 1/2 à l’ELS caractéristique et 2/3 à l’ELS quasi-permanent. Au-delà de e = B/3, une justification spécifique est requise.",
         ),
         eq(String.raw`V=N+\gamma_G BL(25h+q_{remb})\quad e=|M|/V`),
         eq(String.raw`V\le BLq_0+\frac{(B-2e)Lq_{net}}{1.2\gamma_{R;v}}`),
@@ -1579,6 +1586,13 @@ export function buildCalculationReport(
               ),
             ]
           : []),
+        ...calc.geo.rows
+          .filter((x) => x.V > 0 && Number.isFinite(x.e))
+          .map((x) =>
+            eq(
+              String.raw`V_{${x.label.startsWith("ELU") ? "u" : x.label.includes("caract") ? "c" : "qp"}}=${n(x.V)}\;\mathrm{${strip ? "kN/m" : "kN"}},\quad R_0+R_{v;d}=${n(x.capacity)}\;\mathrm{${strip ? "kN/m" : "kN"}}`,
+            ),
+          ),
         ...(g.H ? [eq(String.raw`H\le V_{fav}\tan(\delta)/1.21`)] : []),
       ],
     );
@@ -1600,6 +1614,27 @@ export function buildCalculationReport(
               String.raw`F=\frac{N_u(X-0.70x)^2}{7.2dX},\quad A_s=F/f_{yd},\quad f_{yd}=500/1.15\;\mathrm{MPa}`,
             ),
             eq(String.raw`A_{s,min}=wd\max(0.0013,0.26f_{ctm}/f_{yk})`),
+            txt(
+              "Ancrage droit selon le critère suffisant de Paillé §14.4.3, enrobage d’extrémité déduit. Bonne adhérence des nappes inférieures, coefficients d’ancrage pris à 1. Les crosses restent à justifier si le critère échoue.",
+            ),
+            eq(
+              String.raw`f_{bd}=2.25f_{ctd},\quad l_{b,rqd}=\frac{\phi\sigma_s}{4f_{bd}}`,
+            ),
+            eq(
+              String.raw`l_{bd}=\max(l_{b,rqd},10\phi,0.10\,m)\le X/4-0.175x-c_{nom}`,
+            ),
+            ...(calc.rc?.axes ?? []).flatMap((a) => [
+              txt("Sens " + a.label),
+              eq(
+                String.raw`F_{${a.label}}=\frac{${n(g.ultimate)}(${n(a.label === "B" ? g.B : g.L)}-0.70\times${n(a.label === "B" ? g.b : g.l)})^2}{7.2\times${n(a.d)}\times${n(a.label === "B" ? g.B : g.L)}}=${n(a.force)}\;\mathrm{${strip ? "kN/m" : "kN"}}`,
+              ),
+              eq(
+                String.raw`A_s=\frac{10\times${n(a.force)}}{500/1.15}=${n(a.demand)}\;\mathrm{${strip ? "cm^2/m" : "cm^2"}}`,
+              ),
+              eq(
+                String.raw`l_{bd}=${n(a.anchorage)}\;m,\quad l_{disp}=${n(a.available)}\;m`,
+              ),
+            ]),
           ]
         : [],
     );
@@ -1615,6 +1650,15 @@ export function buildCalculationReport(
       r.checks.length
         ? [
             eq(String.raw`v_{Ed}=\frac{N_u}{BLd}\max(0,(X-x)/2-d)`),
+            txt(
+              "Sans réduction pour transmission directe. La résistance sans armatures de cisaillement suppose les aciers longitudinaux correctement ancrés.",
+            ),
+            eq(
+              String.raw`k=\min(2,1+\sqrt{0.2/d}),\quad \rho=\min(0.02,A_s/(wd))`,
+            ),
+            eq(
+              String.raw`v_{Rd,c}=\max(0.12k(100\rho f_{ck})^{1/3},0.035k^{3/2}\sqrt{f_{ck}})`,
+            ),
             ...(strip
               ? []
               : [
@@ -1624,6 +1668,19 @@ export function buildCalculationReport(
                   eq(
                     String.raw`v_{Ed}(r)=\frac{N_u(1-A_{int}/(BL))}{[2(b+\ell)+2\pi r]d}`,
                   ),
+                  eq(
+                    String.raw`A_{int}=b\ell+2(b+\ell)r+\pi r^2,\quad v_{Rd}(r)=v_{Rd,c}\frac{2d}{r}`,
+                  ),
+                  txt(
+                    "Poteau centré, β = 1. Au nu, limite conservatrice de Paillé 0,4νfcd avec ν = 0,6(1 − fck/250). Tous les contours jusqu’à 2d doivent être intérieurs pour conclure sur ce modèle.",
+                  ),
+                  ...(calc.rc?.punch
+                    ? [
+                        eq(
+                          String.raw`r_{crit}=${n(calc.rc.punch.r)}\;m,\quad A_{int}=${n(calc.rc.punch.inner)}\;m^2,\quad u=${n(calc.rc.punch.u)}\;m`,
+                        ),
+                      ]
+                    : []),
                 ]),
           ]
         : [],

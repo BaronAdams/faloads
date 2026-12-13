@@ -1,7 +1,7 @@
 export function tension(N: number, X: number, x: number, d: number) {
   return (N * (X - 0.7 * x) ** 2) / (7.2 * d * X);
 }
-function resistance(d: number, rho: number, fck: number) {
+export function resistance(d: number, rho: number, fck: number) {
   const k = Math.min(2, 1 + Math.sqrt(0.2 / d));
   return Math.max(
     0.12 * k * Math.cbrt(100 * Math.min(0.02, rho) * fck),
@@ -21,6 +21,15 @@ export function steel(
   phi: number,
   aggregate: number,
 ) {
+  if (
+    ![B, L, h, b, l, N, fck, cover, phi, aggregate].every(Number.isFinite) ||
+    Math.min(B, L, h, b, l, fck, phi) <= 0 ||
+    Math.min(N, cover, aggregate) < 0 ||
+    b >= B ||
+    (!strip && l >= L) ||
+    h <= (cover + 1.5 * phi) / 1000
+  )
+    throw new Error("Paramètres de semelle BA invalides.");
   const area = B * L,
     bar = (Math.PI * phi ** 2) / 400,
     fyd = 500 / 1.15;
@@ -46,10 +55,25 @@ export function steel(
     const spacing = span / (count - gaps),
       provided = count * bar,
       rho = provided / 1e4 / (w * d);
+    // Paillé §14.4.3, sufficient straight anchorage criterion with end cover deducted.
+    const sigma = (force * 10) / provided;
+    const fbd = (2.25 * 0.7 * 0.3 * fck ** (2 / 3)) / 1.5;
+    const basic = ((phi / 1000) * sigma) / (4 * fbd);
+    const anchorage = Math.max(basic, 0.3 * basic, (10 * phi) / 1000, 0.1);
+    const available = X / 4 - 0.175 * x - cover / 1000;
+    const moment = force * 0.9 * d;
+    // z >= 0.9 d for a rectangular compression block up to a/d = 0.2.
+    const flexionRatio = moment / (0.18 * (fck / 1.5) * w * d * d * 1000);
     const shear = ((N / area) * Math.max(0, (X - x) / 2 - d)) / d / 1000,
       limit = resistance(d, rho, fck);
     return {
       label,
+      sigma,
+      fbd,
+      anchorage,
+      available,
+      flexionRatio,
+      maxSteel: 0.04 * w * h * 1e4,
       d,
       force,
       demand,
@@ -64,29 +88,71 @@ export function steel(
     };
   });
   if (strip) return { axes };
-  const d = (axes[0].d + axes[1].d) / 2,
+  const d = (axes[0].d + axes[1].d) / 2;
+  return {
+    axes,
+    punch: punching(
+      B,
+      L,
+      b,
+      l,
+      d,
+      Math.sqrt(axes[0].rho * axes[1].rho),
+      fck,
+      N,
+    ),
+  };
+}
+export function punching(
+  B: number,
+  L: number,
+  b: number,
+  l: number,
+  d: number,
+  rho: number,
+  fck: number,
+  N: number,
+) {
+  if (
+    ![B, L, b, l, d, rho, fck, N].every(Number.isFinite) ||
+    Math.min(B, L, b, l, d, fck) <= 0 ||
+    Math.min(rho, N) < 0 ||
+    b >= B ||
+    l >= L
+  )
+    throw new Error("Paramètres de poinçonnement invalides.");
+  const area = B * L,
     u0 = 2 * (b + l),
     edge = Math.min(B - b, L - l) / 2;
-  const base = resistance(d, Math.sqrt(axes[0].rho * axes[1].rho), fck);
-  const outside = (r: number) => area - b * l - u0 * r - Math.PI * r * r;
-  const perimeter = (r: number) => u0 + 2 * Math.PI * r;
+  const base = resistance(d, rho, fck);
+  const at = (r: number) => {
+    if (!Number.isFinite(r) || r <= 0 || r > Math.min(2 * d, edge) + 1e-12)
+      throw new Error("Contour de contrôle hors domaine.");
+    const inner = b * l + u0 * r + Math.PI * r * r;
+    const u = u0 + 2 * Math.PI * r;
+    return {
+      r,
+      inner,
+      u,
+      netForce: N * (1 - inner / area),
+      stress: (N * (1 - inner / area)) / (u * d * 1000),
+      limit: (base * 2 * d) / r,
+    };
+  };
   let lo = 0,
     hi = Math.min(2 * d, edge);
   for (let i = 0; i < 60; i++) {
-    const r = (lo + hi) / 2;
-    if (outside(r) * u0 > r * perimeter(r) ** 2) lo = r;
+    const r = (lo + hi) / 2,
+      outside = area - b * l - u0 * r - Math.PI * r * r,
+      u = u0 + 2 * Math.PI * r;
+    if (outside * u0 > r * u * u) lo = r;
     else hi = r;
   }
-  const r = hi;
   return {
-    axes,
-    punch: {
-      r,
-      complete: edge >= 2 * d,
-      face: N / (u0 * d * 1000),
-      max: (0.4 * 0.6 * (1 - fck / 250) * fck) / 1.5,
-      stress: (N * outside(r)) / (area * perimeter(r) * d * 1000),
-      limit: (base * 2 * d) / r,
-    },
+    ...at(hi),
+    complete: edge >= 2 * d,
+    face: N / (u0 * d * 1000),
+    max: (0.4 * 0.6 * (1 - fck / 250) * fck) / 1.5,
+    at,
   };
 }

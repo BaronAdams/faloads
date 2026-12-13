@@ -5,6 +5,7 @@ import { steel } from "../../.agents/skills/ec2-semelle/scripts/steel";
 const load = z.number().min(0).max(1e7),
   size = z.number().min(0.1).max(50);
 export const foundationSchema = z.object({
+  casting: z.enum(["blinding", "soil"]).default("blinding"),
   settlement: z.boolean(),
   Ec: load,
   Ed: load,
@@ -38,6 +39,7 @@ export const foundationSchema = z.object({
 });
 export type Foundation = z.infer<typeof foundationSchema>;
 export const foundationDefaults = (): Foundation => ({
+  casting: "blinding",
   settlement: false,
   Ec: 0,
   Ed: 0,
@@ -72,6 +74,12 @@ export const foundationDefaults = (): Foundation => ({
 export const scope =
   "Base horizontale hors nappe. Vérifier les paramètres du sol pour la géométrie retenue, les autres combinaisons, les tassements différentiels, les rotations et la stabilité générale. En BA, vérifier rigidité, ancrages, attentes, répartition, fissuration, enrobage et durabilité. Aucun verdict global.";
 export function design(f: Foundation, strip: boolean, concrete: string) {
+  const parsed = foundationSchema.safeParse(f);
+  if (!parsed.success)
+    throw new Error("Données de fondation invalides ou non finies.");
+  f = parsed.data;
+  if (!["C20/25", "C25/30", "C30/37", "C35/45"].includes(concrete))
+    throw new Error("Classe de béton non prise en charge.");
   const { B, h, b, l, cover, phi, aggregate, ultimate } = f,
     L = strip ? 1 : f.L;
   const geo = bearing({ ...f, L });
@@ -94,6 +102,13 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
   if (Math.min(B, L, h) * 1000 <= 2 * cover + 2 * phi)
     issues.push(
       "Augmenter les dimensions pour loger les nappes et l’enrobage.",
+    );
+  const minimumCover = f.casting === "soil" ? 75 : 40;
+  if (cover < minimumCover)
+    issues.push(
+      "Enrobage insuffisant pour le support de coulage choisi (minimum " +
+        minimumCover +
+        " mm, durabilité à confirmer).",
     );
   const settlement =
     f.settlement && geo.centered && (!strip || f.run >= B)
@@ -131,6 +146,24 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
         aggregate,
       );
   for (const a of rc?.axes ?? []) {
+    if (a.flexionRatio > 1)
+      issues.push(
+        "Sens " +
+          a.label +
+          " : la compression du béton ne permet pas de retenir z = 0,9d. Revoir la section.",
+      );
+    if (a.provided > a.maxSteel)
+      issues.push(
+        "Sens " +
+          a.label +
+          " : taux maximal d’armatures dépassé (4 % hors recouvrement).",
+      );
+    if (a.anchorage > a.available)
+      issues.push(
+        "Sens " +
+          a.label +
+          " : ancrage droit insuffisant selon le critère simplifié. Crosses ou autre ancrage à justifier.",
+      );
     if (!a.fits)
       issues.push(
         "Sens " +
@@ -189,6 +222,10 @@ export function foundationRows(
           num(r.e) + " m · " + num(r.effective) + (strip ? " m²/m" : " m²"),
         ],
       );
+      ground.push([
+        "A’/A · seuil d’excentrement",
+        num(r.contact) + " / " + num(r.minimumContact),
+      ]);
     }
   if (f.H)
     ground.push([
@@ -220,15 +257,33 @@ export function foundationRows(
         "Sens " + a.label + (strip ? " · par mètre" : ""),
         a.count + " HA " + f.phi + " · " + num(100 * a.spacing) + " cm",
       ],
+      [
+        "Ancrage droit · requis / disponible",
+        num(a.anchorage) + " / " + num(a.available) + " m",
+      ],
+      [
+        "Contrainte acier / adhérence",
+        num(a.sigma) + " / " + num(a.fbd) + " MPa",
+      ],
       ["d · z", num(a.d) + " · " + num(0.9 * a.d) + " m"],
       ["Traction", num(a.force) + " " + unit],
       ["As calculé · minimum", num(a.demand) + " · " + num(a.minimum) + u],
       [a.fits ? "As proposé" : "As non logeable", num(a.provided) + u],
     );
-    checks.push([
-      "Cisaillement " + a.label + " à d · sollicitation / limite",
-      num(a.shear) + " / " + num(a.limit) + " MPa",
-    ]);
+    checks.push(
+      [
+        "Flexion " + a.label + " · rapport / limite",
+        num(a.flexionRatio) + " / 1",
+      ],
+      [
+        "Armatures " + a.label + " / maximum hors recouvrement",
+        num(a.provided) + " / " + num(a.maxSteel) + u,
+      ],
+      [
+        "Cisaillement " + a.label + " à d · sollicitation / limite",
+        num(a.shear) + " / " + num(a.limit) + " MPa",
+      ],
+    );
   }
   if (rc && strip)
     bars.push([
@@ -247,6 +302,7 @@ export function foundationRows(
       ],
     );
   return {
+    calculation: { geo, rc, settlement },
     ground,
     bars,
     checks,

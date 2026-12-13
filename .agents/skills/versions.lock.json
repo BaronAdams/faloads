@@ -818,35 +818,57 @@
       "description": "Portance, glissement drainé et tassement Ménard",
       "origin": "project-authored",
       "dependencies": [],
-      "content_sha256": "4462dbb7ab5e4125a6c1874f6f603310bb05b2d7f079170deb2484012bd8861e",
+      "content_sha256": "76cfbc3074b820ad5df1de38a272f168da045327ddc2c6a53db84dc5dff381ef",
       "files": {
         "SKILL.md": {
-          "sha256": "df60090809ccf84a876a834ad6eb5d5feb3c7a58e3eaf33b405ddecddea31462",
-          "bytes": 2770
+          "sha256": "5f00a2b9795d6bbf9dec98937476b57f13d0a94f4e37e960312b3e16a740865b",
+          "bytes": 3878
+        },
+        "references/exemples.md": {
+          "sha256": "56583922834fc81302f23a8316d0a51cda92f38d432ea7d75d07251cb15d19b8",
+          "bytes": 1737
+        },
+        "references/methode.md": {
+          "sha256": "c5e69e2a421ece5bd0a7c40b31ecb8a11b8b7c8bbc0114bb7d486cad86ff3df0",
+          "bytes": 3737
         },
         "scripts/geo.ts": {
-          "sha256": "47c0d024f5492f6503a4e5009e6dc1fa07c73fb577707506b64c41a8f00e2e7b",
-          "bytes": 3320
+          "sha256": "ebda27f2f4e9b59febdb21e79549afc69996b0eed296e62a3f183c29b9566663",
+          "bytes": 4550
         }
-      }
+      },
+      "version": "1.1.0",
+      "source_document_sha256": "99e914a7ddb5e37846ec9a1edc49208179f590db942cb4421624174a9d6fb010"
     },
     "ec2-semelle": {
       "description": "Semelles BA",
       "origin": "project-authored",
       "dependencies": [
-        "ec7-semelle"
+        "ec7-semelle",
+        "ec2-flexion-simple",
+        "ec2-effort-tranchant"
       ],
-      "content_sha256": "13fbe88b61db518a4bdf6bf1b431570664109436c82427921301dd6365243caf",
+      "content_sha256": "6c9eacd40c8f8356093ceacee6abd09f884bfc0776e918656e4d6adb99f34640",
       "files": {
         "SKILL.md": {
-          "sha256": "a662bf6407e8b18ec8810ca174c88b2c6026d81d30e1b46a8e5803ef68b3ef53",
-          "bytes": 2170
+          "sha256": "a49f61c5efeb1a886f38fbbe1b0f88d039f4dae43d84bd2ba954c92df781b68b",
+          "bytes": 3422
+        },
+        "references/exemples.md": {
+          "sha256": "7ba00ae8c09ecccb3caec4b06a3ea96d5b2381c31a529582ac34eb59e9df233c",
+          "bytes": 3029
+        },
+        "references/methode.md": {
+          "sha256": "f788c98626b97246762fc12ae45e93de760dbdc6919b9b04585daabcde9f8ce3",
+          "bytes": 4057
         },
         "scripts/steel.ts": {
-          "sha256": "10b46b0c617c612ee4ff6608ddae8bda683f532255ad4d34f4b837bede08dfe7",
-          "bytes": 2538
+          "sha256": "dbec1816ae56faac4eb929195d1dc64fe45aa49f67538e8600c1f315706ee34f",
+          "bytes": 4300
         }
-      }
+      },
+      "version": "1.1.0",
+      "source_document_sha256": "468073b8e792bb71748345a2c5af303843236d52c901c1a4239ef939dd723307"
     }
   },
   "snapshot_date": "2026-12-13"

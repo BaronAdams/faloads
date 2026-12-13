@@ -1,8 +1,13 @@
 import { expect, it } from "vitest";
 import { design, foundationDefaults, foundationSchema } from "./foundation";
-import { tension } from "../../.agents/skills/ec2-semelle/scripts/steel";
+import {
+  tension,
+  punching,
+  steel,
+} from "../../.agents/skills/ec2-semelle/scripts/steel";
 import { predimDefaults, predimSchema } from "./predim";
 import { reportSteps, buildCalculationReport } from "./report";
+import { bearing, menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
 import { latexSvg } from "../lib/report-pdf";
 const g = { ...foundationDefaults(), net: 800 };
 it("Cerema 2015 tableaux 38 et 41 · bande de 1 m, poids déduit des efforts à la base", () => {
@@ -58,7 +63,7 @@ it("pression équivalente, excentrement et glissement", () => {
     "C25/30",
   ).geo;
   expect(r.rows[0].effective).toBeCloseTo(2);
-  expect(r.rows[0].ok).toBe(false);
+  expect(r.rows[0].ok).toBe(true);
   expect(r.friction).toBeCloseTo(238.57, 2);
   expect(r.errors.join(" ")).toMatch(/Glissement/);
 });
@@ -116,4 +121,92 @@ it("Cerema tableau 36 · Ménard utilise la longueur réelle et bloque au dépas
   expect(result.settlement?.total).toBeCloseTo(2, 1);
   expect(result.rc).toBeUndefined();
   expect(design({ ...data, allowable: 10 }, true, "C25/30").rc).toBeDefined();
+});
+
+it("Paillé p.640 · contrôle indépendant au contour et ancrage requis", () => {
+  const p = punching(2.6, 2.6, 0.6, 0.6, 0.65, 0.0023, 25, 4600),
+    a = p.at(0.45);
+  expect(a.inner).toBeCloseTo(2.076172512, 8);
+  expect(a.u).toBeCloseTo(5.227433388, 8);
+  expect(1.15 * a.stress).toBeCloseTo(1.078718192, 8);
+  expect(a.limit).toBeCloseTo(0.980028865, 8);
+  expect(1.15 * a.stress).toBeGreaterThan(a.limit);
+  const { rc, issues } = design(
+    {
+      ...g,
+      B: 2.6,
+      L: 2.6,
+      h: 0.7,
+      b: 0.6,
+      l: 0.6,
+      ultimate: 4514,
+      net: 4000,
+      phi: 20,
+      cover: 40,
+    },
+    false,
+    "C25/30",
+  );
+  expect(rc!.axes[0].anchorage).toBeGreaterThan(rc!.axes[0].available);
+  expect(issues.join(" ")).toMatch(/ancrage droit insuffisant/);
+  expect(issues.join(" ")).toMatch(/Contours coupés/);
+});
+it("Cerema T35 · facteur partiel et qnet par combinaison", () => {
+  for (const [net, index, capacity] of [
+    [640, 0, 1190.857142857],
+    [660, 1, 765.391304348],
+    [640, 2, 743.652173913],
+  ]) {
+    const r = bearing({ ...g, B: 3, L: 1, net, q0: 16 });
+    expect(r.rows[index].capacity).toBeCloseTo(capacity, 7);
+  }
+  expect(menard(2.8, 14, 43, 27, 9.4, 11.3, 0.67)!.total).toBeCloseTo(
+    1.378969448,
+    8,
+  );
+  expect(menard(3, 15, 16, 16, 6, 9, 0.5)).toBeNull();
+  expect(menard(3, 15, 39, 16, 0, 9, 0.5)).toBeNull();
+});
+it("Cerema T8/T9 · limitations propres aux trois états limites", () => {
+  const base = { ...g, L: 2, net: 10000 };
+  const V = [754, 540, 440];
+  const pass = bearing({
+    ...base,
+    mu: 0.4 * V[0],
+    ms: 0.49 * V[1],
+    mq: (1 / 3) * V[2],
+  });
+  expect(pass.rows.every((r) => r.ok)).toBe(true);
+  const fail = bearing({ ...base, ms: 0.51 * V[1], mq: 0.34 * V[2] });
+  expect(fail.rows[1].eccentricOK).toBe(false);
+  expect(fail.rows[2].eccentricOK).toBe(false);
+  expect(bearing({ ...base, mu: 0.68 * V[0] }).errors.join(" ")).toMatch(
+    /B\/3/,
+  );
+});
+it("protection des entrées, enrobage, bloc comprimé et import BAEL", () => {
+  for (const f of [
+    { ...g, B: NaN },
+    { ...g, net: Infinity },
+    { ...g, h: -1 },
+  ])
+    expect(() => design(f, false, "C25/30")).toThrow();
+  expect(
+    design({ ...g, casting: "soil", cover: 50 }, false, "C25/30").rc,
+  ).toBeUndefined();
+  expect(
+    design({ ...g, casting: "soil", cover: 75 }, false, "C25/30").rc,
+  ).toBeDefined();
+  expect(
+    predimSchema.safeParse({ ...predimDefaults("footing"), code: "bael91" })
+      .success,
+  ).toBe(false);
+  const heavy = design({ ...g, net: 1e5, ultimate: 1e5 }, false, "C20/25");
+  expect(heavy.issues.join(" ")).toMatch(/compression du béton/);
+  expect(heavy.issues.join(" ")).toMatch(/taux maximal/);
+  expect(
+    steel(2.4, 2.4, 0.45, 0.4, 0.4, false, 700, 25, 50, 16, 20).axes.every(
+      (a) => a.anchorage < a.available,
+    ),
+  ).toBe(true);
 });
