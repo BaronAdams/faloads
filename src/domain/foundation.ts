@@ -191,11 +191,13 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
           a.label +
           " : taux maximal d’armatures dépassé (4 % hors recouvrement).",
       );
-    if (a.anchorage > a.available)
+    if (!a.anchorageOK)
       issues.push(
         "Sens " +
           a.label +
-          " : ancrage droit insuffisant selon le critère simplifié. Crosses ou autre ancrage à justifier.",
+          (a.hook
+            ? " : ancrage droit insuffisant et aucun crochet à 90° ne satisfait les contrôles. Revoir la géométrie ou les armatures."
+            : " : ancrage droit insuffisant. Justifier les crochets avec le ferraillage longitudinal de la filante."),
       );
     if (!a.fits)
       issues.push(
@@ -333,6 +335,18 @@ export function foundationRows(
         num(a.anchorage) + " / " + num(a.available) + " m",
       ],
       [
+        "Disposition aux extrémités",
+        a.straightAnchorageOK
+          ? "Barres droites · crochets non requis"
+          : a.hook?.verified
+            ? "Deux crochets à 90° · mandrin Ø " +
+              num(a.hook.mandrel) +
+              " mm · retour " +
+              num(a.hook.tail) +
+              " mm"
+            : "Crochets requis selon le critère retenu · ancrage à justifier",
+      ],
+      [
         "Contrainte acier / adhérence",
         num(a.sigma) + " / " + num(a.fbd) + " MPa",
       ],
@@ -341,18 +355,49 @@ export function foundationRows(
       ["As calculé · minimum", num(a.demand) + " · " + num(a.minimum) + u],
       [a.fits ? "As proposé" : "As non logeable", num(a.provided) + u],
     );
+    const state = (ok: boolean) => (ok ? "Vérifié" : "Non vérifié");
     checks.push(
       [
         "Flexion " + a.label + " · rapport / limite",
         num(a.flexionRatio) + " / 1",
+        state(a.flexionRatio <= 1),
+      ],
+      [
+        "Armatures " + a.label + " · requis / proposé",
+        num(Math.max(a.demand, a.minimum)) + " / " + num(a.provided) + u,
+        state(a.provided >= Math.max(a.demand, a.minimum)),
       ],
       [
         "Armatures " + a.label + " / maximum hors recouvrement",
         num(a.provided) + " / " + num(a.maxSteel) + u,
+        state(a.provided <= a.maxSteel),
       ],
+      [
+        "Espacement libre " + a.label + " · minimum / réel",
+        num(Math.max(20, f.phi, f.aggregate + 5)) +
+          " / " +
+          num(a.spacing * 1000 - f.phi) +
+          " mm",
+        state(a.fits),
+      ],
+      [
+        "Ancrage droit " + a.label + " · requis / disponible",
+        num(a.anchorage) + " / " + num(a.available) + " m",
+        state(a.straightAnchorageOK),
+      ],
+      ...(a.hook
+        ? [
+            [
+              "Crochets à 90° · sens " + a.label,
+              num(a.hook.required) + " / " + num(a.hook.developed) + " mm",
+              state(a.hook.verified),
+            ],
+          ]
+        : []),
       [
         "Cisaillement " + a.label + " à d · sollicitation / limite",
         num(a.shear) + " / " + num(a.limit) + " MPa",
+        state(a.anchorageOK && a.shear <= a.limit),
       ],
     );
   }
@@ -366,10 +411,16 @@ export function foundationRows(
       [
         "Au nu · sollicitation / limite",
         num(p.face) + " / " + num(p.max) + " MPa",
+        p.face <= p.max ? "Vérifié" : "Non vérifié",
       ],
       [
         "Contour intérieur à " + num(p.r) + " m du nu",
         num(p.stress) + " / " + num(p.limit) + " MPa",
+        p.complete &&
+        p.stress <= p.limit &&
+        rc!.axes.every((a) => a.anchorageOK)
+          ? "Vérifié"
+          : "Non vérifié",
       ],
     );
   return {

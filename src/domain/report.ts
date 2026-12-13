@@ -1,5 +1,9 @@
-import { numericVerification } from "./foundation-verification";
 import {
+  numericVerification,
+  verificationTable,
+} from "./foundation-verification";
+import {
+  foundationAnchorageBlocks,
   foundationGeotechnicalBlocks,
   foundationSoilBlocks,
 } from "./foundation-report";
@@ -70,7 +74,7 @@ export type ReportBlock =
       result: string;
       conclusion?: string;
     }
-  | { kind: "formula"; latex: string }
+  | { kind: "formula"; latex: string; preservePrecision?: boolean }
   | {
       kind: "table";
       headers: string[];
@@ -1595,6 +1599,15 @@ export function buildCalculationReport(
     content.bearing = {
       summary: [
         table(["Géotechnique", "Résultat"], r.ground),
+        verificationTable(
+          ["Contrôle géotechnique"],
+          [
+            {
+              values: ["Géotechnique préalable au dimensionnement BA"],
+              verified: calc.geotechnicalOK,
+            },
+          ],
+        ),
         txt(
           calc.geotechnicalOK
             ? "Contrôles intégrés satisfaits et justifications externes renseignées."
@@ -1627,15 +1640,6 @@ export function buildCalculationReport(
               String.raw`F=\frac{N_u(X-0.70x)^2}{7.2dX},\quad A_s=F/f_{yd},\quad f_{yd}=500/1.15\;\mathrm{MPa}`,
             ),
             eq(String.raw`A_{s,min}=wd\max(0.0013,0.26f_{ctm}/f_{yk})`),
-            txt(
-              "Ancrage droit selon le critère suffisant de Paillé §14.4.3, enrobage d’extrémité déduit. Bonne adhérence des nappes inférieures, coefficients d’ancrage pris à 1. Les crosses restent à justifier si le critère échoue.",
-            ),
-            eq(
-              String.raw`f_{bd}=2.25f_{ctd},\quad l_{b,rqd}=\frac{\phi\sigma_s}{4f_{bd}}`,
-            ),
-            eq(
-              String.raw`l_{bd}=\max(l_{b,rqd},10\phi,0.10\,m)\le X/4-0.175x-c_{nom}`,
-            ),
             ...(calc.rc?.axes ?? []).flatMap((a) => [
               txt("Sens " + a.label),
               eq(
@@ -1643,15 +1647,6 @@ export function buildCalculationReport(
               ),
               eq(
                 String.raw`A_s=\frac{10\times${n(a.force)}}{500/1.15}=${n(a.demand)}\;\mathrm{${strip ? "cm^2/m" : "cm^2"}}`,
-              ),
-              eq(
-                String.raw`l_{bd}=${n(a.anchorage)}\;m,\quad l_{disp}=${n(a.available)}\;m`,
-              ),
-              numericVerification(
-                "Ancrage droit " + a.label,
-                a.anchorage,
-                a.available,
-                "m",
               ),
               numericVerification(
                 "Armature requise " + a.label,
@@ -1666,6 +1661,7 @@ export function buildCalculationReport(
                 "mm",
               ),
             ]),
+            ...foundationAnchorageBlocks(calc),
           ]
         : [],
     );
@@ -1674,7 +1670,13 @@ export function buildCalculationReport(
       "checks",
       r.checks.length
         ? [
-            table(["Contrôle", "Demande / limite"], r.checks),
+            verificationTable(
+              ["Contrôle", "Demande / limite"],
+              r.checks.map(([label, values, verified]) => ({
+                values: [label, values],
+                verified: verified === "Vérifié",
+              })),
+            ),
             ...r.issues.map(txt),
           ]
         : [txt("Aucun contrôle BA effectué.")],

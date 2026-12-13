@@ -1,8 +1,8 @@
 ---
 name: ec2-semelle
 metadata:
-  version: 1.1.0
-description: Calculer les armatures, contrôler leur ancrage droit et vérifier le cisaillement et le poinçonnement de semelles rectangulaires centrées selon Paillé et l’EC2.
+  version: 1.2.0
+description: Calculer les armatures, vérifier leurs ancrages droits ou à 90° et contrôler le cisaillement et le poinçonnement de semelles rectangulaires centrées selon Paillé et l’EC2.
 ---
 
 ## Utilisation
@@ -22,10 +22,10 @@ L’effort Nu du porteur exclut les poids répartis uniformes, compensés par la
 1. Contrôler la géotechnique, les cotes et les hypothèses de rigidité. Retenir un enrobage conforme au support de coulage, au sol et à l’exposition.
 2. Calculer d de chaque nappe, F et As selon Paillé §14.4.2, avec z = 0,9d. Vérifier que le bloc de compression autorise ce bras de levier.
 3. Retenir le minimum d’acier, un nombre entier de HA, l’entraxe et le passage des granulats. Contrôler le taux maximal.
-4. Contrôler l’ancrage droit selon le critère suffisant du §14.4.3, sans prendre de réduction favorable des coefficients. Un échec appelle des crosses ou une justification complémentaire.
+4. Contrôler l’ancrage droit selon le critère suffisant du §14.4.3 sans réduction favorable. Pour une semelle isolée, si le critère échoue, contrôler les crochets à 90° selon EC2 §8.3–8.4 et reporter uniquement la disposition vérifiée au plan. Pour une filante, justifier la compatibilité des crochets avec le ferraillage longitudinal.
 5. Vérifier le cisaillement à d du nu et les contours de poinçonnement jusqu’à 2d. La résistance sans armatures de cisaillement est conditionnée par l’ancrage effectif des aciers.
 6. Conserver les vérifications ouvertes dans les résultats et la note PDF. Une simple quantité d’aciers ne constitue pas une validation d’exécution.
 
 ## Portée
 
-Le cisaillement excessif ne déclenche pas un dimensionnement automatique d’étriers. Les contours interceptés par un bord empêchent une conclusion complète sur le poinçonnement. Les crosses, les attentes, les recouvrements, les efforts de robustesse, les ELS de fissuration et contraintes, la durabilité et la validation de rigidité restent à justifier. Le contrôle d’ancrage droit est un critère suffisant et conservateur, pas une optimisation des longueurs.
+Le cisaillement excessif ne déclenche pas un dimensionnement automatique d’étriers. Les contours interceptés par un bord empêchent une conclusion complète sur le poinçonnement. Les détails de filantes, les attentes, les recouvrements, les efforts de robustesse, les ELS de fissuration et contraintes, la durabilité et la validation de rigidité restent à justifier. Le contrôle d’ancrage droit est un critère suffisant et conservateur, pas une optimisation des longueurs.

@@ -1,6 +1,9 @@
 import { soilIntervals } from "./foundation-soil";
 import { foundationSoilSvg } from "./foundation-drawing";
-import { numericVerification } from "./foundation-verification";
+import {
+  numericVerification,
+  verificationTable,
+} from "./foundation-verification";
 import type { ReportBlock } from "./report";
 import { reportNumber } from "./report-format";
 import { num, type Foundation, type foundationRows } from "./foundation";
@@ -19,6 +22,110 @@ const table = (headers: string[], rows: string[][]): ReportBlock => ({
   rows,
 });
 const unit = (strip: boolean) => (strip ? "\\mathrm{kN/m}" : "\\mathrm{kN}");
+
+export function foundationAnchorageBlocks(c: Calculation): ReportBlock[] {
+  const axes = c.rc?.axes ?? [];
+  if (!axes.length) return [];
+  return [
+    heading("Ancrage des barres aux deux extrémités"),
+    text(
+      "Paillé §14.4.3, p. 624. L’ancrage droit dispense de crochets si la longueur de calcul tient dans la longueur disponible, enrobage d’extrémité déduit. Bonne adhérence et coefficients α₁ à α₅ pris à 1.",
+    ),
+    eq(
+      String.raw`f_{bd}=2.25f_{ctd},\quad l_{b,rqd}=\frac{\phi\sigma_s}{4f_{bd}},\quad l_{bd}=\max(l_{b,rqd},10\phi,0.10\,\mathrm{m})`,
+    ),
+    eq(String.raw`l_{disp}=X/4-0.175x-c_{nom}`),
+    ...axes.flatMap((a) => [
+      eq(
+        String.raw`\text{Sens ${a.label}}\qquad \sigma_s=${n(a.sigma)}\;\mathrm{MPa},\quad f_{bd}=${n(a.fbd)}\;\mathrm{MPa}`,
+      ),
+      numericVerification(
+        "Ancrage droit " + a.label,
+        a.anchorage,
+        a.available,
+        "m",
+      ),
+    ]),
+    verificationTable(
+      ["Sens", "Disposition aux deux extrémités"],
+      axes.map((a) => ({
+        values: [
+          a.label,
+          a.straightAnchorageOK
+            ? "Barres droites · crochets non requis"
+            : a.hook?.verified
+              ? "Crochets à 90° retenus"
+              : "Crochets requis selon le critère · ancrage à justifier",
+        ],
+        verified: a.anchorageOK,
+      })),
+    ),
+    ...(axes.some((a) => a.hook)
+      ? [
+          text(
+            "Pour un crochet à 90°, l’effort Fbt par barre à reprendre au cintrage est le maximum de la traction de Paillé diminuée de l’effort d’adhérence repris sur le tronçon droit. La longueur développée dans le coude et son retour est mesurée à l’axe. Mandrin vérifié selon EC2 §8.3, tableau 8.1N et équation (8.1).",
+          ),
+          eq(
+            String.raw`F_{bt}=\max_{0\le p\le x_t}\left[F_{s,\max}\left(1-\frac{p^2}{x_0^2}\right)-\pi\phi f_{bd}(x_t-p)\right],\quad x_0=X/2-0.35x`,
+          ),
+          eq(
+            String.raw`D_m\ge\max\left(D_{m,min},\;\frac{F_{bt}}{f_{cd}}\left[\frac{1}{a_b}+\frac{1}{2\phi}\right]\right),\qquad l_{coude}=\frac{\pi r}{2}+l_{retour}`,
+          ),
+        ]
+      : []),
+    ...axes.flatMap(({ label, hook }) => {
+      if (!hook) return [];
+      const checks = [
+        {
+          label: "Longueur développée du crochet",
+          demand: hook.required,
+          limit: hook.developed,
+        },
+        {
+          label: "Diamètre intérieur du mandrin",
+          demand: Math.max(hook.minMandrel, hook.concreteMandrel),
+          limit: hook.mandrel,
+        },
+        {
+          label: "Rayon dans le passage libre",
+          demand: hook.radius,
+          limit: hook.horizontal,
+        },
+        {
+          label: "Hauteur du crochet sous enrobage",
+          demand: hook.rise,
+          limit: hook.vertical,
+        },
+        {
+          label: "Longueur droite du retour",
+          demand: hook.minTail,
+          limit: hook.tail,
+        },
+      ];
+      return [
+        heading("Crochets à 90° · sens " + label),
+        text(
+          hook.verified
+            ? "Crochet retenu à chaque extrémité. Le cintrage est disposé entre les deux premières barres perpendiculaires."
+            : "Aucun mandrin essayé ne satisfait tous les contrôles. Valeurs du premier essai ci-dessous.",
+        ),
+        eq(
+          String.raw`F_{bt}=${n(hook.force / 1000)}\;\mathrm{kN},\quad a_b=${n(hook.ab)}\;\mathrm{mm},\quad l_{retour}=${n(hook.tail)}\;\mathrm{mm}`,
+        ),
+        verificationTable(
+          ["Contrôle du crochet", "Demande / valeur disponible (mm)"],
+          checks.map((check) => ({
+            values: [check.label, num(check.demand) + " / " + num(check.limit)],
+            verified: check.demand <= check.limit,
+          })),
+        ),
+        ...checks.map((check) =>
+          numericVerification(check.label, check.demand, check.limit, "mm"),
+        ),
+      ];
+    }),
+  ];
+}
 
 export function foundationSoilBlocks(f: Foundation): ReportBlock[] {
   const rows = soilIntervals(f.soilLayers);
@@ -126,29 +233,24 @@ export function foundationGeotechnicalBlocks(
       "Cerema, tableaux 7, 8, 9 et 15. Le signe du moment situe la résultante suivant B. Sa valeur absolue réduit la largeur efficace. L’aire efficace sert à la portance.",
     ),
     eq(String.raw`e_B=M_d/V_d,\qquad A'=L\max(0,B-2|e_B|),\qquad i_e=A'/A`),
-    table(
+    verificationTable(
       [
         "Combinaison",
-        "eB signé (m)",
+        "e_B signé (m)",
         "A’ (" + (strip ? "m²/m" : "m²") + ")",
-        "ie",
-        "ie minimal",
-        "Excentrement",
+        "i_e",
+        "i_e minimal",
       ],
-      geo.rows.map((r, i) => [
-        labels[i],
-        r.signedE === null ? "Indéfini" : num(r.signedE),
-        num(r.effective),
-        num(r.contact),
-        ["1/15", "1/2", "2/3"][i],
-        r.signedE === null
-          ? "Indéfini"
-          : !r.eccentricOK
-            ? "Non vérifié"
-            : r.e > f.B / 3
-              ? "Précautions requises"
-              : "Vérifié",
-      ]),
+      geo.rows.map((r, i) => ({
+        values: [
+          labels[i],
+          r.signedE === null ? "Indéfini" : num(r.signedE),
+          num(r.effective),
+          num(r.contact),
+          ["1/15", "1/2", "2/3"][i],
+        ],
+        verified: r.signedE !== null && r.eccentricOK && r.e <= f.B / 3,
+      })),
     ),
     text(
       "Au-delà de |eB| = B/3, la note requiert les précautions du §9.5(2), dont l’examen des tolérances d’exécution. Le moteur suspend alors la vérification.",
@@ -240,15 +342,12 @@ export function foundationGeotechnicalBlocks(
           strip ? "kN/m" : "kN",
         ),
       ),
-      table(
-        ["Combinaison", "γR,v", "Vd − R₀", "Rv,d", "Vérification"],
-        geo.rows.map((r, i) => [
-          labels[i],
-          num(r.resistance),
-          num(r.V - r.R0),
-          num(r.Rv),
-          r.ok ? "Vérifiés" : "Non vérifiés",
-        ]),
+      verificationTable(
+        ["Combinaison", "γ_{R,v}", "V_d − R₀", "R_{v,d}"],
+        geo.rows.map((r, i) => ({
+          values: [labels[i], num(r.resistance), num(r.V - r.R0), num(r.Rv)],
+          verified: r.V - r.R0 <= r.Rv,
+        })),
       ),
     );
   } else
@@ -278,6 +377,21 @@ export function foundationGeotechnicalBlocks(
             strip ? "kN/m" : "kN",
           )
         : eq(String.raw`H_d=${n(f.H)}\;${u}`),
+      verificationTable(
+        ["Contrôle", "Effort horizontal", "Résistance au glissement"],
+        [
+          {
+            values: [
+              "Glissement drainé à l’ELU",
+              num(f.H) + " " + (strip ? "kN/m" : "kN"),
+              usable
+                ? num(geo.friction) + " " + (strip ? "kN/m" : "kN")
+                : "Données à corriger",
+            ],
+            verified: usable && f.H <= geo.friction,
+          },
+        ],
+      ),
       text(
         !usable
           ? "Effort vertical favorable concomitant ou angle d’interface à corriger."
@@ -326,6 +440,19 @@ export function foundationGeotechnicalBlocks(
             ),
           ]
         : []),
+      verificationTable(
+        ["Contrôle", "Tassement estimé", "Limite du projet"],
+        [
+          {
+            values: [
+              "Tassement final",
+              num(settlement.total) + " mm",
+              f.allowable > 0 ? num(f.allowable) + " mm" : "À renseigner",
+            ],
+            verified: f.allowable > 0 && settlement.total <= f.allowable,
+          },
+        ],
+      ),
       text(
         !f.allowable
           ? "Tassement admissible du projet à renseigner."

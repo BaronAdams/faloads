@@ -131,23 +131,23 @@ export function foundationReinforcementPlan(
         ? middle + (i - (axis.count - 1) / 2) * axis.spacing * k
         : middle - extent / 2 + cover + radius + i * axis.spacing * k,
     );
-  for (const ypos of positions(axes[0], cy, l))
-    line(
-      [
-        [x + cover, ypos],
-        [x + b - cover, ypos],
-      ],
-      "TENSION",
-    );
-  if (axes[1])
-    for (const xpos of positions(axes[1], cx, b))
-      line(
-        [
-          [xpos, y + cover],
-          [xpos, y + l - cover],
-        ],
-        "COMPRESSION",
-      );
+  for (const [i, a] of axes.entries()) {
+    const layer = i === 0 ? "TENSION" : "COMPRESSION";
+    const start = i === 0 ? x : y;
+    const extent = i === 0 ? b : l;
+    const offset = a.hook ? a.hook.endOffset / scale : cover;
+    for (const pos of positions(a, i === 0 ? cy : cx, i === 0 ? l : b)) {
+      const point = (v: number): [number, number] =>
+        i === 0 ? [v, pos] : [pos, v];
+      const first = point(start + offset);
+      const last = point(start + extent - offset);
+      line([first, last], layer);
+      if (a.hook) {
+        circle(...first, radius, layer);
+        circle(...last, radius, layer);
+      }
+    }
+  }
   line(
     [
       [x - 5, cy],
@@ -212,13 +212,39 @@ export function foundationReinforcementPlan(
     rect(x1, sy - depth, width, depth);
     rect(sectionX - (cross * k) / 2, sy - depth - 7, cross * k, 7);
     const barY = sy - cover - radius * (1 + 2 * i);
-    line(
-      [
-        [x1 + cover, barY],
-        [x2 - cover, barY],
-      ],
-      i === 0 ? "TENSION" : "COMPRESSION",
-    );
+    const layer = i === 0 ? "TENSION" : "COMPRESSION";
+    if (a.hook) {
+      const offset = a.hook.endOffset / scale,
+        bendRadius = a.hook.radius / scale,
+        rise = a.hook.rise / scale;
+      const left = x1 + offset;
+      const right = x2 - offset;
+      const arc = (end: number, sign: 1 | -1) =>
+        Array.from({ length: 13 }, (_, j): [number, number] => {
+          const theta = (j * Math.PI) / 24;
+          return [
+            end + sign * bendRadius * (1 - Math.cos(theta)),
+            barY - bendRadius * (1 - Math.sin(theta)),
+          ];
+        });
+      line(
+        [
+          [left, barY - rise],
+          ...arc(left, 1),
+          ...arc(right, -1).reverse(),
+          [right, barY - rise],
+        ],
+        layer,
+      );
+    } else {
+      line(
+        [
+          [x1 + cover, barY],
+          [x2 - cover, barY],
+        ],
+        layer,
+      );
+    }
     const other = axes[1 - i];
     if (other)
       for (const pos of positions(other, sectionX, width))
@@ -231,7 +257,7 @@ export function foundationReinforcementPlan(
     text(x2 + 4, sy - depth / 2, "h " + num(f.h) + " m", 2.1);
     dim(x1, x2, sy + 8, num(i === 0 ? f.B : length) + " m");
   }
-  text(155, 138, "Nappes et barres droites", 3);
+  text(155, 138, "Nappes et formes de barres", 3);
   text(
     155,
     144,
@@ -239,9 +265,15 @@ export function foundationReinforcementPlan(
     2.5,
   );
   for (const [i, a] of axes.entries()) {
-    const barLength = (i === 0 ? f.B : length) - (2 * f.cover) / 1000;
-    const y0 = 151 + i * 6;
-    const label = `${a.label}  |  ${a.count} HA${f.phi}${strip ? " / m" : ""}  |  entraxe ${num(100 * a.spacing)} cm  |  longueur droite ${num(barLength)} m`;
+    const hook = a.hook;
+    const barLength =
+      (i === 0 ? f.B : length) +
+      (hook
+        ? 2 * (hook.developed - hook.endOffset - hook.radius)
+        : -2 * f.cover) /
+        1000;
+    const y0 = 150 + i * 9;
+    const label = `${a.label}  |  ${a.count} HA${f.phi}${strip ? " / m" : ""}  |  e = ${num(100 * a.spacing)} cm  |  ${hook ? "développé" : "barre droite"} ${num(barLength)} m`;
     line(
       [
         [155, y0],
@@ -250,10 +282,17 @@ export function foundationReinforcementPlan(
       i === 0 ? "TENSION" : "COMPRESSION",
     );
     text(165, y0, label, 2.3);
+    if (hook)
+      text(
+        165,
+        y0 + 4,
+        `2 crochets à 90° · mandrin Ø ${num(hook.mandrel)} mm · retour ${num(hook.tail)} mm`,
+        2.2,
+      );
   }
   text(
     155,
-    165,
+    169,
     strip
       ? "Nappe longitudinale, chaînage et attentes à détailler."
       : "Nappe B sous la nappe L. Attentes du poteau à détailler.",

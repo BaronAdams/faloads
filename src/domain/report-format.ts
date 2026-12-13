@@ -102,7 +102,9 @@ export function formatReport(input: CalculationReport): CalculationReport {
         blocks: s.blocks.map((b) => {
           if (b.kind === "plan" || b.kind === "svg") return b;
           if (b.kind === "formula")
-            return { ...b, latex: reportPrecision(b.latex, true) };
+            return b.preservePrecision
+              ? b
+              : { ...b, latex: reportPrecision(b.latex, true) };
           if (b.kind === "table")
             return {
               ...b,

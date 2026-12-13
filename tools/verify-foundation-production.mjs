@@ -50,6 +50,29 @@ const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   args: ["--no-sandbox"],
 });
+async function exportNote(page, filename) {
+  await page
+    .getByRole("button", {
+      name: "Préparer la note de calcul",
+      exact: true,
+    })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Préparer la note de calcul",
+  });
+  for (const radio of await dialog
+    .getByRole("radio", { name: "Démarche complète" })
+    .all())
+    await radio.check();
+  const pending = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Générer le PDF", exact: true })
+    .click();
+  const download = await pending;
+  expect(await download.failure()).toBeNull();
+  await download.saveAs(resolve(out, filename));
+  await expect(dialog).toHaveCount(0);
+}
 try {
   for (const viewport of [
     { width: 1440, height: 1000 },
@@ -138,6 +161,10 @@ try {
       .getByRole("button", { name: "Calculer la semelle", exact: true })
       .click();
     await expect(page.getByText("As proposé", { exact: true })).toHaveCount(2);
+    await expect(page.getByText("Deux crochets à 90°")).toHaveCount(1);
+    await expect(
+      page.getByText("Barres droites · crochets non requis", { exact: true }),
+    ).toHaveCount(1);
     await expect(page.locator(".notice.danger")).toHaveCount(0);
     expect(
       await page.evaluate(
@@ -149,27 +176,7 @@ try {
       fullPage: true,
     });
     if (viewport.width === 1440) {
-      await page
-        .getByRole("button", {
-          name: "Préparer la note de calcul",
-          exact: true,
-        })
-        .click();
-      const dialog = page.getByRole("dialog", {
-        name: "Préparer la note de calcul",
-      });
-      for (const radio of await dialog
-        .getByRole("radio", { name: "Démarche complète" })
-        .all())
-        await radio.check();
-      const pending = page.waitForEvent("download");
-      await dialog
-        .getByRole("button", { name: "Générer le PDF", exact: true })
-        .click();
-      const download = await pending;
-      expect(await download.failure()).toBeNull();
-      await download.saveAs(resolve(out, "note-semelle-S2.pdf"));
-      await expect(dialog).toHaveCount(0);
+      await exportNote(page, "note-semelle-S2.pdf");
       await expect
         .poll(async () =>
           page.evaluate(
@@ -200,6 +207,19 @@ try {
       .getByRole("button", { name: "Calculer la semelle", exact: true })
       .click();
     await expect(page.locator(".notice.danger")).toHaveCount(0);
+    if (
+      viewport.width === 1440 &&
+      process.env.FOUNDATION_EXPORT_FAILED === "1"
+    ) {
+      await page.getByLabel("Facteur kp", { exact: true }).fill("0.1");
+      await page
+        .getByRole("button", { name: "Calculer la semelle", exact: true })
+        .click();
+      await expect(
+        page.getByText("Calcul BA suspendu.", { exact: true }),
+      ).toBeVisible();
+      await exportNote(page, "controle-non-verifie.pdf");
+    }
     await page.getByLabel("Largeur B", { exact: true }).fill("2.5");
     await expect(page.getByText("As proposé", { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);

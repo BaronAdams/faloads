@@ -10,9 +10,15 @@ Le minimum retenu par prudence est max(0,0013, 0,26fctm/fyk)wd, avec fctm = 0,3f
 
 ## Ancrage et enrobage
 
-Paillé §14.4.3 pp.621–623 et exemple p.641, EC2 §8.4. En bonne adhérence, pour φ ≤ 32 mm, fbd = 2,25 fctd avec fctd = 0,7fctm/1,5. La contrainte acier réellement sollicitée est σs = 10F/As, sans écrouissage. Tous les coefficients α sont pris à 1. lb,rqd = φσs/(4fbd). Pour des barres tendues, lbd = max(lb,rqd, 0,3lb,rqd, 10φ, 0,10 m). Le terme 0,3lb,rqd est dominé lorsque les coefficients sont tous à 1.
+Paillé §14.4.3 pp.621–624 et exemple p.641, EC2 §8.4. En bonne adhérence, pour φ ≤ 32 mm, fbd = 2,25 fctd avec fctd = 0,7fctm/1,5. La contrainte acier réellement sollicitée est σs = 10F/As, sans écrouissage. Tous les coefficients α sont pris à 1. lb,rqd = φσs/(4fbd). Pour des barres tendues, lbd = max(lb,rqd, 0,3lb,rqd, 10φ, 0,10 m). Le terme 0,3lb,rqd est dominé lorsque les coefficients sont tous à 1.
 
-Le critère simplifié suffisant du livre est lbd ≤ X/4 − 0,175x. L’application soustrait aussi cnom à cette longueur disponible. En cas d’échec, elle affiche les besoins en acier avec une alerte d’ancrage et ne déclare pas la disposition validée. Aucun crochet n’est dimensionné automatiquement. Le contrôle du cisaillement reste conditionnel à un ancrage suffisant.
+Le critère simplifié suffisant du livre est lbd ≤ X/4 − 0,175x. L’application soustrait aussi cnom à cette longueur disponible. Une vérification favorable dispense de crochets. Un échec déclenche l’essai d’une crosse symétrique à 90° à chaque extrémité en semelle isolée.
+
+Le moteur [hooks.ts](../scripts/hooks.ts) travaille en mm, N et MPa. Avec p mesuré depuis la section de traction maximale vers l’extrémité, x₀ = X/2 − 0,35x et xₜ l’abscisse du début du cintrage, la traction par barre de Paillé est F(p) = Fmax[1 − (p/x₀)²]. Le crochet reprend le maximum, entre 0 et xₜ, du déficit F(p) − πφ fbd(xₜ − p). Le maximum se situe en min(xₜ, πφ fbd x₀²/(2Fmax)). La longueur développée requise dans le crochet est le plus grand du déficit divisé par πφ fbd et de lbd − xₜ. La longueur disponible à l’axe est πr/2 + longueur du retour. Le calcul conserve les coefficients α à 1.
+
+Le rayon à l’axe r vaut (Dm + φ)/2. Le diamètre Dm du mandrin satisfait les limites de cintrage du tableau 8.1N (4φ jusqu’à HA16, 7φ au-delà) et la pression du béton, équation (8.1) de l’EC2. Utiliser Dm ≥ Fbt(1/ab + 1/(2φ))/fcd, avec Fbt le déficit maximal et ab le minimum de cnom + φ/2 et la demi-distance entre axes des barres voisines dans la nappe. Aucune exemption liée à une barre transversale interne n’est appliquée. Le retour droit est au moins max(5φ, 50 mm), convention de détail retenue pour les crosses longitudinales. Diamètres de mandrin et longueurs de retour sont arrondis à des multiples de 5 mm vers le haut.
+
+Le cintrage est réservé entre les deux premières barres de la direction perpendiculaire, avec passage libre EC2 de chaque côté et enrobage supérieur conservé. Si aucune disposition n’est vérifiée, l’ancrage reste ouvert et la planche est suspendue. En filante, les aciers longitudinaux restant à détailler, la compatibilité des crosses doit être justifiée séparément. Le cisaillement et le poinçonnement sur contour restent conditionnels à un ancrage suffisant.
 
 Les minima liés aux irrégularités du support sont 40 mm sur béton de propreté et 75 mm au contact direct du sol, EC2 §4.4.1.3(4), rappel p.639. Un enrobage supérieur peut être nécessaire pour l’exposition. L’application exige le choix du support et ne déduit pas la classe d’exposition.
 

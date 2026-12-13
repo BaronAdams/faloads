@@ -1,3 +1,5 @@
+import { footingHook } from "./hooks";
+
 export function tension(N: number, X: number, x: number, d: number) {
   return (N * (X - 0.7 * x) ** 2) / (7.2 * d * X);
 }
@@ -33,7 +35,7 @@ export function steel(
   const area = B * L,
     bar = (Math.PI * phi ** 2) / 400,
     fyd = 500 / 1.15;
-  const axes = (
+  const directions = (
     strip
       ? ([["B", B, b, L]] as const)
       : ([
@@ -68,6 +70,8 @@ export function steel(
       limit = resistance(d, rho, fck);
     return {
       label,
+      X,
+      x,
       sigma,
       fbd,
       anchorage,
@@ -85,6 +89,33 @@ export function steel(
       shear,
       limit,
       fits: spacing * 1000 - phi >= Math.max(20, phi, aggregate + 5),
+    };
+  });
+  const axes = directions.map((axis, index) => {
+    const straightAnchorageOK = axis.anchorage <= axis.available;
+    const perpendicular = directions[1 - index];
+    const hook =
+      !straightAnchorageOK && perpendicular
+        ? footingHook({
+            phi,
+            cover,
+            clear: Math.max(20, phi, aggregate + 5),
+            spacing: axis.spacing * 1000,
+            crossSpacing: perpendicular.spacing * 1000,
+            d: axis.d * 1000,
+            X: axis.X * 1000,
+            x: axis.x * 1000,
+            steelForce: (axis.force * 1000) / axis.count,
+            fbd: axis.fbd,
+            fcd: fck / 1.5,
+            anchorage: axis.anchorage * 1000,
+          })
+        : null;
+    return {
+      ...axis,
+      straightAnchorageOK,
+      hook,
+      anchorageOK: straightAnchorageOK || hook?.verified === true,
     };
   });
   if (strip) return { axes };

@@ -1,8 +1,8 @@
 {
-  "id": "a6d72b9a-f9b8-4313-b765-7a009fa00029",
+  "id": "bb734b61-44cd-4268-8c89-8d398de2911c",
   "name": "Semelle S2 – atelier sur sables et limons",
   "type": "footing",
-  "updatedAt": "2026-12-13T12:19:49.855Z",
+  "updatedAt": "2026-12-13T12:54:00.610Z",
   "data": {
     "foundation": {
       "casting": "blinding",
@@ -68,9 +68,9 @@
       "fill": 5.5,
       "embedment": 1.15,
       "equivalentEmbedment": 0.91,
-      "ultimate": 620,
-      "service": 435,
-      "sustained": 330,
+      "ultimate": 1080,
+      "service": 760,
+      "sustained": 580,
       "mu": 0,
       "ms": 0,
       "mq": 0,

@@ -18,7 +18,9 @@ La valeur 4,6 MN du livre n’est pas la somme exacte de 4,514 MN et du poids ma
 
 ## Ancrage
 
-Avec σs = 470 MPa, φ = 20 mm et fbd arrondi à 2,7 MPa, lb,rqd = 0,870370 m. Le critère de Paillé donne une longueur limite de 2,60/4 − 0,175×0,60 = 0,545 m, avant déduction d’enrobage. Les barres droites ne satisfont pas ce critère. Le livre prévoit des crosses. L’application signale cette nécessité et ne dimensionne pas automatiquement ces crosses.
+Avec σs = 470 MPa, φ = 20 mm et fbd arrondi à 2,7 MPa, lb,rqd = 0,870370 m. Le critère de Paillé donne une longueur limite de 2,60/4 − 0,175×0,60 = 0,545 m, avant déduction d’enrobage. Les barres droites ne satisfont pas ce critère et le livre prévoit des crosses. Les détails du moteur avec acier sans écrouissage sont à comparer sur les efforts et la géométrie réellement retenus. Le calcul d’une crosse favorable ne ferme pas le poinçonnement interrompu par le bord.
+
+Pour le cas original S2, avec 1080 kN, 2,70 × 2,25 × 0,46 m et HA16, le sens B donne 0,588 > 0,541 m et le sens L donne 0,433 ≤ 0,446 m. Dans le sens B, le mandrin intérieur de 65 mm et le retour de 80 mm donnent 143,617 mm de développé pour 133,866 mm requis. Le plan montre deux crochets à 90° par barre en B et des barres droites en L.
 
 Le premier essai de poinçonnement du livre à 2d dépasse les bords. La vérification d’un seul contour à 2d ne permet donc aucune dispense de poinçonnement. Les tests couvrent le contour intérieur et le signalement des bords.
 

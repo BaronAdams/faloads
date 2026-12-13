@@ -8,6 +8,7 @@ import {
 import { reportDocument } from "@/lib/report-pdf";
 import { generateReportTypst } from "@/lib/report-typst";
 import type { CalculationReport, ReportBlock } from "./report";
+import { numericVerification } from "./foundation-verification";
 
 describe("Engineering reports: display precision and explicit verification states", () => {
   it("rounds applications to three decimals, retains small nonzero values and suppresses minus zero", () => {
@@ -47,6 +48,28 @@ describe("Engineering reports: display precision and explicit verification state
       expect(result.result).toBe("A_s=3.142");
     }
     expect(calculation.substitution).toBe("d=0.495678");
+  });
+  it("keeps extra digits when ordinary rounding would hide an exceeded limit", () => {
+    const report: CalculationReport = {
+      project: "Semelle",
+      author: "",
+      type: "Note",
+      method: "EC2",
+      generatedAt: "2026-12-08T08:00:00Z",
+      sections: [
+        {
+          id: "checks",
+          title: "Ancrage",
+          detail: "full",
+          blocks: [
+            numericVerification("Ancrage droit B", 0.54126, 0.54125, "m"),
+          ],
+        },
+      ],
+    };
+    expect(formatReport(report).sections[0].blocks[0]).toMatchObject({
+      latex: expect.stringContaining("0.54126\\;>\\;0.54125"),
+    });
   });
   it("colors only verification cells, preserves text and distinguishes a physical state", async () => {
     const block: Extract<ReportBlock, { kind: "table" }> = {

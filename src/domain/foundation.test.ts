@@ -155,8 +155,84 @@ it("Paillé p.640 · contrôle indépendant au contour et ancrage requis", () =>
     "C25/30",
   );
   expect(rc!.axes[0].anchorage).toBeGreaterThan(rc!.axes[0].available);
-  expect(issues.join(" ")).toMatch(/ancrage droit insuffisant/);
+  expect(rc!.axes.every((axis) => axis.hook?.verified)).toBe(true);
   expect(issues.join(" ")).toMatch(/Contours coupés/);
+});
+
+it("distingue barres droites, crochets vérifiés et crochets sans place", () => {
+  const foundation = {
+    ...g,
+    B: 2.7,
+    L: 2.25,
+    h: 0.46,
+    b: 0.45,
+    l: 0.35,
+    ultimate: 1080,
+    cover: 55,
+    phi: 16,
+  };
+  const result = design(foundation, false, "C25/30");
+  expect(result.baIssues).toEqual([]);
+  const [B, L] = result.rc!.axes;
+  expect(B.anchorage).toBeCloseTo(0.587995, 6);
+  expect(B.available).toBeCloseTo(0.54125, 6);
+  expect(B.hook).toMatchObject({ verified: true, mandrel: 65, tail: 80 });
+  expect(B.hook!.required).toBeCloseTo(133.865714, 5);
+  expect(B.hook!.developed).toBeCloseTo(143.617251, 5);
+  expect(L).toMatchObject({ straightAnchorageOK: true, hook: null });
+  const project = {
+    id: "S2",
+    type: "footing" as const,
+    name: "Semelle",
+    updatedAt: "2026-12-13T12:00:00Z",
+    data: { ...predimDefaults("footing"), foundation },
+  };
+  const build = () =>
+    buildCalculationReport(project, {
+      bars: "full",
+      checks: "full",
+      "reinforcement-plan": "full",
+    }).sections.flatMap((s) => s.blocks);
+  const blocks = build();
+  const plan = blocks.find((b) => b.kind === "plan");
+  const curves = plan?.plan.items.filter(
+    (p) => p.kind === "line" && p.points.length >= 20,
+  );
+  expect(curves).toHaveLength(1);
+  expect(curves?.[0].layer).toBe("TENSION");
+  expect(plan?.plan.items).toContainEqual(
+    expect.objectContaining({
+      kind: "text",
+      text: expect.stringContaining("2 crochets à 90°"),
+    }),
+  );
+  expect(
+    blocks.filter((b) => b.kind === "formula").map((b) => b.latex),
+  ).toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/Ancrage droit B.*0\.588.*>.*0\.541/),
+      expect.stringMatching(/Ancrage droit L.*0\.433.*\\le.*0\.446/),
+    ]),
+  );
+  project.data.foundation = {
+    ...foundation,
+    ultimate: 1250,
+    phi: 20,
+    aggregate: 63,
+  };
+  const failed = design(project.data.foundation, false, "C25/30");
+  expect(failed.rc!.axes[0].hook).toMatchObject({ verified: false });
+  expect(failed.baIssues).toEqual([expect.stringContaining("aucun crochet")]);
+  const failedBlocks = build();
+  expect(failedBlocks.some((b) => b.kind === "plan")).toBe(false);
+  expect(failedBlocks).toContainEqual(
+    expect.objectContaining({
+      kind: "table",
+      rows: expect.arrayContaining([
+        expect.arrayContaining(["Rayon dans le passage libre", "Non vérifié"]),
+      ]),
+    }),
+  );
 });
 it("Cerema T35 · facteur partiel et qnet par combinaison", () => {
   for (const [net, index, capacity] of [
@@ -330,5 +406,42 @@ it("documente le sondage et donne les opérandes numériques de portance", () =>
   expect(inequality).toMatchObject({
     kind: "formula",
     latex: expect.stringContaining("754\\;>\\;119.048"),
+  });
+});
+
+it("affecte une couleur explicite au verdict et conserve son libellé", () => {
+  const project = {
+    id: "S2-status",
+    name: "Vérification des cellules",
+    type: "footing" as const,
+    updatedAt: "2026-12-13T12:00:00Z",
+    data: { ...predimDefaults("footing"), foundation: { ...g, net: 250 } },
+  };
+  const report = buildCalculationReport(project, { bearing: "full" });
+  const portance = report.sections[0].blocks.find(
+    (b) => b.kind === "table" && b.headers.includes("γ_{R,v}"),
+  );
+  expect(portance).toMatchObject({
+    rows: [
+      expect.arrayContaining(["ELU fondamental", "Non vérifié"]),
+      expect.arrayContaining(["ELS caractéristique", "Non vérifié"]),
+      expect.arrayContaining(["ELS quasi-permanent", "Non vérifié"]),
+    ],
+    statuses: [
+      expect.arrayContaining(["fail"]),
+      expect.arrayContaining(["fail"]),
+      expect.arrayContaining(["fail"]),
+    ],
+  });
+  project.data.foundation.net = 800;
+  const checked = buildCalculationReport(project, {
+    bearing: "full",
+    checks: "full",
+  });
+  expect(
+    checked.sections[1].blocks.find((b) => b.kind === "table"),
+  ).toMatchObject({
+    rows: expect.arrayContaining([expect.arrayContaining(["Vérifié"])]),
+    statuses: expect.arrayContaining([expect.arrayContaining(["pass"])]),
   });
 });
