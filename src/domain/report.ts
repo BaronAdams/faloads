@@ -1,3 +1,4 @@
+import { foundationRows, scope } from "./foundation";
 import { isWallStudy } from "./rc/wall-model";
 import { wallReportSteps } from "./rc/wall-report";
 import { windReportBlocks } from "./wind-report";
@@ -86,6 +87,18 @@ export type CalculationReport = {
 const steps = (entries: [string, string, string][]): ReportStep[] =>
   entries.map(([id, title, description]) => ({ id, title, description }));
 export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
+  if (type === "footing" && predimSchema.safeParse(data).data?.foundation)
+    return steps([
+      ["inputs", "Hypothèses et données", "Base, sol, matériaux et charges"],
+      ["bearing", "Portance et glissement", "ELU et ELS"],
+      ["bars", "Armatures inférieures", "Traction et disposition"],
+      [
+        "checks",
+        "Cisaillement et poinçonnement",
+        "Contrôles selon le type de semelle",
+      ],
+      ["limits", "Portée des résultats", "Vérifications complémentaires"],
+    ]);
   if (isWallStudy(data)) return wallReportSteps(data.kind === "rc-wall");
   if (type === "ground-slab") return groundSlabSteps;
   if (isRCModel(data)) return rcReportSteps(data.kind === "rc-column");
@@ -1483,6 +1496,139 @@ export function buildCalculationReport(
         ),
       ],
     );
+  } else if (
+    project.type === "footing" &&
+    predimSchema.parse(project.data).foundation
+  ) {
+    const m = predimSchema.parse(project.data),
+      g = m.foundation!,
+      strip = m.footing === "filante",
+      u = strip ? "kN/m" : "kN",
+      r = foundationRows(g, strip, m.concrete);
+    method =
+      "Semelle " +
+      (strip ? "filante par mètre" : "isolée") +
+      " · NF P94-261 (Cerema 2015) puis EC2 (Paillé 2013, §14.4) · contrôles partiels";
+    step(content, "inputs", [
+      txt(method),
+      table(
+        ["Paramètre", "Valeur"],
+        [
+          [
+            "B × L × h (m)",
+            [g.B, strip ? 1 : g.L, g.h].map((x) => f(x)).join(" × "),
+          ],
+          ["Support (m)", strip ? f(g.b) : f(g.b) + " × " + f(g.l)],
+          [
+            "N ELU / ELS car. / QP (" + u + ")",
+            [g.ultimate, g.service, g.sustained].map((x) => f(x)).join(" / "),
+          ],
+          [
+            "M de base (" + u + " · m), même ordre",
+            [g.mu, g.ms, g.mq].map((x) => f(x)).join(" / "),
+          ],
+          ["H / V favorable (" + u + ")", f(g.H) + " / " + f(g.favorable)],
+          ["Frottement (°)", g.delta],
+          ["Remblai / q₀ (kPa)", f(g.fill) + " / " + f(g.q0)],
+          g.soilMode === "net"
+            ? ["qnet fourni (kPa)", g.net]
+            : [
+                g.soilMode === "pmt" ? "p*le (kPa) × kp" : "qce (kPa) × kc",
+                f(g.equivalent) + " × " + f(g.factor),
+              ],
+          ...(g.settlement
+            ? [
+                ["Ménard · longueur réelle (m)", strip ? g.run : g.L],
+                ["Contrainte effective initiale (kPa)", g.initial],
+                [
+                  "Ec / Ed (MPa) / α",
+                  [g.Ec, g.Ed, g.alpha].map((x) => f(x)).join(" / "),
+                ],
+                ["Tassement admissible (mm)", g.allowable],
+              ]
+            : []),
+          ["Béton / acier", m.concrete + " / B500"],
+          [
+            "Enrobage / HA / granulat (mm)",
+            [g.cover, g.phi, g.aggregate].map((x) => f(x)).join(" / "),
+          ],
+        ],
+      ),
+      sketch,
+    ]);
+    step(
+      content,
+      "bearing",
+      [table(["Géotechnique", "Résultat"], r.ground), ...r.issues.map(txt)],
+      [
+        txt(
+          "Poids volumique du béton 25 kN/m³. Charges réparties majorées à 1,35 à l’ELU et 1 aux ELS. Résistance nette commune minorante. Vérifier e ≤ B/6.",
+        ),
+        eq(String.raw`V=N+\gamma_G BL(25h+q_{remb})\quad e=|M|/V`),
+        eq(String.raw`V\le BLq_0+\frac{(B-2e)Lq_{net}}{1.2\gamma_{R;v}}`),
+        txt(
+          "Facteur de portance 1,4 à l’ELU et 2,3 aux ELS. Largeur minimale à L fixé arrondie au pas supérieur de 5 cm.",
+        ),
+        ...(g.settlement
+          ? [
+              txt(
+                "Ménard · modules en MPa, Δq en kPa, B la petite dimension en mètres, tassement en mm.",
+              ),
+              eq(
+                String.raw`s=\frac{\alpha\Delta q\lambda_c B}{9 E_c}+\frac{2\Delta q B_0}{9 E_d}(\lambda_d B/B_0)^{\alpha},\quad B_0=0.6\,m`,
+              ),
+            ]
+          : []),
+        ...(g.H ? [eq(String.raw`H\le V_{fav}\tan(\delta)/1.21`)] : []),
+      ],
+    );
+    step(
+      content,
+      "bars",
+      r.bars.length
+        ? [
+            table(["Nappe inférieure", "Résultat"], r.bars),
+            ...r.issues.map(txt),
+          ]
+        : [txt("BA suspendu. " + r.issues.join(" "))],
+      r.bars.length
+        ? [
+            txt(
+              "Réaction uniforme nette du poids réparti. Nappe B inférieure. Minimum de flexion retenu par prudence.",
+            ),
+            eq(
+              String.raw`F=\frac{N_u(X-0.70x)^2}{7.2dX},\quad A_s=F/f_{yd},\quad f_{yd}=500/1.15\;\mathrm{MPa}`,
+            ),
+            eq(String.raw`A_{s,min}=wd\max(0.0013,0.26f_{ctm}/f_{yk})`),
+          ]
+        : [],
+    );
+    step(
+      content,
+      "checks",
+      r.checks.length
+        ? [
+            table(["Contrôle", "Demande / limite"], r.checks),
+            ...r.issues.map(txt),
+          ]
+        : [txt("Aucun contrôle BA effectué.")],
+      r.checks.length
+        ? [
+            eq(String.raw`v_{Ed}=\frac{N_u}{BLd}\max(0,(X-x)/2-d)`),
+            ...(strip
+              ? []
+              : [
+                  txt(
+                    "Recherche du contour intérieur critique entre le nu et le premier bord, au plus à 2d.",
+                  ),
+                  eq(
+                    String.raw`v_{Ed}(r)=\frac{N_u(1-A_{int}/(BL))}{[2(b+\ell)+2\pi r]d}`,
+                  ),
+                ]),
+          ]
+        : [],
+    );
+    step(content, "limits", [txt(scope), ...r.issues.map(txt)]);
   } else {
     const m = predimSchema.parse(project.data),
       code = m.code === "ec2" ? "EC2" : "BAEL 91";

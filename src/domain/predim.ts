@@ -1,8 +1,10 @@
+import { foundationSchema, foundationDefaults } from "./foundation";
 import { z } from "zod";
 import { sectionTypesSchema, sectionCatalogue } from "./section-types";
 import type { ProjectType } from "./projects";
 import type { Code } from "./engineering";
 export const predimSchema = z.object({
+  foundation: foundationSchema.optional(),
   sectionTypes: sectionTypesSchema,
   n: z.number().nonnegative().max(1e8),
   length: z.number().positive().max(1000),
@@ -28,6 +30,7 @@ export function predimDefaults(
 ): PredimModel {
   return {
     sectionTypes: sectionCatalogue(),
+    ...(type === "footing" ? { foundation: foundationDefaults() } : {}),
     n: type === "column" ? 800 : 500,
     length:
       type === "wall"
@@ -41,7 +44,7 @@ export function predimDefaults(
     g: 3,
     q: type === "beam-size" ? 25 : 1.5,
     concrete: concrete as PredimModel["concrete"],
-    code,
+    code: type === "footing" ? "ec2" : code,
     support: "isostatique",
     full: false,
     soil: 200,

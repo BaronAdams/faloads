@@ -199,7 +199,7 @@ test("building editing, deleted segments, floor duplication and results work", a
   ).toHaveCount(2);
   await expect(page.getByRole("dialog")).toContainText("Poutres et voiles");
 });
-test("the five remaining estimate projects expose editable inputs and computed results", async ({
+test("the four remaining estimate projects expose editable inputs and computed results", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -209,7 +209,6 @@ test("the five remaining estimate projects expose editable inputs and computed r
     "ground-slab",
     "slab",
     "retaining",
-    "footing",
   ]) {
     await page.goto(`/#/new/${type}`);
     await createStudy(page);

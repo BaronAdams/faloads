@@ -17,7 +17,7 @@ Les méthodes et leurs limites sont précisées dans l’interface et dans [la d
 
 ## Reprise dans Codex et skills
 
-Les [11 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+Les [13 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
 
 ## Développement
 
@@ -35,6 +35,8 @@ Le navigateur utilise son stockage local ; l’application native utilise un fic
 Le layout natif desktop dispose d’un atelier distinct du navigateur. Les éditeurs s’ouvrent à gauche sur desktop et en bas sur mobile ; la création, le guide et les espaces de calcul sont illustrés dans les [aperçus du parcours d’étude](docs/study-experience.md). Les [vues de réactions et de diagrammes](docs/structural-result-views.md) présentent les résultats à jour et leurs annotations.
 
 La création et les modifications sont enregistrées automatiquement. Les [aperçus des projets et notes de calcul PDF configurables](docs/projects-and-calculation-notes.md) présentent la bibliothèque, les validations et le choix des étapes du rapport.
+
+Le projet [Semelle](docs/semelle.md) vérifie la portance, le glissement drainé et, sur demande, le tassement Ménard avant le calcul EC2 sous charge verticale centrée.
 
 Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
 

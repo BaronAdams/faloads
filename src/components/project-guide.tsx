@@ -25,6 +25,16 @@ const stepsFor = (type: ProjectType, rc = false): Step[] => {
     text: "La sauvegarde est automatique sur cet appareil. Le bouton Enregistrer permet aussi de la forcer à tout moment.",
     action: "project:saved",
   };
+  if (type === "footing")
+    return [
+      {
+        target: "predim-inputs",
+        title: "Dimensionnez la semelle",
+        text: "Saisissez les efforts combinés et les données du sol, puis choisissez Calculer la semelle pour vérifier la portance avant le ferraillage.",
+        action: "input:edited",
+      },
+      save,
+    ];
   if (type === "beam" || type === "frame")
     return [
       {

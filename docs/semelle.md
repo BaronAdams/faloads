@@ -1,0 +1,23 @@
+# Semelle de fondation
+
+Le projet Semelle des nouvelles études utilise les moteurs TypeScript de [géotechnique](../.agents/skills/ec7-semelle/SKILL.md) et de [béton armé](../.agents/skills/ec2-semelle/SKILL.md). Les deux moteurs sont inclus au build Vite et utilisables hors ligne. Les études sans bloc `foundation` gardent leur estimation initiale sur contrainte admissible. Créer une nouvelle étude pour utiliser les deux moteurs.
+
+## Saisie
+
+1. Choisir une semelle rectangulaire isolée ou une bande de 1 m de semelle filante. La direction B est perpendiculaire au mur. Un changement de type remet les efforts et les paramètres de résistance à zéro. Compléter les cotes en mètres.
+2. Saisir les efforts du porteur déjà combinés en compression. Vérifier chaque combinaison dimensionnante. Les efforts sont exprimés en kN ou en kN/m. Le poids de la semelle et celui du remblai uniforme sont ajoutés. En géotechnique, on peut renseigner un moment uniaxial à la base par combinaison et un glissement drainé à l’ELU. Le minimum de V concomitant favorable au glissement inclut déjà les poids.
+3. Renseigner q₀ après travaux sans fondation et qnet avant facteurs de résistance. Retenir une valeur minorante commune issue du rapport de sol et intégrant les effets d’inclinaison et de site. En compression centrée sur terrain horizontal, on peut saisir les paramètres équivalents pressiométriques ou pénétrométriques et le facteur de portance correspondant. La largeur proposée concerne la portance seule, à longueur constante. Confirmer à nouveau les paramètres avec le géotechnicien en cas de changement de dimensions.
+4. Pour estimer le tassement final, choisir Ménard. Fournir des modules équivalents représentatifs de la base étudiée, le coefficient rhéologique, la contrainte effective avant travaux et le seuil du projet. Pour une filante, la longueur réelle intervient uniquement dans les coefficients de forme. Sans cette option le tassement reste à vérifier.
+5. Choisir la classe de béton, le diamètre, l’enrobage et le granulat puis calculer. La note reprend les données courantes avec cinq étapes sélectionnables.
+
+## Lecture
+
+Le calcul BA exige des charges verticales centrées et une réaction uniforme. Les valeurs des aciers correspondent à la largeur complète de la semelle isolée ou à un mètre de filante. La nappe B est la plus basse. Pour un poteau, le contrôle de poinçonnement signale les contours interrompus par les bords. Les aciers affichés en présence d’un dépassement sont à revoir. Justifier les hypothèses de rigidité, les ancrages, les armatures de répartition et d’attente, les ELS et les autres contrôles ouverts avant exécution.
+
+## Vérifications reproductibles
+
+Les tests dans `src/domain/foundation.test.ts` reprennent les tableaux 36, 38 et 41 du guide Cerema de décembre 2015 et la traction de l’exemple de Paillé de 2013, pages 640–641. Les coefficients et les limites sont décrits dans les deux skills. Les ouvrages ne sont pas intégrés au dépôt.
+
+- `python3 tools/verify-project-skills.py`
+- `npx vitest run src/domain/foundation.test.ts src/domain/report.test.ts`
+- `npx playwright test e2e/foundation.spec.ts` avec les polices de test préparées.

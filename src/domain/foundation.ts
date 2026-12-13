@@ -1,0 +1,256 @@
+import { z } from "zod";
+import { bearing, menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
+import { steel } from "../../.agents/skills/ec2-semelle/scripts/steel";
+
+const load = z.number().min(0).max(1e7),
+  size = z.number().min(0.1).max(50);
+export const foundationSchema = z.object({
+  settlement: z.boolean(),
+  Ec: load,
+  Ed: load,
+  alpha: z.number().min(0).max(1),
+  initial: load,
+  allowable: load,
+  run: z.number().min(0.1).max(10000),
+  B: size,
+  L: size,
+  b: size,
+  l: size,
+  h: size,
+  soilMode: z.enum(["net", "pmt", "cpt"]),
+  net: load,
+  equivalent: load,
+  factor: z.number().min(0).max(10),
+  q0: load,
+  fill: load,
+  ultimate: load,
+  service: load,
+  sustained: load,
+  mu: load,
+  ms: load,
+  mq: load,
+  H: load,
+  favorable: load,
+  delta: z.number().min(0).max(55),
+  cover: z.number().min(10).max(200),
+  phi: z.number().min(8).max(32),
+  aggregate: z.number().min(4).max(63),
+});
+export type Foundation = z.infer<typeof foundationSchema>;
+export const foundationDefaults = (): Foundation => ({
+  settlement: false,
+  Ec: 0,
+  Ed: 0,
+  alpha: 0,
+  initial: 0,
+  allowable: 0,
+  run: 10,
+  B: 2,
+  L: 2,
+  b: 0.35,
+  l: 0.35,
+  h: 0.4,
+  soilMode: "net",
+  net: 0,
+  equivalent: 0,
+  factor: 0,
+  q0: 0,
+  fill: 0,
+  ultimate: 700,
+  service: 500,
+  sustained: 400,
+  mu: 0,
+  ms: 0,
+  mq: 0,
+  H: 0,
+  favorable: 0,
+  delta: 0,
+  cover: 50,
+  phi: 12,
+  aggregate: 20,
+});
+export const scope =
+  "Base horizontale hors nappe. Vérifier les paramètres du sol pour la géométrie retenue, les autres combinaisons, les tassements différentiels, les rotations et la stabilité générale. En BA, vérifier rigidité, ancrages, attentes, répartition, fissuration, enrobage et durabilité. Aucun verdict global.";
+export function design(f: Foundation, strip: boolean, concrete: string) {
+  const { B, h, b, l, cover, phi, aggregate, ultimate } = f,
+    L = strip ? 1 : f.L;
+  const geo = bearing({ ...f, L });
+  const issues =
+    geo.net && ultimate && f.service && f.sustained ? [...geo.errors] : [];
+  if (!geo.net)
+    issues.unshift(
+      "Renseigner la résistance nette ou les paramètres de l’essai.",
+    );
+  if (!ultimate || !f.service || !f.sustained)
+    issues.push("Les trois efforts de compression doivent être positifs.");
+  if (b >= B || (!strip && l >= L))
+    issues.push("Le support doit être plus petit que la semelle.");
+  if (!geo.centered)
+    issues.push(
+      "BA suspendu. Le calcul des nappes exige des charges verticales centrées.",
+    );
+  if (![8, 10, 12, 14, 16, 20, 25, 32].includes(phi))
+    issues.push("Choisir un diamètre HA usuel de 8 à 32 mm.");
+  if (Math.min(B, L, h) * 1000 <= 2 * cover + 2 * phi)
+    issues.push(
+      "Augmenter les dimensions pour loger les nappes et l’enrobage.",
+    );
+  const settlement =
+    f.settlement && geo.centered && (!strip || f.run >= B)
+      ? menard(
+          B,
+          strip ? f.run : L,
+          geo.rows[2].V / geo.A,
+          f.initial,
+          f.Ec,
+          f.Ed,
+          f.alpha,
+        )
+      : null;
+  if (f.settlement) {
+    if (!settlement || !f.allowable)
+      issues.push(
+        "Tassement non vérifiable. Contrôler le centrage, la longueur, les modules, α, le seuil et la surcharge positive.",
+      );
+    else if (settlement.total > f.allowable)
+      issues.push("Tassement estimé supérieur au seuil du projet.");
+  }
+  const rc = issues.length
+    ? undefined
+    : steel(
+        B,
+        L,
+        h,
+        b,
+        l,
+        strip,
+        ultimate,
+        Number(concrete.slice(1, 3)),
+        cover,
+        phi,
+        aggregate,
+      );
+  for (const a of rc?.axes ?? []) {
+    if (!a.fits)
+      issues.push(
+        "Sens " +
+          a.label +
+          " : espacement libre insuffisant. Revoir le diamètre ou la section.",
+      );
+    if (a.shear > a.limit)
+      issues.push(
+        "Sens " + a.label + " : cisaillement excessif. Revoir la hauteur.",
+      );
+  }
+  const p = rc?.punch;
+  if (p) {
+    if (!p.complete)
+      issues.push(
+        "Contours coupés par un bord avant 2d. Compléter le contrôle de poinçonnement.",
+      );
+    if (p.stress > p.limit || p.face > p.max)
+      issues.push("Poinçonnement excessif. Revoir la hauteur ou le support.");
+  }
+  return { geo, rc, issues, settlement };
+}
+export const num = (v: number) =>
+  Number.isFinite(v)
+    ? v.toLocaleString("fr-FR", { maximumFractionDigits: 3 })
+    : "—";
+export function foundationRows(
+  f: Foundation,
+  strip: boolean,
+  concrete: string,
+) {
+  const { geo, rc, issues, settlement } = design(f, strip, concrete),
+    unit = strip ? "kN/m" : "kN",
+    p = rc?.punch;
+  const ground: string[][] = [
+    ["qnet", num(geo.net) + " kPa"],
+    ["Aire de base", num(geo.A) + (strip ? " m²/m" : " m²")],
+  ];
+  const valid =
+    geo.net > 0 &&
+    f.ultimate > 0 &&
+    f.service > 0 &&
+    f.sustained > 0 &&
+    f.b < f.B &&
+    (strip || f.l < f.L) &&
+    (geo.centered || f.soilMode === "net");
+  if (valid && geo.width !== null)
+    ground.push(["B minimal en portance · L fixé", num(geo.width) + " m"]);
+  if (valid)
+    for (const r of geo.rows) {
+      ground.push(
+        [r.label, r.ok ? "Vérifiée" : "Non vérifiée"],
+        ["V / (R₀ + Rv,d)", num(r.V) + " / " + num(r.capacity) + " " + unit],
+        [
+          "Excentricité · aire efficace",
+          num(r.e) + " m · " + num(r.effective) + (strip ? " m²/m" : " m²"),
+        ],
+      );
+    }
+  if (f.H)
+    ground.push([
+      "Glissement · H / Rh,d",
+      num(f.H) + " / " + num(geo.friction) + " " + unit,
+    ]);
+  if (settlement)
+    ground.push(
+      ["Pression QP", num(settlement.q) + " kPa"],
+      ["λc · λd", num(settlement.lc) + " · " + num(settlement.ld)],
+      [
+        "Tassements sc · sd",
+        num(settlement.sc) + " · " + num(settlement.sd) + " mm",
+      ],
+      [
+        "Total / seuil",
+        num(settlement.total) + " / " + num(f.allowable) + " mm",
+      ],
+    );
+  else
+    ground.push(["Tassement", f.settlement ? "Non calculable" : "À vérifier"]);
+  if (valid && !f.H) ground.push(["Glissement", "H nul"]);
+  const bars: string[][] = [],
+    checks: string[][] = [];
+  for (const a of rc?.axes ?? []) {
+    const u = strip ? " cm²/m" : " cm²";
+    bars.push(
+      [
+        "Sens " + a.label + (strip ? " · par mètre" : ""),
+        a.count + " HA " + f.phi + " · " + num(100 * a.spacing) + " cm",
+      ],
+      ["d · z", num(a.d) + " · " + num(0.9 * a.d) + " m"],
+      ["Traction", num(a.force) + " " + unit],
+      ["As calculé · minimum", num(a.demand) + " · " + num(a.minimum) + u],
+      [a.fits ? "As proposé" : "As non logeable", num(a.provided) + u],
+    );
+    checks.push([
+      "Cisaillement " + a.label + " à d · sollicitation / limite",
+      num(a.shear) + " / " + num(a.limit) + " MPa",
+    ]);
+  }
+  if (rc && strip)
+    bars.push([
+      "Chaînage B500 sous voile · Paillé §14.4.5",
+      "Minimum indicatif 1,6 cm²",
+    ]);
+  if (p)
+    checks.push(
+      [
+        "Au nu · sollicitation / limite",
+        num(p.face) + " / " + num(p.max) + " MPa",
+      ],
+      [
+        "Contour intérieur à " + num(p.r) + " m du nu",
+        num(p.stress) + " / " + num(p.limit) + " MPa",
+      ],
+    );
+  return {
+    ground,
+    bars,
+    checks,
+    issues,
+    width: valid && geo.centered ? geo.width : null,
+  };
+}

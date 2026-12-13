@@ -285,12 +285,14 @@ export function projectDrawing(
           text(310, 115, `H = ${num(m.height)} m`) +
           text(240, 252, `B = ${num(r.width)} cm`);
       } else if (project.type === "footing") {
-        const r = footingPredim(m.footing, m.n, m.soil, m.supportCm);
+        const r = m.foundation
+          ? { width: m.foundation.B * 100 }
+          : footingPredim(m.footing, m.n, m.soil, m.supportCm);
         drawing =
           rect(120, 180, 240, 45) +
           rect(220, 55, 40, 125) +
           arrow(240, 20, 240, 50) +
-          text(240, 252, `${num(r.width)} cm · N ${num(m.n)} kN`);
+          text(240, 252, `${num(r.width)} cm · N ELS ${num(m.foundation?.service ?? m.n)} ${m.footing === "filante" ? "kN/m" : "kN"}`);
       } else {
         const e =
           project.type === "slab"

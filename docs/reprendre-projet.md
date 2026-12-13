@@ -4,9 +4,13 @@
 
 Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’application active est en React/Vite + TypeScript, shadcn/ui et Tauri 2 pour desktop/mobile. Le code Flutter reste archivé. Les données de projet sont locales.
 
-La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 11 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 13 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
 
-## Dernier lot fonctionnel
+## Semelles superficielles
+
+Voir [Semelle](semelle.md) pour les nouvelles études EC7 puis EC2 et les anciennes estimations. Les deux moteurs TypeScript sont directement importés depuis les skills.
+
+## Historique du lot vent et voiles
 
 Le commit `c3f541cdcb4754139d6eb28607fcb896a4b4b870` a ajouté les skills de vent/voile, le paramétrage EC1 des descentes sur voile et bâtiment, le dimensionnement de voile plein et le projet Chaînage. Voir [les méthodes et limites](ec1-walls-and-ties.md).
 

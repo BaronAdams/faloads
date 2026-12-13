@@ -1,3 +1,4 @@
+import { FoundationStudy } from "./foundation";
 import { requestNewStudy } from "@/components/new-study-dialog";
 import {
   predimSchema,
@@ -157,6 +158,7 @@ export function PredimPage({
         section: undefined,
       };
     }
+    if (model.foundation && type === "footing") return null;
     const r = footingPredim(
       model.footing,
       model.n,
@@ -182,15 +184,36 @@ export function PredimPage({
       section: undefined,
     };
   }, [model, type]);
+  const header = (
+    <ProjectHeader
+      type={type}
+      project={project}
+      data={model}
+      name={name}
+      setName={setName}
+    />
+  );
+  if (!result)
+    return (
+      <div className="project-page">
+        {header}
+        <FoundationStudy model={model} patch={patch} />
+      </div>
+    );
   return (
     <div className="project-page">
-      <ProjectHeader
-        type={type}
-        project={project}
-        data={model}
-        name={name}
-        setName={setName}
-      />
+      {header}
+      {type === "footing" && !model.foundation && (
+        <div className="rc-legacy-notice">
+          <p>
+            Ancienne estimation sur contrainte admissible. Pour la portance EC7
+            et le ferraillage EC2, créez une nouvelle étude.
+          </p>
+          <Button variant="outline" onClick={() => requestNewStudy(type)}>
+            Créer une étude Semelle
+          </Button>
+        </div>
+      )}
       {(type === "column" || type === "beam-size") && (
         <div className="rc-legacy-notice">
           <p>

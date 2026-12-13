@@ -813,6 +813,40 @@
           "bytes": 25382
         }
       }
+    },
+    "ec7-semelle": {
+      "description": "Portance, glissement drainé et tassement Ménard",
+      "origin": "project-authored",
+      "dependencies": [],
+      "content_sha256": "4462dbb7ab5e4125a6c1874f6f603310bb05b2d7f079170deb2484012bd8861e",
+      "files": {
+        "SKILL.md": {
+          "sha256": "df60090809ccf84a876a834ad6eb5d5feb3c7a58e3eaf33b405ddecddea31462",
+          "bytes": 2770
+        },
+        "scripts/geo.ts": {
+          "sha256": "47c0d024f5492f6503a4e5009e6dc1fa07c73fb577707506b64c41a8f00e2e7b",
+          "bytes": 3320
+        }
+      }
+    },
+    "ec2-semelle": {
+      "description": "Semelles BA",
+      "origin": "project-authored",
+      "dependencies": [
+        "ec7-semelle"
+      ],
+      "content_sha256": "13fbe88b61db518a4bdf6bf1b431570664109436c82427921301dd6365243caf",
+      "files": {
+        "SKILL.md": {
+          "sha256": "a662bf6407e8b18ec8810ca174c88b2c6026d81d30e1b46a8e5803ef68b3ef53",
+          "bytes": 2170
+        },
+        "scripts/steel.ts": {
+          "sha256": "10b46b0c617c612ee4ff6608ddae8bda683f532255ad4d34f4b837bede08dfe7",
+          "bytes": 2538
+        }
+      }
     }
   },
   "snapshot_date": "2026-12-13"

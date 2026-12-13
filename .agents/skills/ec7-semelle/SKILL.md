@@ -1,0 +1,13 @@
+---
+name: ec7-semelle
+description: Dimensionner en portance et vérifier le glissement drainé des semelles superficielles rectangulaires ou filantes suivant le guide Cerema 2015.
+---
+## Données et procédure
+Lire le rapport géotechnique, identifier l’édition et le domaine de validité. Base horizontale, terrain plat hors nappe, compression, approche 2, ELU fondamental et deux ELS. Évaluer toutes les combinaisons pertinentes séparément. Pour une filante prendre une bande de 1 m. Utiliser scripts/geo.ts (m, kN, kPa, degrés). Fournir les actions du porteur déjà combinées, moments totaux à la base autour de l’axe parallèle à L, poids répartis supplémentaires sur toute l’aire et poids propre calculé une seule fois (25 kN/m³, 1,35 défavorable à l’ELU).
+ 
+Cerema, Application aux fondations superficielles NF P94-261, déc. 2015, chap. 3, tableaux 15 et 19, pp. 41-42. Saisir qnet issu du pressiomètre ou pénétromètre, avant facteurs de résistance, après réductions, minorant commun aux combinaisons et dimensions étudiées. Alternative centrée verticale sans talus, qnet = kp ple* ou kc qce (valeurs équivalentes et facteurs fournis par le géotechnicien). Ne jamais convertir une contrainte admissible. q0 est la contrainte totale après travaux sans fondation. A’=(B−2|M|/V)L. Comparer V à A q0 + A’ qnet/(1,2 γRv). Limitation volontaire au noyau central uniaxial pour tous les états. La largeur proposée suppose L fixe et qnet constant à reconfirmer.
+ 
+Chap. 4, formule 10.1.4, tableau 20. Vérifier H contre V favorable concomitant × tan δ / (1,1 × 1,1), sans butée. Saisir V favorable total indépendamment. Ne pas extrapoler aux sols non drainés, au décollement, aux moments biaxiaux, au séisme ou aux situations accidentelles. Tassements, rotations, stabilité générale et hydraulique restent à justifier. Transmettre à ec2-semelle seulement les cas centrés verticaux acceptés. Exemple de contrôle, tableau 41 p.75, B=3, qnet=800, Rv ELU=1429 kN/m.
+
+## Tassement optionnel
+Cerema chap. 5 §2, pp. 47–50, tableau 25 et note 43. À l’ELS quasi-permanent, pour une fondation rigide isolée et une augmentation significative de pression, calculer sc + sd avec menard. Fournir la contrainte effective avant travaux (distincte de q0), Ec sur B/2 et Ed sur 8B selon H.2, en MPa, et α selon le sol. Utiliser la petite dimension comme B et la longueur réelle (même en bande). Interpolation linéaire des coefficients de forme, palier dès L/B = 20. Comparer au seuil du projet sans imposer de limite universelle. Non applicable aux interactions, aux couches molles nécessitant une correction ou aux faibles incréments. Tableau 36, B=3, L=15, q=39, σ=16 kPa, Ec=6, Ed=9, α=0,5 → environ 2 mm.

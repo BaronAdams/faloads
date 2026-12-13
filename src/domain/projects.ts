@@ -94,7 +94,7 @@ export const projectTypes = [
     id: "footing",
     icon: "13C",
     label: "Semelle de fondation",
-    description: "Dimensions de semelle en béton armé, isolée ou filante",
+    description: "Portance EC7 et ferraillage EC2, semelle isolée ou filante",
     family: "Dimensionnement Béton Armé",
   },
 ] as const;
