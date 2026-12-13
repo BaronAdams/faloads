@@ -4,7 +4,7 @@ Le projet Semelle des nouvelles études utilise les moteurs TypeScript de [géot
 
 ## Saisie
 
-Le workspace ouvre sur un schéma que vous pouvez zoomer et déplacer. Le ruban donne accès aux paramètres, au calcul et aux résultats. Les paramètres s’ouvrent à gauche sur desktop ou en bas sur mobile. Appliquer enregistre les changements et demande un nouveau calcul. Annuler conserve les données appliquées. Les résultats s’ouvrent à droite sur desktop ou en bas sur mobile, avec la géotechnique avant les armatures et les vérifications BA.
+Le workspace ouvre sur un schéma que vous pouvez zoomer et déplacer. Le ruban donne accès aux paramètres, au calcul et aux résultats. Les paramètres s’ouvrent dans une boîte de dialogue centrée sur desktop ou dans un panneau en bas sur mobile. Appliquer enregistre les changements et demande un nouveau calcul. Annuler conserve les données appliquées. Les résultats s’ouvrent à droite sur desktop ou en bas sur mobile, avec la géotechnique avant les armatures et les vérifications BA.
 
 Dans la vue Structure, choisissez la combinaison de charges et la coupe. La vue Terrain montre la stratigraphie saisie. La vue Armatures reprend le détail calculé lorsque les contrôles géotechniques et BA le permettent.
 

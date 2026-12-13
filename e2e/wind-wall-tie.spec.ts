@@ -76,6 +76,12 @@ test("wall designs offline, confirms edits, invalidates old results, and persist
   await page
     .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
     .click();
+  const editor = page.getByRole("dialog", { name: "Paramètres · voile BA" });
+  if (info.project.name === "mobile") {
+    await expect(editor).toHaveAttribute("data-editor-side", "bottom");
+  } else {
+    await expect(editor).toHaveClass(/desktop-detail-dialog/);
+  }
   await page.getByLabel("Longueur L", { exact: true }).fill("4.5");
   await capture(page, `${info.project.name}-voile-parametres`);
   await page

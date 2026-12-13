@@ -11,6 +11,7 @@ import {
 import { CalculationStatus } from "@/components/calculation-state";
 import { IconButton, Notice, ProjectHeader } from "@/components/common";
 import { EditorFooter, EditorSheet } from "@/components/editor-sheet";
+import { RCParameterEditor } from "@/components/rc/parameter-editor";
 import {
   FoundationScene,
   type FoundationView,
@@ -335,14 +336,12 @@ export function FoundationStudy({
           />
         </Playground>
       </div>
-      <EditorSheet
+      <RCParameterEditor
         open={!!editor}
         onOpenChange={(v) => {
           if (!v) close();
         }}
         title="Paramètres · semelle BA"
-        description="Appliquez les paramètres pour mettre à jour le modèle."
-        className="footing-parameter-sheet"
       >
         {editor && (
           <form
@@ -398,7 +397,7 @@ export function FoundationStudy({
             </EditorFooter>
           </form>
         )}
-      </EditorSheet>
+      </RCParameterEditor>
       <EditorSheet
         open={results}
         onOpenChange={showResults}

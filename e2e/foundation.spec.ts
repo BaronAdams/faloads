@@ -78,10 +78,11 @@ test("Semelle · atelier BA, paramètres, résultats et péremption", async ({
   await closeResults();
 
   await open("Terrain");
-  await expect(settings).toHaveAttribute(
-    "data-editor-side",
-    testInfo.project.name === "mobile" ? "bottom" : "left",
-  );
+  if (testInfo.project.name === "mobile") {
+    await expect(settings).toHaveAttribute("data-editor-side", "bottom");
+  } else {
+    await expect(settings).toHaveClass(/desktop-detail-dialog/);
+  }
   await fill("Résistance nette qnet", "800");
   await cancel();
   await open("Terrain");

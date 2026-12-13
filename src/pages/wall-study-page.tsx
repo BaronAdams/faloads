@@ -22,6 +22,7 @@ import {
 import { RibbonGroup } from "@/components/project-ribbon";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { EditorSheet, EditorFooter } from "@/components/editor-sheet";
+import { RCParameterEditor } from "@/components/rc/parameter-editor";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -108,6 +109,7 @@ export function WallStudyPage({
     );
   }
   const wall = model.kind === "rc-wall",
+    ParameterEditor = wall ? RCParameterEditor : EditorSheet,
     e = edit;
   return (
     <div
@@ -253,14 +255,17 @@ export function WallStudyPage({
         )}
         <CalculationOverlay busy={calc.busy} description={calc.phase} />
       </div>
-      <EditorSheet
+      <ParameterEditor
         open={!!e}
         onOpenChange={(v) => {
           if (!v) close();
         }}
         title={`Paramètres · ${wall ? "voile BA" : "chaînage BA"}`}
-        className="wall-parameter-sheet"
-        description="Les changements sont appliqués ensemble ; Annuler conserve les données précédentes."
+        description={
+          wall
+            ? undefined
+            : "Les changements sont appliqués ensemble. Annuler conserve les données précédentes."
+        }
       >
         {e && (
           <form
@@ -646,7 +651,7 @@ export function WallStudyPage({
             </EditorFooter>
           </form>
         )}
-      </EditorSheet>
+      </ParameterEditor>
       <EditorSheet
         open={results}
         onOpenChange={(v) => {

@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { RCForceProbe } from "@/components/rc/diagram-probe";
 import { RCScene, type RCView } from "@/components/rc/scene";
 import { RCParameters, rcTabs, type RCTab } from "@/components/rc/parameters";
+import { RCParameterEditor } from "@/components/rc/parameter-editor";
 import { RCPlanExport } from "@/components/rc/plan-export";
 import { RCResults } from "@/components/rc/results";
 import { ProjectHeader, IconButton, Numeric } from "@/components/common";
@@ -28,7 +29,6 @@ import {
 } from "@/components/calculation-state";
 import { EditorSheet, EditorFooter } from "@/components/editor-sheet";
 import {
-  DetailDialog,
   SectionTypes,
   ShortcutHelp,
   SceneMenu,
@@ -76,7 +76,6 @@ export function RCProjectPage({
 }) {
   const { drafts } = useWorkspace(),
     compact = useCompactViewport(),
-    mobileEditor = runtime === "mobile" || (runtime === "web" && compact),
     key = project?.id ?? type;
   const [model, setModel] = useState<RCModel>(() => {
     const p = rcModelSchema.safeParse(drafts.get(key) ?? project?.data);
@@ -897,30 +896,15 @@ export function RCProjectPage({
           </div>
         )}
       </div>
-      {mobileEditor ? (
-        <EditorSheet
-          open={!!editor}
-          onOpenChange={(v) => {
-            if (!v) closeEditor();
-          }}
-          title={`Paramètres — ${model.kind === "rc-column" ? "poteau" : "poutre"} BA`}
-          description="Adaptez les données, puis appliquez pour relancer le dimensionnement."
-          className="rc-parameter-sheet"
-        >
-          {parameterForm}
-        </EditorSheet>
-      ) : (
-        <DetailDialog
-          open={!!editor}
-          onOpenChange={(v) => {
-            if (!v) closeEditor();
-          }}
-          title={`Paramètres — ${model.kind === "rc-column" ? "poteau" : "poutre"} BA`}
-          description="Les paramètres sont appliqués ensemble. Annuler conserve les données précédentes."
-        >
-          {parameterForm}
-        </DetailDialog>
-      )}
+      <RCParameterEditor
+        open={!!editor}
+        onOpenChange={(v) => {
+          if (!v) closeEditor();
+        }}
+        title={`Paramètres — ${model.kind === "rc-column" ? "poteau" : "poutre"} BA`}
+      >
+        {parameterForm}
+      </RCParameterEditor>
       <EditorSheet
         open={results}
         onOpenChange={showResults}
