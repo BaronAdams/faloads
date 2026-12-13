@@ -1649,9 +1649,9 @@ export function buildCalculationReport(
         : [txt("Aucun contrôle BA effectué.")],
       r.checks.length
         ? [
-            eq(String.raw`v_{Ed}=\frac{N_u}{BLd}\max(0,(X-x)/2-d)`),
+            eq(String.raw`v_{Ed}=\frac{N_u}{1000BLd}\max(0,(X-x)/2-d)`),
             txt(
-              "Sans réduction pour transmission directe. La résistance sans armatures de cisaillement suppose les aciers longitudinaux correctement ancrés.",
+              "N en kN et longueurs en m, les contraintes sont exprimées en MPa. Sans réduction pour transmission directe. La résistance sans armatures de cisaillement suppose les aciers longitudinaux correctement ancrés.",
             ),
             eq(
               String.raw`k=\min(2,1+\sqrt{0.2/d}),\quad \rho=\min(0.02,A_s/(wd))`,
@@ -1666,7 +1666,7 @@ export function buildCalculationReport(
                     "Recherche du contour intérieur critique entre le nu et le premier bord, au plus à 2d.",
                   ),
                   eq(
-                    String.raw`v_{Ed}(r)=\frac{N_u(1-A_{int}/(BL))}{[2(b+\ell)+2\pi r]d}`,
+                    String.raw`v_{Ed}(r)=\frac{N_u(1-A_{int}/(BL))}{1000[2(b+\ell)+2\pi r]d}`,
                   ),
                   eq(
                     String.raw`A_{int}=b\ell+2(b+\ell)r+\pi r^2,\quad v_{Rd}(r)=v_{Rd,c}\frac{2d}{r}`,
