@@ -877,7 +877,7 @@
     "ec7-soutenement": {
       "description": "Géotechnique des murs de soutènement NF P94-281",
       "origin": "project-authored-from-user-documents",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": [
         "ec7-semelle"
       ],
@@ -891,30 +891,30 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "acfa830b796f8523a82c8051b2540d93a777dec2be4931f17d94f13d52e34af0",
+      "content_sha256": "297fbc276c3153aecbb4a7c793968cc744fd39a30f82a3e646a9d2d4e3ff6ae6",
       "files": {
         "SKILL.md": {
-          "sha256": "92688256c35b79b53f7df3cfb1c68efa9620f2d8efb69b9d13a0e3158c21046d",
-          "bytes": 3541
+          "sha256": "038d8e42f871ab1fc4e6edb2bbac78e461d35597bcb562ca54874d52d3615c3f",
+          "bytes": 4396
         },
         "references/exemples.md": {
           "sha256": "1e3f6e8b5fda9488040eb51dca80c5d563b6ad0ad83dd4a5a1df6377b748f3ee",
           "bytes": 2186
         },
         "references/methode.md": {
-          "sha256": "f4fa9ced3b97d4b74a14be24f503b7b42a3629e48f13d4cb2323339e3038ef6e",
-          "bytes": 3806
+          "sha256": "e40c768cbc94640de08c40ea047be0a267dd957c4c3b9bfc368fc7632b29aa35",
+          "bytes": 4731
         },
         "scripts/retaining_geo.py": {
-          "sha256": "680277f59fbb6407270d7a06903eba27971854ee2479966d412a8fcd8c65b5b6",
-          "bytes": 8994
+          "sha256": "b5abeffbf3e50aeb515bb60dd0e2891bef016c8d7a4c249ba67325dd496fc690",
+          "bytes": 11256
         }
       }
     },
     "ec2-soutenement": {
       "description": "Bandes et éléments de murs de soutènement BA",
       "origin": "project-authored-from-user-documents",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "dependencies": [
         "ec7-soutenement",
         "ec2-flexion-simple",
@@ -930,11 +930,11 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "ac131bd49151cf87f33ca21cecac80dc3d024ea2484f1886621eba0ceacb68e8",
+      "content_sha256": "51ee76c9a165f74312aac7cf92b14ada56ff95079f0da9db4b0f7463b11d3f72",
       "files": {
         "SKILL.md": {
-          "sha256": "57b1e30ac9cc15060d08d0826865ba08957bbc5eae75bb983cf0440e8d9f4a2f",
-          "bytes": 2970
+          "sha256": "a1ea673a9a5fb686c96439036f57d37115fc4c47e9e29ce658b4de3764eaed37",
+          "bytes": 3631
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
@@ -945,11 +945,11 @@
           "bytes": 3816
         },
         "scripts/retaining_rc.py": {
-          "sha256": "d18ef50073c9e715fb0c13572470c2d4ee9cfb757fce938343e6bc36380503e9",
-          "bytes": 7655
+          "sha256": "2b2f1c857b3b8e64c259521adbe17df0e083b508d8d062874e911c36bd121532",
+          "bytes": 7675
         }
       }
     }
   },
-  "snapshot_date": "2026-12-13"
+  "snapshot_date": "2026-12-14"
 }

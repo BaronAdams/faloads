@@ -6,8 +6,8 @@ Quatre géométries : mur poids en BA à dos vertical et face avant inclinée, T
 
 ## Sources et skills
 
-- [Géotechnique](../.agents/skills/ec7-soutenement/SKILL.md), version 1.0.0 : Cerema, *Application aux murs, NF P94-281*, mai 2017, complété par ADETS chapitre 5, mai 2015.
-- [Béton armé](../.agents/skills/ec2-soutenement/SKILL.md), version 1.0.0 : sections critiques des mêmes sources, avec les calculs `materials`, `flexure`, `service` et résistance sans cadres du moteur Poutre existant. Les abaques ADETS et son αcc = 0,85 ne sont pas importés ; αcc = 1, γC = 1,50 et γS = 1,15.
+- [Géotechnique](../.agents/skills/ec7-soutenement/SKILL.md), version 1.1.0 : Cerema, *Application aux murs, NF P94-281*, mai 2017, complété par ADETS chapitre 5, mai 2015.
+- [Béton armé](../.agents/skills/ec2-soutenement/SKILL.md), version 1.0.1 : sections critiques des mêmes sources, avec les calculs `materials`, `flexure`, `service` et résistance sans cadres du moteur Poutre existant. Les abaques ADETS et son αcc = 0,85 ne sont pas importés ; αcc = 1, γC = 1,50 et γS = 1,15.
 - Dépendances : `ec7-semelle` pour Ménard et les données interprétées ; `ec2-flexion-simple` et `ec2-effort-tranchant` pour le BA. Les empreintes des sources et des versions locales sont fixées dans le manifeste.
 
 Les exemples des skills recalculent le torseur des tableaux 38–39 du Cerema (p.89), les résistances avec les coefficients propres aux murs, les diagrammes ADETS (pp.41–42) et un cas limite analytique de Rankine. Les écarts et coquilles sont documentés. Le léger dépassement du glissement accepté dans le commentaire ADETS p.33 demeure défavorable dans le logiciel. Le seuil ELS est 1/2 et non le 1/15 imprimé dans son tableau 5.9. Les exemples ne prétendent pas reproduire les tables de poussée courbe Kérisel–Absi : l’application emploie Coulomb à coin plan.
@@ -36,7 +36,7 @@ Le domaine intégré est statique, drainé, hors nappe, à base horizontale. L�
 
 La note reprend les données et couches, les actions, l’ensemble des combinaisons, les contrôles géotechniques avant le BA, puis les sections et une planche d’étude A4 paysage avec le cartouche commun. Les inégalités indiquent les deux opérandes numériques ; les cellules portent « Vérifié » en vert ou « Non vérifié » en rouge. Les expressions suivent le rendu Arial/LaTeX commun, avec footer horodaté/paginé. La planche est schématique et nomme les détails restant à justifier.
 
-La [note de calcul MS-01 — PDF, 19 pages](soutenement-exemple/note-mur-MS01.pdf) et le [projet importable](soutenement-exemple/mur-MS01.json) sont disponibles.
+La [note de calcul MS-01 — PDF, 17 pages](soutenement-exemple/note-mur-MS01.pdf) et le [projet importable](soutenement-exemple/mur-MS01.json) sont disponibles.
 
 Le [cas synthétique MS-01](../tools/fixtures/retaining-example.json) est distinct des ouvrages : H = 3,20 m, B = 3,50 m, pente 7°, g = 2 kPa et q = 8 kPa, qnet corrigé imposé = 550 kPa. Les références externes sont explicitement fictives. À titre de non-régression : MEd au pied = 68,748 kN·m/m ; tassement Ménard = 3,675 mm. Ce cas n’est pas une étude de site.
 
@@ -51,4 +51,16 @@ node tools/verify-retaining-production.mjs
 
 Le dernier script vérifie le paquet de production sous la CSP Tauri, avec réseau externe bloqué : quatre types, desktop/mobile, suspension avant BA, repli sans worker et export PDF. Il nécessite les polices privées de test préparées par `tools/test-arial.mjs`, sans les redistribuer.
 
-Validation locale du lot : 245 tests TypeScript, 85 tests Python et 14 parcours ciblés desktop/mobile (soutènement, voile, chaînage et vent) réussis. Les expressions de la note sont composées par MathJax ; un cas favorable et un cas défavorable sont exportés hors réseau. La revue de finition Impeccable conclut `ship` pour l’interface, sans certification des méthodes de calcul.
+Validation locale initiale (0f9935a) : 245 tests TypeScript, 85 tests Python et 14 parcours ciblés desktop/mobile (soutènement, voile, chaînage et vent) réussis. Les expressions de la note sont composées par MathJax ; un cas favorable et un cas défavorable sont exportés hors réseau. La revue de finition Impeccable conclut `ship` pour l’interface, sans certification des méthodes de calcul.
+
+## Révision de la note et du modèle mécanique
+
+La note utilisateur cite les normes ; les ouvrages pédagogiques et les dépendances de développement restent dans les skills. Chaque paramètre possède une cellule de libellé, une valeur et une unité indépendantes. Les tableaux de paramètres sont répartis en deux blocs côte à côte ; le compactage de leurs marges préserve la taille des caractères. Le cas MS-01 doit rester à 19 pages au maximum, contrôlé par le script de production.
+
+La partie « Dimensionnement Béton Armé » détaille, pour chaque section, As,calc, As,min et As,req = max(As,calc ; As,min), avec substitution numérique, ainsi que les besoins d’aciers opposés et de répartition. La planche A4 paysage coordonne coupe A–A, vues des deux faces, plan de semelle et repères de nappes HA ; les armatures verticales utilisent l’enveloppe sur toute la hauteur. Les formes et l’ancrage du nœud restent à finaliser.
+
+Le sélecteur « Modèle mécanique » affiche une combinaison choisie et ses forces. Les poids de semelle, voile, contreforts et terres, les poussées et les surcharges sont des forces identifiées avec coordonnées d’application ; les diagrammes de pression et la réaction sont aussi représentés. Les résultantes ponctuelles décomposent les actions déjà calculées ; elles ne constituent pas une nouvelle saisie de charges ponctuelles extérieures. La note affiche le modèle à l’ELS caractéristique et le tableau de ses points d’application.
+
+Le besoin de résistance supplémentaire au glissement est Rcompl,req = max(0, |Hd| − Rh,d), enveloppé sur tous les ELU. Si le résultat est nul, une bêche n’est pas nécessaire au seul titre de ce contrôle. Sinon, une stabilisation complémentaire est requise : bêche à étudier ou modification de la fondation. Ce diagnostic n’ajoute aucune butée favorable et ne dimensionne pas la bêche ; son plan de rupture incliné et la pérennité des terres mobilisables demandent une justification spécifique.
+
+La révision est validée par 246 tests TypeScript et 87 tests Python, les parcours de soutènement desktop/mobile, les exports favorables et défavorables sous CSP Tauri et le rendu des formules. Le cas MS-01 passe de 19 à 17 pages. La planche sépare D–D (nappe supérieure) et E–E (nappe inférieure), avec correspondance des repères 3/3a, 4/4a et H. Les forces coïncidentes gardent leurs points d’application et utilisent des repères décalés avec rappels. La revue visuelle a jugé ces corrections résolues ; elle ne certifie pas les calculs.

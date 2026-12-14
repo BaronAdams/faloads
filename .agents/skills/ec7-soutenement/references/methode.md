@@ -23,3 +23,9 @@ Glissement |Hd|≤Vd tanδa/(1,1×0,9), δa≤φ du domaine retenu. La cohésion
 Cerema chap.7 pp.66–68. Pour |e|≤B/6, q(x)=V/B[1+6e/B−12ex/B²]. Au-delà, la réaction est triangulaire sur la longueur 3(B/2−|e|), sans traction. Cette réaction vérifie force et moment et est intégrée dans les consoles de semelle en BA. Une pression maximale de contact ne remplace pas la vérification de portance en aire efficace.
 
 Cerema chap.6 pp.59–65. sf=sc+sd, sc=α(q−qinitial)λc B/(9Ec), sd=2(q−qinitial)B₀(λd B/B₀)^α/(9Ed), B₀=0,60 m. Modules Ménard en MPa, q en kPa, résultats en mm. B est ici la largeur efficace QP, L la longueur renseignée, interpolation linéaire des coefficients de forme aux rapports 1/2/3/5/20. Le choix conserve une pression QP conservatrice V/B′. Une justification externe peut remplacer ce modèle. Les rotations, tassements différentiels, déformations de voisins et stabilité générale restent à documenter.
+
+## Traçabilité du modèle mécanique et décision sur une bêche
+
+Les forces sont décomposées : semelle, voile, contreforts éventuels, terres sur talon et patin, poussée permanente, surcharge g et q sur le talon et leurs poussées. Chaque force possède x et z ; M = V(B/2−x)+Hz. Les facteurs de sa source sont appliqués conjointement à V/H/M, sans ajouter les résultantes aux distributions. Les coordonnées du sol porté retranchent le volume des contreforts.
+
+Le besoin de résistance complémentaire est le maximum, sur tous les ELU, de max(0, |Hd|−Rh,d). Le libellé « bêche non nécessaire » reste limité au glissement vérifié. Un déficit ne dimensionne pas une bêche et ne prouve pas qu’elle soit la seule solution. Le moteur reste sans bêche ; son plan de rupture incliné et sa butée effective ne sont pas modélisés. Cette limite reste bloquante pour le BA lorsque le glissement échoue.

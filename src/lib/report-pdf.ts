@@ -142,7 +142,7 @@ function blockContent(
   if (block.kind === "svg")
     return {
       svg: block.svg,
-      width: 430,
+      width: block.width ?? 430,
       alignment: "center",
       margin: [0, 8, 0, 12],
     };
@@ -189,13 +189,13 @@ function blockContent(
       ],
     },
     fontSize: block.headers.length >= 7 ? 7 : 8,
-    margin: [0, 6, 0, 12],
+    margin: [0, block.compact ? 4 : 6, 0, block.compact ? 8 : 12],
     layout: {
       hLineColor: () => "#d6dce6",
       vLineWidth: () => 0,
       hLineWidth: (i: number) => (i === 1 ? 0.8 : 0.35),
-      paddingTop: () => 5,
-      paddingBottom: () => 5,
+      paddingTop: () => (block.compact ? 3 : 5),
+      paddingBottom: () => (block.compact ? 3 : 5),
       paddingLeft: () => 4,
       paddingRight: () => 4,
     },

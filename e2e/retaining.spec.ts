@@ -41,6 +41,8 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
   if (info.project.name === "mobile")
     await expect(editor).toHaveAttribute("data-editor-side", "bottom");
   else await expect(editor).toHaveClass(/desktop-detail-dialog/);
+  await editor.getByRole("button", { name: "Actions", exact: true }).click();
+  await editor.getByLabel("Surcharge permanente g", { exact: true }).fill("2");
   await editor.getByRole("button", { name: "Terrain", exact: true }).click();
   await editor
     .getByLabel("Résistance nette caractéristique qnet corrigée", {
@@ -79,6 +81,26 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
       name: "Coupe du mur, terrain en pente et surcharges",
     }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Modèle mécanique", exact: true })
+    .click();
+  await expect(page.getByRole("application")).toContainText("Modèle mécanique");
+  await page.getByLabel("Combinaison affichée", { exact: true }).click();
+  await page.getByRole("option", { name: "ELU 16", exact: true }).click();
+  await expect(page.getByRole("application")).toContainText(
+    "Modèle mécanique · ELU 16",
+  );
+  await expect(page.locator(".wall-study-status")).toContainText(
+    "Calcul actualisé",
+  );
+  await page.screenshot({
+    path: `.impeccable/review/retaining/${info.project.name}-mechanical.png`,
+    animations: "disabled",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Géométrie du mur", exact: true })
+    .click();
   await page.screenshot({
     path: `.impeccable/review/retaining/${info.project.name}.png`,
     animations: "disabled",

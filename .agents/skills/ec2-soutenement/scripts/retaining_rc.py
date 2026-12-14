@@ -58,7 +58,7 @@ def section_design(label, thickness, M, Ms, V, m, face, width=1, symmetric=False
     distribution = max(.2*a1['area_mm2'],.001*bw*h)
     secondary = bars(distribution)
     return dict(label=label,face=face,thickness=thickness,width=width,M=abs(M),Ms=abs(Ms),V=abs(V),
-                trace=trace,main=a1,opposite=a2,secondary=secondary,service=sls,shear=shear_result,
+                trace=trace,symmetric=symmetric,main=a1,opposite=a2,secondary=secondary,service=sls,shear=shear_result,
                 anchorage=anchorage,checks=checks,ok=all(c['ok'] for c in checks))
 
 

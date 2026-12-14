@@ -1,7 +1,7 @@
 ---
 name: ec2-soutenement
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 description: Dimensionner les bandes du voile, du patin, du talon et les éléments de murs poids, en T, en L ou à contreforts avec le moteur de flexion EC2 de CaliSigma, après validation géotechnique.
 ---
 
@@ -21,3 +21,7 @@ Lire [la méthode BA](references/methode.md) et [les références et tests](refe
 Le mur poids est un voile trapézoïdal à face amont verticale, avec calcul des sections horizontales d’une console verticale sous la poussée. Les T et L ont un voile d’épaisseur constante. Le L dispose d’un talon côté remblai et d’un patin nul. Les contreforts se situent côté remblai. Le voile et le talon conservent une enveloppe de console indépendante, sans réduction favorable de plaque. Une bande horizontale simplement appuyée entre contreforts et une enveloppe de console par contrefort sont ajoutées.
 
 Le contrefort est un élément à hauteur variable, souvent une région de discontinuité. Son calcul de section fournit un besoin d’acier, et exige un complément explicite de modèle bielles-tirants, de nœuds et de transfert au talon. Cette limite est affichée dans l’interface et la note. Le moteur ne déclare jamais une validation d’exécution complète du mur.
+
+## Restitution professionnelle
+
+La note utilisateur conserve les références normatives, les hypothèses et limites. La provenance des ouvrages et des skills reste dans la documentation de développement. Pour chaque section : As,calc, As,min puis As,req = max(As,calc ; As,min), avec application numérique, ainsi que les minima de face opposée et de répartition. Le plan de principe emploie les HA calculés, deux vues de faces et un plan de semelle avec repères coordonnés ; l’enveloppe verticale est prolongée sur toute la hauteur sans arrêts non justifiés. Les longueurs d’ancrage restent des besoins, pas une validation automatique du nœud.

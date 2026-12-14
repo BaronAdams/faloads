@@ -2,6 +2,11 @@ import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { retainingDefaults, retainingSchema } from "./model";
+import {
+  mechanicalForces,
+  mechanicalCase,
+  retainingMechanicalSvg,
+} from "./mechanical";
 import { buildRetainingReport } from "./report";
 import { reportSteps, defaultReportSelection } from "../report";
 import { validateProject } from "@/lib/project-io";
@@ -84,6 +89,69 @@ describe("Retaining project and report contract", () => {
       ),
     ).toBe(true);
     expect(JSON.stringify(report)).toContain("σ");
+    const text = JSON.stringify(report);
+    expect(text).not.toMatch(/Cerema|ADETS|skill|moteur|livre|abaque/i);
+    expect(text).toContain("Dimensionnement Béton Armé");
+    expect(text).toContain("Examen du besoin d’une bêche");
+    expect(
+      blocks.filter(
+        (b) => b.kind === "formula" && b.latex.includes("A_{s,req}"),
+      ).length,
+    ).toBe(result.reinforcement.sections.length);
+    for (const b of blocks)
+      if (b.kind === "table")
+        for (const row of b.rows)
+          expect(row[0]).not.toMatch(/fck \/ fcd|fyk \/ fyd|Patin \/ talon/);
+    const plan = blocks.find((b) => b.kind === "plan");
+    if (plan?.kind === "plan") {
+      const labels = plan.plan.items
+        .filter((i) => i.kind === "text")
+        .map((i) => i.text)
+        .join(" ");
+      expect(labels).toContain("COUPE A–A");
+      expect(labels).toContain("FACE B–B");
+      expect(labels).toContain("PLAN D–D");
+    }
+    const forces = mechanicalForces(result, "ELU 16"),
+      row = mechanicalCase(result, "ELU 16");
+    expect(forces.reduce((sum, a) => sum + a.V, 0)).toBeCloseTo(row.V, 10);
+    expect(forces.reduce((sum, a) => sum + a.M, 0)).toBeCloseTo(row.M, 10);
+    expect(retainingMechanicalSvg(m, result, "ELU 16")).toContain(
+      "Modèle mécanique · ELU 16",
+    );
+  }, 15000);
+  it("renders the numerical compression-steel branch and its required areas", () => {
+    const m = retainingSchema.parse(fixture.data),
+      r = calculate(m);
+    r.reinforcement.sections = JSON.parse(
+      execFileSync(
+        "python3",
+        [
+          "-c",
+          "import sys,json;sys.path.insert(0,'public/ec2-engine');from retaining_design import RC; m=json.load(sys.stdin); print(json.dumps([RC.section_design('Section avec aciers comprimés',.2,200,120,80,m,'Remblai')]))",
+        ],
+        { input: JSON.stringify(m), encoding: "utf8" },
+      ),
+    );
+    expect(r.reinforcement.sections[0].trace.As2_calc_mm2).toBeGreaterThan(0);
+    const report = buildRetainingReport(
+      project,
+      m,
+      r,
+      { ...defaultReportSelection("retaining", m), drawing: false },
+      "",
+      "2026-12-14T12:00:00Z",
+    );
+    const formulas = report.sections
+      .flatMap((s) => s.blocks)
+      .filter((b) => b.kind === "formula");
+    for (const b of formulas) expect(() => latexSvg(b.latex)).not.toThrow();
+    expect(formulas.some((b) => b.latex.includes("A'_{s,calc}=\\frac"))).toBe(
+      true,
+    );
+    expect(formulas.some((b) => b.latex.includes("A_{s,req}=\\max"))).toBe(
+      true,
+    );
   }, 15000);
   it("retains adverse values and red verdict cells, without an RC plan", () => {
     const m = retainingSchema.parse(fixture.data);

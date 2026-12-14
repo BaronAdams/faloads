@@ -82,8 +82,9 @@ export type ReportBlock =
       headers: string[];
       rows: string[][];
       statuses?: (import("./report-format").VerificationStatus | null)[][];
+      compact?: boolean;
     }
-  | { kind: "svg"; svg: string }
+  | { kind: "svg"; svg: string; width?: number }
   | { kind: "plan"; plan: import("./rc/plans").RCPlan };
 export type CalculationReport = {
   project: string;

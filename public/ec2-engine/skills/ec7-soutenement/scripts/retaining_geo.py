@@ -123,6 +123,26 @@ def run(m):
         qv = q * screen_height * earth['vertical']
         groups.append(dict(name=label, V=q*heel+qv, H=qh,
                            M=q*heel*(B/2-x_back-heel/2)+qh*screen_height/2-qv*B/2))
+    # Individual characteristic forces at their physical points of application.
+    # They are a decomposition of groups, never additional loads.
+    forces = []
+    def force(code, name, group, V, horizontal, x, z):
+        if abs(V)+abs(horizontal) > 1e-10:
+            forces.append(dict(id=code,name=name,group=group,V=V,H=horizontal,x=x,z=z,
+                               M=V*(B/2-x)+horizontal*z))
+    force('G1','Poids de la semelle',0,25*B*t,0,B/2,t/2)
+    stem_z=t+(rectangle*H/2+triangle*H/3)/area
+    force('G2','Poids du voile',0,25*area,0,centroid,stem_z)
+    force('G3','Poids des contreforts',0,25*rib_volume,0,rib_x,t+H/3)
+    net_soil=soil_area-rib_volume
+    soil_z_moment=t*soil_area+(H*H*heel+H*math.tan(beta)*heel**2+math.tan(beta)**2*heel**3/3)/2-rib_volume*(t+H/3)
+    if net_soil>0:
+        force('G4','Terres sur le talon',1,s['gamma']*net_soil,0,(soil_moment-rib_volume*rib_x)/net_soil,soil_z_moment/net_soil)
+    force('G5','Terres sur le patin',1,s['gamma']*front_area,0,toe/2,(g['depth']+t)/2)
+    force('P1','Poussée des terres',1,pv,ph,B,screen_height/3)
+    for code, label, q, group in [('G6','Surcharge permanente',loads['permanent'],2),('Q1','Surcharge variable',loads['variable'],3)]:
+        force(code,label+' sur talon',group,q*heel,0,x_back+heel/2,t+H+heel*math.tan(beta)/2)
+        force('P2' if group==2 else 'P3','Poussée de '+('g' if group==2 else 'q'),group,q*screen_height*earth['vertical'],q*screen_height*earth['horizontal'],B,screen_height/2)
     rows = []
     factors = list(product([1,1.35], repeat=3))
     for weights in factors:
@@ -157,6 +177,14 @@ def run(m):
             pending.append(str(error))
     elif not s['settlementReference'].strip():
         pending.append('Tassement total à calculer ou à justifier par une référence externe.')
+    sliding_rows=[row for row in rows if row['ultimate']]
+    governing=max(sliding_rows,key=lambda row:abs(row['H'])-row['sliding'])
+    missing=max(0,abs(governing['H'])-governing['sliding'])
+    key_assessment=dict(case=governing['label'],demand=abs(governing['H']),resistance=governing['sliding'],
+                        reserve=governing['sliding']-abs(governing['H']),additional=missing,
+                        sliding_ok=missing==0,needed=missing>0,
+                        conclusion='Bêche non nécessaire au seul titre du glissement.' if missing==0 else
+                        'Résistance complémentaire requise. Étudier une bêche ou modifier la fondation ; la bêche n’est pas dimensionnée par ce contrôle.')
     return dict(width=B, screenHeight=screen_height, soilArea=soil_area, stemArea=area, stemCentroid=centroid,
-                earth=earth, wallEarth=wall, actions=groups, rows=rows, checks=checks, pending=pending,
+                earth=earth, wallEarth=wall, actions=groups, forces=forces, key=key_assessment, rows=rows, checks=checks, pending=pending,
                 settlement=settlement, ok=not pending and all(c['ok'] for c in checks))

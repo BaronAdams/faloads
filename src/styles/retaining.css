@@ -43,3 +43,31 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.retaining-view-toolbar {
+  flex-wrap: wrap;
+  max-width: min(900px, calc(100vw - 16px));
+  gap: 8px;
+}
+.retaining-view-switch {
+  display: flex;
+  gap: 4px;
+}
+.retaining-load-case {
+  max-width: 260px;
+}
+.retaining-load-case .field {
+  margin-bottom: 0;
+}
+.retaining-load-case [role="combobox"] {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .retaining-load-case {
+    width: 120px;
+  }
+  .retaining-load-case label {
+    font-size: 11px;
+  }
+}

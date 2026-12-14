@@ -35,6 +35,7 @@ import {
 import { FoundationSoilEditor } from "./foundation-soil-editor";
 import { studyAction } from "@/lib/study-events";
 import { fmt } from "@/lib/utils";
+import { mechanicalForces } from "@/domain/retaining/mechanical";
 import type { RCResult } from "@/lib/rc-engine";
 import "@/styles/wall-study.css";
 import "@/styles/retaining.css";
@@ -65,12 +66,19 @@ export function RetainingPage({ project }: { project?: Project }) {
     [tab, setTab] = useState<Tab>("geometry"),
     [edit, setEdit] = useState<RetainingModel | null>(null),
     [results, setResults] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [mechanical, setMechanical] = useState(false),
+    [loadCase, setLoadCase] = useState("ELS caractéristique");
   useEffect(() => {
     drafts.set(key, model);
   }, [model, key, drafts]);
   const calc = useRCCalculation(model),
     result = calc.fresh ? calc.result : undefined;
+  const selectedCase = result?.geo.rows.some(
+    (row: any) => row.label === loadCase,
+  )
+    ? loadCase
+    : "ELS caractéristique";
   function open(t: Tab = "geometry") {
     setTab(t);
     setError("");
@@ -229,7 +237,37 @@ export function RetainingPage({ project }: { project?: Project }) {
           height={650}
           label="Coupe du mur, terrain en pente et surcharges"
           controls={
-            <div className="row-actions">
+            <div className="row-actions retaining-view-toolbar">
+              <div
+                className="retaining-view-switch"
+                role="group"
+                aria-label="Vues du mur"
+              >
+                <Button
+                  variant={mechanical ? "ghost" : "secondary"}
+                  aria-pressed={!mechanical}
+                  onClick={() => setMechanical(false)}
+                >
+                  Géométrie du mur
+                </Button>
+                <Button
+                  variant={mechanical ? "secondary" : "ghost"}
+                  aria-pressed={mechanical}
+                  onClick={() => setMechanical(true)}
+                >
+                  Modèle mécanique
+                </Button>
+              </div>
+              {mechanical && result && (
+                <div className="retaining-load-case">
+                  <Choice
+                    label="Combinaison affichée"
+                    value={selectedCase}
+                    options={result.geo.rows.map((row: any) => row.label)}
+                    onChange={setLoadCase}
+                  />
+                </div>
+              )}
               <Button variant="secondary" onClick={() => open()}>
                 <Settings size={16} />
                 Paramètres
@@ -241,7 +279,17 @@ export function RetainingPage({ project }: { project?: Project }) {
             </div>
           }
         >
-          <RetainingDrawing model={model} result={result} />
+          <RetainingDrawing
+            model={model}
+            result={result}
+            mechanical={mechanical}
+            loadCase={selectedCase}
+          />
+          {mechanical && !result && (
+            <text x="500" y="90" textAnchor="middle" fontSize="18">
+              Lancez le calcul pour afficher les actions chiffrées.
+            </text>
+          )}
         </Playground>
         {calc.error && (
           <div className="wall-study-error">
@@ -640,9 +688,8 @@ export function RetainingPage({ project }: { project?: Project }) {
                   />
                   <p>Acier B500 · fyk = 500 MPa.</p>
                   <p className="hint">
-                    Flexion EC2 du moteur Poutre : αcc = 1, γC = 1,50, γS =
-                    1,15. Le diagramme simplifié du document ADETS est remplacé
-                    par ce calcul.
+                    Flexion selon NF EN 1992-1-1 : αcc = 1, γC = 1,50 et γS =
+                    1,15. Diagramme d’acier à palier horizontal.
                   </p>
                 </>
               )}
@@ -705,7 +752,7 @@ export function RetainingPage({ project }: { project?: Project }) {
       >
         <div className="wall-results-body">
           {result ? (
-            <RetainingResults result={result} />
+            <RetainingResults result={result} loadCase={selectedCase} />
           ) : (
             <>
               <Notice danger={!!calc.result}>
@@ -740,7 +787,13 @@ export function RetainingPage({ project }: { project?: Project }) {
     </div>
   );
 }
-function RetainingResults({ result: r }: { result: RCResult }) {
+function RetainingResults({
+  result: r,
+  loadCase,
+}: {
+  result: RCResult;
+  loadCase: string;
+}) {
   const checks = (rows: any[]) => (
     <ul className="retaining-checks">
       {rows.map((c, i) => (
@@ -782,12 +835,58 @@ function RetainingResults({ result: r }: { result: RCResult }) {
           <summary>Inégalités et verdicts géotechniques</summary>
           {checks(r.geo.checks)}
         </details>
+        <details>
+          <summary>Besoin d’une bêche</summary>
+          <p>
+            {r.geo.key.case} · {fmt(r.geo.key.demand, 3)}{" "}
+            {r.geo.key.sliding_ok ? "≤" : ">"} {fmt(r.geo.key.resistance, 3)}{" "}
+            kN/m · {r.geo.key.sliding_ok ? "Vérifié" : "Non vérifié"}
+          </p>
+          <p>
+            Résistance complémentaire requise : {fmt(r.geo.key.additional, 3)}{" "}
+            kN/m.
+          </p>
+          <p>{r.geo.key.conclusion}</p>
+          <p className="hint">
+            Le plan de rupture incliné et la butée mobilisable d’une bêche
+            nécessitent une justification géotechnique spécifique.
+          </p>
+        </details>
+        <details>
+          <summary>Charges et résultantes · {loadCase}</summary>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Repère et action</th>
+                  <th>V · kN/m</th>
+                  <th>H · kN/m</th>
+                  <th>x · m</th>
+                  <th>z · m</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mechanicalForces(r, loadCase).map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      {a.id} · {a.name}
+                    </td>
+                    <td>{fmt(a.V, 3)}</td>
+                    <td>{fmt(a.H, 3)}</td>
+                    <td>{fmt(a.x, 3)}</td>
+                    <td>{fmt(a.z, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
         {r.geo.settlement && (
           <p>Tassement final : {fmt(r.geo.settlement.total)} mm.</p>
         )}
       </section>
       <section>
-        <h3>Dimensionnement BA</h3>
+        <h3>Dimensionnement Béton Armé</h3>
         {!r.geo.ok ? (
           <p>Complétez d’abord les contrôles et justifications du sol.</p>
         ) : (

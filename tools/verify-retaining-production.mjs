@@ -64,13 +64,24 @@ async function exportNote(page, name) {
   const download = await pending;
   expect(await download.failure()).toBeNull();
   await download.saveAs(resolve(out, name));
+  if (name !== "mur-defavorable.pdf") {
+    const pages = (
+      readFileSync(resolve(out, name))
+        .toString("latin1")
+        .match(/\/Type\s*\/Page\b/g) || []
+    ).length;
+    expect(pages).toBeGreaterThan(0);
+    expect(pages).toBeLessThanOrEqual(19);
+  }
   await expect(dialog).toHaveCount(0);
 }
 try {
-  for (const viewport of [
-    { width: 1440, height: 1000 },
-    { width: 390, height: 844 },
-  ]) {
+  for (const viewport of process.env.RETAINING_DESKTOP_ONLY
+    ? [{ width: 1440, height: 1000 }]
+    : [
+        { width: 1440, height: 1000 },
+        { width: 390, height: 844 },
+      ]) {
     const context = await browser.newContext({
       viewport,
       acceptDownloads: true,
@@ -165,7 +176,7 @@ try {
           .click();
       }
       const failed = structuredClone(fixture.data);
-      failed.soil.net = 1;
+      failed.soil.delta = 5;
       await replace(failed);
       results = await compute();
       await expect(results).toContainText("Le calcul BA est suspendu");
@@ -192,7 +203,7 @@ try {
     await context.close();
   }
   console.log(
-    "Mur BA : desktop/mobile, quatre types, suspension, PDF Arial/LaTeX et repli sans worker vérifiés hors réseau sous CSP Tauri.",
+    `Mur BA : ${process.env.RETAINING_DESKTOP_ONLY ? "desktop" : "desktop/mobile"}, quatre types, suspension, PDF Arial/LaTeX et repli sans worker vérifiés hors réseau sous CSP Tauri.`,
   );
 } finally {
   await browser.close();

@@ -1,7 +1,7 @@
 ---
 name: ec7-soutenement
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 description: Établir les actions, combinaisons, excentrements, portance, glissement et tassement de murs poids, en T, en L et à contreforts selon le Cerema NF P94-281 de mai 2017.
 ---
 
@@ -31,3 +31,9 @@ La base est horizontale. Le remblai est homogène, frottant, drainé et hors nap
 ## Vigilances
 
 qnet doit déjà inclure les réductions d’inclinaison et de site de **toutes** les combinaisons, selon l’étude de sol. Le moteur ne déduit pas automatiquement qnet des couches. γR,d,v = 1 pour les méthodes in situ et 1,7 pour une résistance drainée issue des paramètres de cisaillement. Les coefficients bâtiment 1,2 / 2,0 de `ec7-semelle` ne sont pas transposés. Les références externes ne sont pas des calculs effectués par le moteur. Aucun dépassement n’est accepté sur une valeur arrondie.
+
+## Décomposition mécanique et bêche
+
+Le résultat contient les poids et poussées individuels, avec repère, groupe de combinaison, coordonnées x/z et torseur caractéristique. Leur somme reproduit exactement les groupes V/H/M. La représentation simultanée des distributions et des résultantes n’ajoute pas une deuxième action.
+
+Le diagnostic de bêche examine tous les ELU : Rcompl,req = max(0, |Hd| − Rh,d). Un résultat nul conclut seulement à l’absence de nécessité d’une bêche au titre du glissement. Un déficit impose une résistance complémentaire (bêche à étudier ou modification de fondation), sans crédit automatique de butée. Une bêche requiert le plan de rupture incliné de NF EN 1997-1 §9.3.1(8) et une justification spécifique de la mobilisation et pérennité du terrain. Voir Cerema p.58, ADETS pp.6 et 26.

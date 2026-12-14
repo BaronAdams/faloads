@@ -126,6 +126,28 @@ class RetainingIntegration(unittest.TestCase):
         less=copy.deepcopy(m);less['loads']['variable']=0
         self.assertLess(run(less)['reinforcement']['sections'][0]['M'],r['reinforcement']['sections'][0]['M'])
 
+    def test_force_schedule_matches_every_group_and_combination(self):
+        for typ in ['t','l','gravity','counterfort']:
+            m=example();m['geometry']['type']=typ
+            if typ=='l':m['geometry'].update(toe=0,heel=3.1)
+            if typ=='gravity':m['geometry'].update(stem=1.3,top=.5,toe=.5,heel=.8,depth=.8)
+            geo=GEO.run(m)
+            self.assertEqual(len({a['id'] for a in geo['forces']}),len(geo['forces']))
+            for group,action in enumerate(geo['actions']):
+                for component in ['V','H','M']:
+                    self.assertAlmostEqual(sum(a[component] for a in geo['forces'] if a['group']==group),action[component])
+            for row in geo['rows']:
+                self.assertAlmostEqual(sum(a['V']*row['factors'][a['group']] for a in geo['forces']),row['V'])
+                self.assertAlmostEqual(sum((a['V']*(geo['width']/2-a['x'])+a['H']*a['z'])*row['factors'][a['group']] for a in geo['forces']),row['M'])
+
+    def test_key_need_assesses_all_ultimate_combinations_without_passive_credit(self):
+        m=example();geo=GEO.run(m);key=geo['key']
+        self.assertTrue(key['sliding_ok']);self.assertFalse(key['needed']);self.assertEqual(key['additional'],0)
+        m['soil']['delta']=5;geo=GEO.run(m);key=geo['key']
+        self.assertTrue(key['needed']);self.assertFalse(key['sliding_ok']);self.assertFalse(geo['ok'])
+        self.assertAlmostEqual(key['additional'],max(max(0,abs(row['H'])-row['sliding']) for row in geo['rows'] if row['ultimate']))
+        self.assertEqual(run(m)['reinforcement']['sections'],[])
+
     def test_rejected_geometry(self):
         for changes in [dict(type='l',toe=.2),dict(type='counterfort',rib=3),dict(top=1),dict(depth=.1)]:
             m=example();m['geometry'].update(changes)
