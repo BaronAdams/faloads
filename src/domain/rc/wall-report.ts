@@ -9,6 +9,7 @@ import type {
 import { formatReport, reportNumber } from "../report-format";
 import { tieRoles, type WallStudyModel } from "./wall-model";
 import { wallStudySvg } from "./wall-drawing";
+import { wallPlans } from "./wall-plans";
 import { verificationTable } from "../foundation-verification";
 import {
   wallStiffeningBlocks,
@@ -39,8 +40,12 @@ export const wallReportSteps = (wall: boolean): ReportStep[] => [
   },
   {
     id: "drawing",
-    title: "Schéma et dispositions constructives",
-    description: "Faces, espacements ou cage ; détails restant à justifier",
+    title: wall
+      ? "Plans de ferraillage"
+      : "Schéma et dispositions constructives",
+    description: wall
+      ? "Élévation, coupes, nappes et raidisseurs ; planches A4 avec cartouche"
+      : "Faces, espacements ou cage ; détails restant à justifier",
   },
 ];
 export function buildWallReport(
@@ -378,16 +383,24 @@ export function buildWallReport(
       ),
     ]);
   }
-  add("drawing", [
-    { kind: "svg", svg: wallStudySvg(m, r) },
-    text(
-      wall && r.geometry.section
-        ? "Les deux faces de chaque partie reçoivent les nappes uniformes indiquées. Les jonctions et les ancrages entre le voile et les raidisseurs nécessitent des détails complémentaires."
-        : wall
-          ? "Rouge : verticales ; bleu : horizontales. Les espacements indiqués sont par face ; les deux faces reçoivent les mêmes nappes."
-          : "Rouge : longitudinales. Noir : cadres de maintien représentés schématiquement ; leur implantation structurale reste à détailler.",
-    ),
-  ]);
+  if (wall && selection.drawing) {
+    sections.push({
+      id: "reinforcement-plan",
+      title: "Plans de ferraillage",
+      detail: selection.drawing,
+      blocks: wallPlans(m, r, {
+        project: project.name,
+        author,
+        date: new Intl.DateTimeFormat("fr-FR").format(new Date(generatedAt)),
+      }).map((plan) => ({ kind: "plan", plan })),
+    });
+  } else if (!wall)
+    add("drawing", [
+      { kind: "svg", svg: wallStudySvg(m, r) },
+      text(
+        "Rouge : longitudinales. Noir : cadres de maintien représentés schématiquement ; leur implantation structurale reste à détailler.",
+      ),
+    ]);
   if (!sections.length)
     throw Error("Sélectionnez au moins une étape de la note.");
   sections.push({
@@ -410,6 +423,8 @@ export function buildWallReport(
       ...r.limits.map(text),
     ],
   });
+  const planIndex = sections.findIndex((s) => s.id === "reinforcement-plan");
+  if (planIndex >= 0) sections.push(...sections.splice(planIndex, 1));
   return formatReport({
     project: project.name,
     type: `Dimensionnement EC2 — ${wall ? "voile BA" : "chaînage BA"}`,

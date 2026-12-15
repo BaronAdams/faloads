@@ -73,10 +73,16 @@ describe("Type-specific calculation notes", () => {
               "Agence témoin",
               "2026-11-26T10:00:00.000Z",
             );
-      expect(report.sections.map((s) => s.id)).toEqual([
-        ...reportSteps(id, p.data).map((s) => s.id),
-        ...(isWallStudy(p.data) ? ["scope"] : []),
-      ]);
+      const expected = reportSteps(id, p.data).map((s) => s.id);
+      expect(report.sections.map((s) => s.id)).toEqual(
+        id === "wall"
+          ? [
+              ...expected.filter((v) => v !== "drawing"),
+              "scope",
+              "reinforcement-plan",
+            ]
+          : [...expected, ...(isWallStudy(p.data) ? ["scope"] : [])],
+      );
       expect(report.sections.every((s) => s.blocks.length > 0)).toBe(true);
       const formulas = report.sections
         .flatMap((s) => s.blocks)

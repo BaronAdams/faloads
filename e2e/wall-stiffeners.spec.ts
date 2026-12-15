@@ -127,6 +127,40 @@ for (const count of [1, 3])
       path: `.impeccable/review/stiffeners/${info.project.name}-${count}.png`,
       animations: "disabled",
     });
+    await page
+      .getByRole("button", { name: "Plan de ferraillage", exact: true })
+      .click();
+    await expect(
+      page.getByRole("img", {
+        name: "Plan de ferraillage BA-V01",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .getByRole("img", { name: "Plan de ferraillage BA-V01", exact: true })
+          .locator("text")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fontSize),
+      )
+      .toBe("4px");
+    const sheets = page.getByRole("combobox", {
+      name: "Planche de ferraillage",
+      exact: true,
+    });
+    await expect(sheets.locator("option")).toHaveCount(count + 1);
+    await sheets.selectOption(String(count));
+    await expect(
+      page.getByRole("img", {
+        name: `Plan de ferraillage BA-V${String(count + 1).padStart(2, "0")}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: `.impeccable/review/stiffeners/${info.project.name}-${count}-plan.png`,
+      animations: "disabled",
+    });
     await page.reload();
     await open();
     await expect(
@@ -148,4 +182,13 @@ for (const count of [1, 3])
         { exact: true },
       ),
     ).not.toBeChecked();
+    await editor
+      .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Plan de ferraillage", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      page.locator('svg[aria-label^="Plan de ferraillage BA-V"]'),
+    ).toHaveCount(0);
   });

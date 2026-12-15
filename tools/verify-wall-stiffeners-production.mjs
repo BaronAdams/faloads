@@ -178,6 +178,40 @@ try {
           path: resolve(out, `geometry-${count}-${width}-${theme}.png`),
           animations: "disabled",
         });
+        await page
+          .getByRole("button", { name: "Lancer le calcul", exact: true })
+          .click();
+        await expect(page.locator(".wall-study-status")).toContainText(
+          "Calcul actualisé",
+          { timeout: 120000 },
+        );
+        await page
+          .getByRole("button", { name: "Fermer les résultats", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "Plan de ferraillage", exact: true })
+          .click();
+        const select = page.getByRole("combobox", {
+          name: "Planche de ferraillage",
+          exact: true,
+        });
+        await expect(select.locator("option")).toHaveCount(count + 1);
+        await page.screenshot({
+          path: resolve(out, `plan-${count}-${width}-${theme}.png`),
+          animations: "disabled",
+        });
+        await select.selectOption(String(count));
+        await page.screenshot({
+          path: resolve(out, `plan-last-${count}-${width}-${theme}.png`),
+          animations: "disabled",
+        });
+        await page
+          .getByRole("region", {
+            name: "Schéma du voile BA et de ses nappes",
+            exact: true,
+          })
+          .getByRole("button", { name: "Géométrie", exact: true })
+          .click();
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -210,6 +244,14 @@ try {
     expect(await pdf.failure()).toBeNull();
     const path = resolve(out, `note-voile-VR-0${count}.pdf`);
     await pdf.saveAs(path);
+    const info = execFileSync(
+      "pdfinfo",
+      ["-f", "1", "-l", "100", "-box", path],
+      { encoding: "utf8" },
+    );
+    expect((info.match(/size:\s+841\.89 x 595\.28/g) || []).length).toBe(
+      count + 1,
+    );
     const prose = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
     expect(prose).not.toMatch(
       /\b(skill|moteur|adaptateur|Jean Roux|implémentation)\b|Source pédagogique|cours pp|du cours/i,

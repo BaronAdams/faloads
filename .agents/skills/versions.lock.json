@@ -389,11 +389,11 @@
         "ec1-calcul-au-vent",
         "ec2-poutre-complet"
       ],
-      "content_sha256": "949cd7ac990d295ea171054a1f1a356fb7fc478f935703f2190eeb7d2cc91ab1",
+      "content_sha256": "d7439f285a866a57357d3e91386d4849266a86b9f11d210331d79a94d459943a",
       "files": {
         "SKILL.md": {
-          "sha256": "5139bb347dd4aad6c294f3588f1f9d067e585b70b814798340c515578d353a24",
-          "bytes": 8744
+          "sha256": "f05d616157fc5e32250144978a9f20fee841b6432ad8424aa3546039fa89c90d",
+          "bytes": 10011
         },
         "examples/chainage-CH.json": {
           "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",

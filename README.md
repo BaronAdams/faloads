@@ -40,7 +40,7 @@ Le projet [Semelle](docs/semelle.md) vérifie la portance, le glissement drainé
 
 Le [Mur de soutènement BA](docs/soutenement.md) propose quatre géométries, la vérification géotechnique préalable, les sections EC2 et une note détaillée. Son domaine statique drainé et les compléments nécessaires, notamment pour les contreforts, sont explicités.
 
-Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Le Voile peut comprendre un ou plusieurs raidisseurs transversaux participants, avec géométrie illustrée et contrôle distinct des maintiens latéraux. Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
+Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Le Voile peut comprendre un ou plusieurs raidisseurs transversaux participants, avec géométrie illustrée, contrôle distinct des maintiens latéraux et plans de ferraillage cotés. Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
 
 ## Builds GitHub Actions
 

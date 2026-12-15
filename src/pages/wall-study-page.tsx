@@ -2,7 +2,9 @@ import { WallStudyResults } from "@/components/wall-study-results";
 import { WallStiffenersEditor } from "@/components/wall-stiffeners-editor";
 import { GeometryChoice } from "@/components/geometry-choice";
 import "@/styles/rc-design.css";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { wallPlans } from "@/domain/rc/wall-plans";
+import { WallPlanDrawing } from "@/components/wall-plan-drawing";
 import { Settings, Play, PanelRightOpen } from "lucide-react";
 import {
   wallStudySchema,
@@ -53,7 +55,7 @@ export function WallStudyPage({
   type: "wall" | "tie";
   project?: Project;
 }) {
-  const { drafts } = useWorkspace(),
+  const { drafts, workspace } = useWorkspace(),
     key = project?.id ?? type;
   const [model, setModel] = useState<WallStudyModel>(() => {
     const p = wallStudySchema.safeParse(drafts.get(key) ?? project?.data);
@@ -70,6 +72,7 @@ export function WallStudyPage({
     [edit, setEdit] = useState<WallStudyModel | null>(null),
     [results, setResults] = useState(false),
     [wallView, setWallView] = useState<"geometry" | "steel">("geometry"),
+    [planIndex, setPlanIndex] = useState(0),
     [migration, setMigration] = useState(
       type === "wall" &&
         !!project &&
@@ -80,6 +83,18 @@ export function WallStudyPage({
   }, [model, key, drafts, migration]);
   const calc = useRCCalculation(model),
     result = calc.fresh ? calc.result : undefined;
+  const plans = useMemo(
+    () =>
+      model.kind === "rc-wall" && result
+        ? wallPlans(model, result, {
+            project: name,
+            author: workspace.profile.name,
+            date: new Intl.DateTimeFormat("fr-FR").format(new Date()),
+          })
+        : [],
+    [model, result, name, workspace.profile.name],
+  );
+  const selectedPlan = plans[Math.min(planIndex, plans.length - 1)];
   function open(t: Tab = "geometry") {
     setTab(t);
     setEdit(structuredClone(model));
@@ -258,25 +273,39 @@ export function WallStudyPage({
           }
           controls={
             <div className="row-actions">
-              {model.kind === "rc-wall" &&
-                !!model.geometry.stiffeners?.length && (
-                  <>
-                    <Button
-                      variant={wallView === "geometry" ? "secondary" : "ghost"}
-                      aria-pressed={wallView === "geometry"}
-                      onClick={() => setWallView("geometry")}
-                    >
-                      Géométrie
-                    </Button>
-                    <Button
-                      variant={wallView === "steel" ? "secondary" : "ghost"}
-                      aria-pressed={wallView === "steel"}
-                      onClick={() => setWallView("steel")}
-                    >
-                      Ferraillage
-                    </Button>
-                  </>
-                )}
+              {model.kind === "rc-wall" && (
+                <>
+                  <Button
+                    variant={wallView === "geometry" ? "secondary" : "ghost"}
+                    aria-pressed={wallView === "geometry"}
+                    onClick={() => setWallView("geometry")}
+                  >
+                    Géométrie
+                  </Button>
+                  <Button
+                    variant={wallView === "steel" ? "secondary" : "ghost"}
+                    aria-pressed={wallView === "steel"}
+                    disabled={!result}
+                    onClick={() => setWallView("steel")}
+                  >
+                    Plan de ferraillage
+                  </Button>
+                </>
+              )}
+              {wallView === "steel" && selectedPlan && (
+                <select
+                  className="wall-plan-selector"
+                  aria-label="Planche de ferraillage"
+                  value={Math.min(planIndex, plans.length - 1)}
+                  onChange={(e) => setPlanIndex(Number(e.target.value))}
+                >
+                  {plans.map((p, i) => (
+                    <option key={p.number} value={i}>
+                      {p.number} · {p.title}
+                    </option>
+                  ))}
+                </select>
+              )}
               <Button variant="secondary" onClick={() => open()}>
                 <Settings size={16} />
                 Paramètres
@@ -288,7 +317,11 @@ export function WallStudyPage({
             </div>
           }
         >
-          <WallStudyDrawing model={model} result={result} view={wallView} />
+          {wallView === "steel" && selectedPlan ? (
+            <WallPlanDrawing plan={selectedPlan} />
+          ) : (
+            <WallStudyDrawing model={model} result={result} view="geometry" />
+          )}
         </Playground>
         {!result && (
           <p className="wall-study-caption">

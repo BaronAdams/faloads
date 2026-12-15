@@ -178,3 +178,28 @@
   width: 100%;
   height: auto;
 }
+
+.wall-plan-selector {
+  min-width: 0;
+  max-width: 260px;
+  width: 260px;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+}
+.wall-plan-selector:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .wall-plan-selector {
+    width: 98px;
+    min-height: 44px;
+  }
+}
