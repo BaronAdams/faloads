@@ -32,6 +32,12 @@ Le skill Voile 2.0.1 précise le contrat graphique issu de la coupe ADETS p.266,
 
 Le bouton « Plan de ferraillage » et son sélecteur affichent ces planches dans le workspace ; un résultat périmé ne donne accès à aucun ancien plan. Les [exemples et extraits](voile-raidisseurs-exemple/README.md) couvrent un voile rectangulaire ainsi que les cas à un et trois raidisseurs. Validation : build React réussi, 260 tests TypeScript, 14 parcours ciblés desktop/mobile ; les quatre parcours de raidisseurs sont rejoués après finition. Les trois notes et les planches sont contrôlées sous CSP Tauri, avec inspection visuelle des rendus PDF et captures claires/sombres. Aucun calcul numérique de résistance n’est modifié par cette révision. Vérifier le statut des workflows du commit publié avant d’annoncer un installateur disponible.
 
+## Grande vue de dessus des voiles avec raidisseurs
+
+Les nouvelles notes ajoutent en premier BA-VE, une planche commune à grande échelle de toutes les nappes du voile et des raidisseurs. Les planches locales BA-V01 et suivantes gardent leurs numéros. `wall-top-plan.ts` compose cette vue à partir des contours et armatures partagés de `wall-plans.ts` ; les calculs restent inchangés. Les [exemples VT-01 en T et VU-01 en U](voiles-T-et-U/README.md) répondent aux deux dispositions demandées : raidisseur centré à une extrémité, puis deux retours du même côté aux extrémités. Les jonctions J restent à justifier.
+
+Validation de cette révision : 262 tests TypeScript, quatre parcours de raidisseurs desktop/mobile, captures claires/sombres, export des deux exemples sous CSP Tauri et relecture des PDF. Le manifeste reste à 15 skills et 192 fichiers ; le skill Voile est en 2.0.2. Les workflows du commit publié doivent être vérifiés séparément. Sur la révision précédente 1463ca5, Check React/Rust, Windows, Linux et Android ont abouti ; macOS n’a pas obtenu de runner et le job iOS n’a pas abouti. Ne pas présenter tous les installateurs comme disponibles.
+
 ## Murs de soutènement
 
 Voir [Mur de soutènement BA](soutenement.md) pour les deux nouveaux skills sourcés Cerema/ADETS, les quatre types et le modèle `rc-retaining`. Les nouvelles études passent par la vérification géotechnique avant le BA ; les anciennes estimations sont conservées. Le domaine intégré est statique drainé hors nappe. Les contreforts disposent d’enveloppes de sections ; leurs bielles-tirants et nœuds ne sont pas validés automatiquement. Les paramètres de sol sont interprétés par l’utilisateur, et les références externes restent déclaratives.

@@ -30,3 +30,5 @@ Les planches A4 paysage partagent le cartouche des autres projets BA. Elles comp
 - [Vue de la planche du voile avec trois raidisseurs](plan-voile-VR-03.png)
 
 Les extraits conservent la pagination de leur note d’origine. Les notes complètes ci-dessus ont été régénérées avec ces plans ; les nappes proviennent des calculs de chaque exemple, sans reprise des diamètres ou du treillis de l’ouvrage de référence.
+
+Les [exemples en T centré et en U](../voiles-T-et-U/README.md) présentent la grande planche commune BA-VE ajoutée ensuite. Les PDF VR-01/VR-03 de cette page conservent les exports de la révision précédente ; les nouvelles notes avec raidisseurs ajoutent BA-VE en premier, avant les planches locales.

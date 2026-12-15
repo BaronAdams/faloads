@@ -1,0 +1,12 @@
+# Vues de dessus des voiles en T et en U
+
+Deux exemples fictifs calculés dans CaliSigma Structural : voile principal de 4,00 m, épaisseur 0,20 m et hauteur 3,00 m ; raidisseurs de longueur totale 1,60 m, épaisseur 0,20 m et même hauteur.
+
+- **VT-01, section en T** : un raidisseur à l’extrémité x = 0, développé des deux côtés du voile. L’axe du voile partage sa longueur en deux parties de 0,80 m. [Vue de dessus PDF](vue-dessus-voile-T.pdf), [toutes les planches](planches-voile-T.pdf) et [données](VT-01.json).
+- **VU-01, section en U** : deux raidisseurs aux extrémités x = 0 et x = 3,80 m, développés du même côté. La vue en plan forme un U ; l’espace intérieur libre mesure 3,60 × 1,40 m. [Vue de dessus PDF](vue-dessus-voile-U.pdf), [toutes les planches](planches-voile-U.pdf) et [données](VU-01.json).
+
+La planche BA-VE réunit le contour du béton et les nappes de toutes les parties. Les points rouges montrent les barres verticales coupées ; les traits bleus projettent les barres horizontales. L’axe du voile, les cotes, les repères et les diamètres/espacements par parement sont indiqués. Les plans locaux complètent cette vue commune.
+
+Les rives, jonctions J, ligatures, ancrages et recouvrements non dimensionnés restent explicitement à justifier. Les PDF ne constituent pas une validation d’exécution. Les extraits conservent la pagination de la note d’origine.
+
+Dans l’application : après calcul, ouvrir **Plan de ferraillage**, puis sélectionner **BA-VE**. Dans la note, l’étape **Plans de ferraillage** joint la vue d’ensemble avant les planches locales.

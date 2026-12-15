@@ -1,6 +1,7 @@
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import { drawing, scaleFor, type PlanMetadata, type RCPlan } from "./plans";
+import { wallTopPlan } from "./wall-top-plan";
 
 type Rect = { x: number; y: number; w: number; h: number };
 type D = ReturnType<typeof drawing>;
@@ -92,6 +93,46 @@ function sampled(values: number[], max = 48) {
     { length: max },
     (_, i) => values[Math.round((i * (values.length - 1)) / (max - 1))],
   );
+}
+export function wallPlanReinforcement(
+  rects: Rect[],
+  r: RCResult,
+  c: number,
+  max = 128,
+) {
+  const s = r.reinforcement;
+  const dots = new Map<string, [number, number]>(),
+    lines: [number, number][][] = [];
+  rects.forEach((rect, i) => {
+    const alongX = i === 0,
+      a = c + s.phi_mm / 2000,
+      ah = c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000;
+    const long = alongX ? rect.w : rect.h,
+      thick = alongX ? rect.h : rect.w;
+    for (const at of sampled(
+      wallBarPositions(long, a, s.spacing_cm / 100),
+      max,
+    ))
+      for (const face of [a, thick - a]) {
+        const q: [number, number] = alongX
+          ? [rect.x + at, rect.y + face]
+          : [rect.x + face, rect.y + at];
+        dots.set(q.map((v) => v.toFixed(7)).join(","), q);
+      }
+    for (const face of [ah, thick - ah])
+      lines.push(
+        alongX
+          ? [
+              [rect.x + c, rect.y + face],
+              [rect.x + rect.w - c, rect.y + face],
+            ]
+          : [
+              [rect.x + face, rect.y + c],
+              [rect.x + face, rect.y + rect.h - c],
+            ],
+      );
+  });
+  return { vertical: [...dots.values()], horizontal: lines };
 }
 function vdim(d: D, x: number, y: number, h: number, label: string) {
   d.line(
@@ -218,38 +259,12 @@ function section(
     2.2,
   );
   for (const edge of wallPlanBoundary(rects)) d.line(edge.map(p));
-  const dots = new Map<string, [number, number]>();
-  function mesh(rect: Rect, alongX: boolean) {
-    const a = c + s.phi_mm / 2000,
-      ah = c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000;
-    const long = alongX ? rect.w : rect.h,
-      thick = alongX ? rect.h : rect.w;
-    const positions = sampled(wallBarPositions(long, a, s.spacing_cm / 100));
-    for (const at of positions)
-      for (const face of [a, thick - a]) {
-        const q: [number, number] = alongX
-          ? [rect.x + at, rect.y + face]
-          : [rect.x + face, rect.y + at];
-        dots.set(q.map((v) => v.toFixed(7)).join(","), p(q));
-      }
-    for (const face of [ah, thick - ah])
-      d.line(
-        (alongX
-          ? [
-              [rect.x + c, rect.y + face],
-              [rect.x + rect.w - c, rect.y + face],
-            ]
-          : [
-              [rect.x + face, rect.y + c],
-              [rect.x + face, rect.y + rect.h - c],
-            ]
-        ).map(p),
-        horizontal,
-      );
+  const steel = wallPlanReinforcement(rects, r, c, 48);
+  for (const line of steel.horizontal) d.line(line.map(p), horizontal);
+  for (const point of steel.vertical) {
+    const at = p(point);
+    d.circle(at[0], at[1], 0.45, vertical);
   }
-  if (index < 0) rects.forEach((rect, i) => mesh(rect, i === 0));
-  else mesh(rects[0], true);
-  for (const pt of dots.values()) d.circle(pt[0], pt[1], 0.45, vertical);
   d.dim(x, x + (length * 1000) / ratio, 171, `${f(length)} m`);
   if (index < 0) {
     const labels = (g.stiffeners ?? [])
@@ -429,7 +444,15 @@ export function wallPlans(
     throw Error("Calcul de voile actualisé nécessaire pour établir le plan.");
   const all = wallPlanRectangles(m),
     g = m.geometry;
-  const result: RCPlan[] = [];
+  const result: RCPlan[] = g.stiffeners?.length
+    ? [
+        wallTopPlan(m, r, meta, {
+          rects: all,
+          boundary: wallPlanBoundary(all),
+          steel: wallPlanReinforcement(all, r, m.detailing.cnom_mm / 1000),
+        }),
+      ]
+    : [];
   for (let i = -1; i < (g.stiffeners?.length ?? 0); i++) {
     const st = i < 0 ? undefined : g.stiffeners![i],
       id = st ? `R${i + 1}` : "V";

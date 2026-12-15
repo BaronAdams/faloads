@@ -31,6 +31,7 @@ it("uses calculated bars on both directions and a separate titled sheet for ever
   const r = compute(multi),
     plans = wallPlans(multi, r, meta);
   expect(plans.map((p) => p.number)).toEqual([
+    "BA-VE",
     "BA-V01",
     "BA-V02",
     "BA-V03",
@@ -135,3 +136,45 @@ it("includes selectable real plan sheets in full and plan-only reports, leaving 
       .some((b) => b.kind === "plan"),
   ).toBe(false);
 });
+
+for (const [file, n] of [
+  ["VT-01", 1],
+  ["VU-01", 2],
+] as const)
+  it(`${file}: shows the complete section and both directions in the large ensemble plan`, () => {
+    const m = JSON.parse(
+      readFileSync(`docs/voiles-T-et-U/${file}.json`, "utf8"),
+    ) as RCWallModel;
+    const rects = wallPlanRectangles(m),
+      r = compute(m),
+      plans = wallPlans(m, r, meta);
+    expect(plans).toHaveLength(n + 2);
+    expect(plans[0].number).toBe("BA-VE");
+    if (n === 1) {
+      expect(rects[1].y).toBe(-0.8);
+      expect(rects[1].y + rects[1].h).toBe(0.8);
+    } else {
+      expect(rects[1].y).toBe(rects[2].y);
+      expect(rects[1].x).toBe(0);
+      expect(rects[2].x + rects[2].w).toBe(4);
+    }
+    const plan = plans[0],
+      labels = plan.items
+        .filter((v) => v.kind === "text")
+        .map((v) => v.text)
+        .join(" ");
+    expect(labels).toContain("1:25");
+    expect(labels).toContain("R1");
+    if (n === 2) {
+      expect(labels).toContain("R2");
+      expect(labels).toContain("3,6 m libres");
+      expect(labels).toContain("1,4 m libres");
+    }
+    expect(
+      plan.items.filter((v) => v.kind === "circle" && v.layer === "STEEL")
+        .length,
+    ).toBeGreaterThan(45);
+    expect(
+      plan.items.filter((v) => v.kind === "line" && v.layer === "COMPRESSION"),
+    ).toHaveLength((n + 1) * 2);
+  });

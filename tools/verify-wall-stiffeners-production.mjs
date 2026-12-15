@@ -69,15 +69,46 @@ try {
   await page.goto(url);
   await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
-  for (const count of [1, 3]) {
+  const fixtures =
+    process.env.RC_AUDIT_EXAMPLES === "tu"
+      ? [
+          {
+            count: 1,
+            code: "VT-01",
+            file: "docs/voiles-T-et-U/VT-01.json",
+            single: false,
+          },
+          {
+            count: 2,
+            code: "VU-01",
+            file: "docs/voiles-T-et-U/VU-01.json",
+            single: false,
+          },
+        ]
+      : [
+          {
+            count: 1,
+            code: "VR-01",
+            file: ".agents/skills/ec2-voile/examples/voile-raidisseurs.json",
+            single: true,
+          },
+          {
+            count: 3,
+            code: "VR-03",
+            file: ".agents/skills/ec2-voile/examples/voile-raidisseurs.json",
+            single: false,
+          },
+        ];
+  for (const [caseIndex, fixture] of fixtures.entries()) {
+    const { count, code } = fixture;
     await page.goto(`${url}/#/new/wall`);
     await page
       .getByLabel("Nom du projet", { exact: true })
-      .fill(`Voile VR-0${count} avec raidisseurs`);
+      .fill(`Voile ${code} avec raidisseurs`);
     await page
       .getByRole("button", { name: "Créer l’étude", exact: true })
       .click();
-    if (count === 1)
+    if (caseIndex === 0)
       await page
         .getByRole("button", { name: "Explorer librement", exact: true })
         .click();
@@ -89,14 +120,10 @@ try {
               ?.projects.length,
         ),
       )
-      .toBe(count === 1 ? 1 : 2);
-    const model = JSON.parse(
-      readFileSync(
-        ".agents/skills/ec2-voile/examples/voile-raidisseurs.json",
-        "utf8",
-      ),
-    );
-    if (count === 1) model.geometry.stiffeners = [model.geometry.stiffeners[2]];
+      .toBe(caseIndex + 1);
+    const model = JSON.parse(readFileSync(fixture.file, "utf8"));
+    if (fixture.single)
+      model.geometry.stiffeners = [model.geometry.stiffeners[2]];
     await page.evaluate((model) => {
       const key = "structcalc.workspace.v1",
         state = JSON.parse(localStorage.getItem(key));
@@ -107,7 +134,7 @@ try {
       localStorage.setItem(key, JSON.stringify(state));
     }, model);
     writeFileSync(
-      resolve(out, `voile-VR-0${count}.json`),
+      resolve(out, `voile-${code}.json`),
       JSON.stringify(model, null, 2) + "\n",
     );
     await page.reload();
@@ -195,12 +222,12 @@ try {
           name: "Planche de ferraillage",
           exact: true,
         });
-        await expect(select.locator("option")).toHaveCount(count + 1);
+        await expect(select.locator("option")).toHaveCount(count + 2);
         await page.screenshot({
           path: resolve(out, `plan-${count}-${width}-${theme}.png`),
           animations: "disabled",
         });
-        await select.selectOption(String(count));
+        await select.selectOption(String(count + 1));
         await page.screenshot({
           path: resolve(out, `plan-last-${count}-${width}-${theme}.png`),
           animations: "disabled",
@@ -242,7 +269,7 @@ try {
       throw error;
     });
     expect(await pdf.failure()).toBeNull();
-    const path = resolve(out, `note-voile-VR-0${count}.pdf`);
+    const path = resolve(out, `note-voile-${code}.pdf`);
     await pdf.saveAs(path);
     const info = execFileSync(
       "pdfinfo",
@@ -250,7 +277,7 @@ try {
       { encoding: "utf8" },
     );
     expect((info.match(/size:\s+841\.89 x 595\.28/g) || []).length).toBe(
-      count + 1,
+      count + 2,
     );
     const prose = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
     expect(prose).not.toMatch(

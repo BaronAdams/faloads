@@ -1,7 +1,7 @@
 ---
 name: ec2-voile
 metadata:
-  version: 2.0.1
+  version: 2.0.2
 description: Dimensionner un voile plein avec raidisseurs transversaux participants par bandes selon EC2, vérifier compression et second ordre local, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
 ---
 
@@ -58,3 +58,5 @@ Script : [chainage_ec2.py](scripts/chainage_ec2.py). Pour les minima en cm²/m, 
 L’exemple de la p.266 inspire l’organisation de la coupe horizontale : deux nappes, repères, rives et jonctions. Les plans CaliSigma doivent présenter l’élévation, la coupe horizontale complète (rectangulaire, en T ou avec plusieurs raidisseurs), une coupe agrandie des couches V/H et la nomenclature réelle par parement, avec cotes, échelles et cartouche. Une planche propre à chaque raidisseur rend ses nappes lisibles. Les symboles répétés peuvent être échantillonnés sur un schéma dense ; les espacements inscrits restent ceux du calcul. Les intersections ne créent pas de face de béton fictive.
 
 Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. L’application dimensionne des nappes de barres HA ; leur diamètre et espacement sont issus du résultat actualisé. Les renforts de rive, ligatures/épingles, ancrages, recouvrements et jonctions non dimensionnés restent identifiés comme détails à justifier, sans diamètre ou longueur de façonnage fictifs. Les plans de raidisseurs représentent leur longueur participante ; la géométrie physique complète des jonctions reste à détailler. Un plan ne certifie pas une exécution ni une conformité globale.
+
+Avec des raidisseurs, joindre en premier une grande coupe horizontale d’ensemble sur une planche propre : contour uni du béton, nappes de toutes les parties, axe du voile, repères et dimensions. Un raidisseur centré à l’extrémité forme une section en T dont les demi-longueurs doivent être lisibles. Deux retours du même côté aux deux extrémités forment une section en U ; indiquer les dimensions intérieures libres. Les jonctions restent identifiées comme détails à justifier, sans transformer la répartition des nappes en dimensionnement automatique des nœuds. Les planches locales complètent cette vue, elles ne la remplacent pas.

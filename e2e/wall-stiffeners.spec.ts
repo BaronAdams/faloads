@@ -132,14 +132,14 @@ for (const count of [1, 3])
       .click();
     await expect(
       page.getByRole("img", {
-        name: "Plan de ferraillage BA-V01",
+        name: "Plan de ferraillage BA-VE",
         exact: true,
       }),
     ).toBeVisible();
     await expect
       .poll(() =>
         page
-          .getByRole("img", { name: "Plan de ferraillage BA-V01", exact: true })
+          .getByRole("img", { name: "Plan de ferraillage BA-VE", exact: true })
           .locator("text")
           .first()
           .evaluate((el) => getComputedStyle(el).fontSize),
@@ -149,8 +149,8 @@ for (const count of [1, 3])
       name: "Planche de ferraillage",
       exact: true,
     });
-    await expect(sheets.locator("option")).toHaveCount(count + 1);
-    await sheets.selectOption(String(count));
+    await expect(sheets.locator("option")).toHaveCount(count + 2);
+    await sheets.selectOption(String(count + 1));
     await expect(
       page.getByRole("img", {
         name: `Plan de ferraillage BA-V${String(count + 1).padStart(2, "0")}`,
