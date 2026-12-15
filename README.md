@@ -74,3 +74,5 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --lib --lo
 ```
 
 Les tests couvrent les références de calcul Dart, les solveurs, les interactions desktop/mobile et le stockage Rust. Le détail de l’architecture, des données et des signatures se trouve dans [`docs/tauri-migration.md`](docs/tauri-migration.md).
+
+Les audits PDF de production (`tools/verify-rc-production.mjs` et `tools/verify-retaining-production.mjs`) nécessitent Poppler (`pdftotext`, `pdfinfo` ; paquet `poppler-utils` sous Debian/Ubuntu). Le workflow installe ce prérequis. Les polices Arial privées de test sont préparées séparément par `node tools/test-arial.mjs --download` et ne sont pas distribuées dans l’application.
