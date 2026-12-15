@@ -16,6 +16,10 @@ Les notes partagent une rédaction orientée utilisateur, sans vocabulaire de d�
 
 Validation locale de cette révision : 252 tests TypeScript, 87 tests Python et les références indépendantes ; 32 parcours ciblés desktop/mobile, puis les parcours de finition concernés. Les exports de Poutre, Poteau, Voile, Chaînage, Semelle et des quatre types de soutènement ont été vérifiés hors réseau sous CSP Tauri. Les PDF exemples MS-01 (18 pages) et S2 (12 pages), son extrait et sa planche sont régénérés. Ces validations locales ne préjugent pas du statut des workflows GitHub du commit publié.
 
+## Figures et implantation dans le sol
+
+Les [figures de géométrie](geometries-illustrees/README.md) des semelles sont redessinées selon une projection cohérente. Les quatre liaisons du Voile sont sélectionnées sur figures, dans le même domaine de voile plein rectangulaire. La note de semelle montre son implantation et sa couche d’assise dans une coupe rapprochée, à côté du profil complet. Cette révision conserve 12 pages pour S2 ; validation locale : 254 tests TypeScript, 16 parcours ciblés desktop/mobile, captures claires/sombres et export hors réseau sous CSP Tauri. Les formules et les skills métier sont inchangés.
+
 ## Murs de soutènement
 
 Voir [Mur de soutènement BA](soutenement.md) pour les deux nouveaux skills sourcés Cerema/ADETS, les quatre types et le modèle `rc-retaining`. Les nouvelles études passent par la vérification géotechnique avant le BA ; les anciennes estimations sont conservées. Le domaine intégré est statique drainé hors nappe. Les contreforts disposent d’enveloppes de sections ; leurs bielles-tirants et nœuds ne sont pas validés automatiquement. Les paramètres de sol sont interprétés par l’utilisateur, et les références externes restent déclaratives.

@@ -1,4 +1,5 @@
 import { WallStudyResults } from "@/components/wall-study-results";
+import { GeometryChoice } from "@/components/geometry-choice";
 import "@/styles/rc-design.css";
 import { useEffect, useState } from "react";
 import { Settings, Play, PanelRightOpen } from "lucide-react";
@@ -336,26 +337,21 @@ export function WallStudyPage({
                           }
                         />
                       </FormGrid>
-                      <Choice
+                      <GeometryChoice
                         label="Liaisons du voile"
                         value={e.geometry.support}
-                        options={[
-                          {
-                            value: "two",
-                            label: "Deux rives · haut et bas maintenus",
-                          },
-                          {
-                            value: "cantilever",
-                            label: "Console · encastré en pied",
-                          },
-                          { value: "three", label: "Trois rives · un retour" },
-                          {
-                            value: "four",
-                            label: "Quatre rives · deux retours",
-                          },
-                        ]}
+                        options={{
+                          two: "Deux rives · haut et bas maintenus",
+                          cantilever: "Console · encastré en pied",
+                          three: "Trois rives · un retour",
+                          four: "Quatre rives · deux retours",
+                        }}
                         onChange={(support) => patch("geometry", { support })}
                       />
+                      <p className="hint">
+                        Traits bleus : rives maintenues hors du plan. Hachures :
+                        encastrement en pied.
+                      </p>
                       {["three", "four"].includes(e.geometry.support) && (
                         <>
                           <Label className="switch-field">

@@ -16,7 +16,7 @@ Dans la vue Structure, choisissez la combinaison de charges et la coupe. La vue 
 
 ## Terrain et sondages
 
-Saisir les couches dans l’ordre, avec leur épaisseur, leur nature, leur poids volumique et les valeurs représentatives des essais. La note affiche les intervalles, la référence de chaque essai et une coupe colorée à la profondeur de la base. Les paramètres équivalents et les facteurs de calcul sont renseignés séparément après interprétation du sondage. Les notes complètes donnent les opérandes numériques de chaque comparaison calculée. Voir [l’exemple S2](semelle-exemple/README.md).
+Saisir les couches dans l’ordre, avec leur épaisseur, leur nature, leur poids volumique et les valeurs représentatives des essais. La note affiche les intervalles et la référence de chaque essai. La coupe rapprochée représente la semelle enfouie, son épaisseur et la profondeur D de sa base ; le profil complet reste visible à côté. Les deux échelles de profondeur sont indiquées et les largeurs sont schématiques. La couche située sous la base est repérée ; une assise hors du profil renseigné est signalée. Ce repérage ne remplace pas l’interprétation géotechnique. Les paramètres équivalents et les facteurs de calcul sont renseignés séparément après interprétation du sondage. Les notes complètes donnent les opérandes numériques de chaque comparaison calculée. Voir [l’exemple S2](semelle-exemple/README.md).
 
 ## Lecture
 

@@ -369,6 +369,7 @@ export function FoundationFields({
         <FoundationSoilEditor
           layers={f.soilLayers}
           depth={f.embedment}
+          footing={f}
           onChange={(soilLayers) => edit({ soilLayers })}
         />
         {reference(

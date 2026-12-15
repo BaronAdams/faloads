@@ -27,6 +27,8 @@ Les anciennes études sans configuration `wind` conservent explicitement leur fo
 
 Entrées : L, t, H en m ; liaisons et maintiens de rive ; NEd, M dans le plan, M hors plan et VEd directs, poids propre déjà inclus ; béton/acier ; fluage effectif ; enrobage, tolérance et granulats en mm ; diamètres autorisés.
 
+Les liaisons se choisissent sur quatre figures accessibles au clavier : deux rives, console, trois rives et quatre rives. Les traits bleus désignent les rives maintenues hors du plan ; les hachures indiquent le pied encastré. Le domaine reste celui du voile plein rectangulaire.
+
 Le moteur intègre la contrainte linéaire dans le plan sur des bandes et conserve ΣNi=N. La largeur respecte la limite de la méthode par bandes. Il calcule l0, l’élancement, les imperfections et la comparaison non armée du chapitre 12. Le moment minimal est un plancher sur le moment imparfait : les 20mm ne sont pas ajoutés deux fois. Chaque nomenclature est vérifiée en compatibilité des déformations dans l’épaisseur, avec son axe réel et son propre second ordre, par courbure ou rigidité nominale. Une rigidité NB≤NEd n’est pas acceptée.
 
 Les armatures sont symétriques sur les deux faces. La recherche minimise la section réelle parmi les diamètres et espacements admissibles, après contrôle de la place disponible, de l’enrobage de liaison et des minima/maxima. Le minimum horizontal est appliqué par face de manière conservative ; la réduction française nécessitant NRd6 n’est pas inventée. Le dessin identifie les deux directions et les faces A/B sans survol.

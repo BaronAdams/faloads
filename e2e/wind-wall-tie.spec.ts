@@ -82,6 +82,39 @@ test("wall designs offline, confirms edits, invalidates old results, and persist
   } else {
     await expect(editor).toHaveClass(/desktop-detail-dialog/);
   }
+  const supports = editor.getByRole("radiogroup", {
+    name: "Liaisons du voile",
+  });
+  await expect(supports.getByRole("radio")).toHaveCount(4);
+  await expect(
+    supports.getByRole("radio", {
+      name: "Deux rives · haut et bas maintenus",
+      exact: true,
+    }),
+  ).toBeChecked();
+  const three = supports.getByRole("radio", {
+    name: "Trois rives · un retour",
+    exact: true,
+  });
+  await three.click();
+  await expect(
+    editor.getByText("Retours solidaires et maintiens vérifiés", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await three.press("ArrowRight");
+  await expect(
+    supports.getByRole("radio", {
+      name: "Quatre rives · deux retours",
+      exact: true,
+    }),
+  ).toBeChecked();
+  await supports
+    .getByRole("radio", {
+      name: "Deux rives · haut et bas maintenus",
+      exact: true,
+    })
+    .click();
   await page.getByLabel("Longueur L", { exact: true }).fill("4.5");
   await capture(page, `${info.project.name}-voile-parametres`);
   await page

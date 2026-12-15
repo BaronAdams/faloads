@@ -4,14 +4,17 @@ import { FormGrid, Numeric } from "@/components/common";
 import { soilIntervals, type SoilLayer } from "@/domain/foundation-soil";
 import { foundationSoilSvg } from "@/domain/foundation-drawing";
 import { num } from "@/domain/foundation";
+import type { SoilFooting } from "@/domain/foundation-embedment-drawing";
 
 export function FoundationSoilEditor({
   layers,
   depth,
+  footing,
   onChange,
 }: {
   layers: SoilLayer[];
   depth: number;
+  footing?: SoilFooting;
   onChange: (layers: SoilLayer[]) => void;
 }) {
   const change = (index: number, patch: Partial<SoilLayer>) =>
@@ -136,10 +139,14 @@ export function FoundationSoilEditor({
         {layers.length > 0 && (
           <img
             className="w-full rounded-md"
-            alt="Coupe du terrain avec couleur et profondeur de chaque couche"
+            alt={
+              footing
+                ? "Semelle enfouie dans les couches du terrain, profondeur et couche d’assise"
+                : "Coupe du terrain avec couleur et profondeur de chaque couche"
+            }
             src={
               "data:image/svg+xml;charset=utf-8," +
-              encodeURIComponent(foundationSoilSvg(layers, depth))
+              encodeURIComponent(foundationSoilSvg(layers, depth, footing))
             }
           />
         )}

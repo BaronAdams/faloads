@@ -11,3 +11,5 @@ Les figures de choix de géométrie sont des boutons radio à clavier. Les types
 Semelle : G/Q caractéristiques pour les nouvelles études, enveloppes ELU/ELS automatiques. Les anciennes actions combinées restent inchangées jusqu’à une conversion explicite. Un changement des actions ou de la géométrie invalide les résultats et les confirmations géotechniques.
 
 Les notes PDF détaillent les calculs dans une langue professionnelle orientée utilisateur. La géométrie du mur précède le modèle mécanique. Polices Arial, mathématiques LaTeX, cartouches et format paysage des plans sont conservés.
+
+Les vignettes de semelles utilisent des volumes projetés selon une même axonométrie : faces parallèles, épaisseur visible et support posé sur le dessus. Les liaisons du Voile reprennent les cartes radio existantes, avec les quatre configurations du voile plein rectangulaire ; elles ne créent pas de nouveau type de section. La coupe de sol de semelle joint un détail d’implantation au profil complet, avec échelles verticales distinctes, largeurs schématiques et repérage de la couche sous la base.

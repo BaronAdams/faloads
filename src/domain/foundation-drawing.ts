@@ -1,4 +1,8 @@
 import { soilIntervals, type SoilLayer } from "./foundation-soil";
+import {
+  foundationEmbedmentSvg,
+  type SoilFooting,
+} from "./foundation-embedment-drawing";
 import { drawing, scaleFor, type PlanMetadata } from "./rc/plans";
 import { num, type Foundation, type design } from "./foundation";
 
@@ -323,7 +327,12 @@ export function foundationReinforcementPlan(
   return plate.plan;
 }
 
-export function foundationSoilSvg(layers: SoilLayer[], embedment: number) {
+export function foundationSoilSvg(
+  layers: SoilLayer[],
+  embedment: number,
+  footing?: SoilFooting,
+) {
+  if (footing) return foundationEmbedmentSvg(layers, embedment, footing);
   const rows = soilIntervals(layers);
   const depth = rows.at(-1)?.bottom ?? 0;
   if (!depth) return "";

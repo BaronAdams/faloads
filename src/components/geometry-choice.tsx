@@ -1,49 +1,21 @@
 import { CircleCheck } from "lucide-react";
+import {
+  FootingShape,
+  WallSupportShape,
+  type WallSupport,
+} from "./geometry-shapes";
 export type GeometryType =
-  "gravity" | "t" | "l" | "counterfort" | "isolee" | "filante";
+  "gravity" | "t" | "l" | "counterfort" | "isolee" | "filante" | WallSupport;
 function Shape({ type }: { type: GeometryType }) {
   if (type === "isolee" || type === "filante")
-    return (
-      <svg viewBox="0 0 160 92" aria-hidden="true">
-        <path
-          d="M22 72V84H138V72Z"
-          fill="var(--muted)"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        {type === "isolee" ? (
-          <>
-            <path
-              d="M28 62L62 42H134L100 62Z M28 62V72H100L134 52V42 M100 62V72"
-              fill="var(--muted)"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M69 48V15H88V48Z M88 15L99 9V42L88 48 M69 15L80 9H99"
-              fill="var(--accent)"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </>
-        ) : (
-          <>
-            <path
-              d="M22 62L60 36H138V52L100 78H22Z M22 62H100L138 36 M100 62V78"
-              fill="var(--muted)"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M58 58V25L101 5H117V38L74 64Z M58 25H74L117 5 M74 25V64"
-              fill="var(--accent)"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </>
-        )}
-      </svg>
-    );
+    return <FootingShape strip={type === "filante"} />;
+  if (
+    type === "cantilever" ||
+    type === "two" ||
+    type === "three" ||
+    type === "four"
+  )
+    return <WallSupportShape type={type} />;
   const l = type === "l",
     gravity = type === "gravity";
   return (

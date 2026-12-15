@@ -154,7 +154,7 @@ export function foundationSoilBlocks(f: Foundation): ReportBlock[] {
         shown(r.weight),
       ]),
     ),
-    { kind: "svg", svg: foundationSoilSvg(f.soilLayers, f.embedment) },
+    { kind: "svg", svg: foundationSoilSvg(f.soilLayers, f.embedment, f) },
     heading("Résultats des essais par couche"),
     table(
       [
