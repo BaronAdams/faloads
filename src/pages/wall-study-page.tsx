@@ -1,4 +1,5 @@
 import { WallStudyResults } from "@/components/wall-study-results";
+import { WallStiffenersEditor } from "@/components/wall-stiffeners-editor";
 import { GeometryChoice } from "@/components/geometry-choice";
 import "@/styles/rc-design.css";
 import { useEffect, useState } from "react";
@@ -68,6 +69,7 @@ export function WallStudyPage({
     [tab, setTab] = useState<Tab>("geometry"),
     [edit, setEdit] = useState<WallStudyModel | null>(null),
     [results, setResults] = useState(false),
+    [wallView, setWallView] = useState<"geometry" | "steel">("geometry"),
     [migration, setMigration] = useState(
       type === "wall" &&
         !!project &&
@@ -106,7 +108,34 @@ export function WallStudyPage({
   ) {
     setEdit((old) =>
       old
-        ? ({ ...old, [section]: { ...old[section], ...p } } as WallStudyModel)
+        ? ({
+            ...old,
+            [section]: { ...old[section], ...p },
+            ...(old.kind === "rc-wall" &&
+            old.geometry.stiffeners?.length &&
+            section === "loads"
+              ? {
+                  geometry: { ...old.geometry, stiffenerLoadsConfirmed: false },
+                }
+              : {}),
+            ...(old.kind === "rc-wall" &&
+            old.geometry.stiffeners?.length &&
+            section === "geometry" &&
+            ["length_m", "thickness_m", "height_m"].some((k) => k in p)
+              ? {
+                  geometry: {
+                    ...old.geometry,
+                    ...p,
+                    stiffenerLoadsConfirmed: false,
+                    stiffeners: old.geometry.stiffeners.map((r) => ({
+                      ...r,
+                      connectionConfirmed: false,
+                      restraintConfirmed: false,
+                    })),
+                  },
+                }
+              : {}),
+          } as WallStudyModel)
         : old,
     );
   }
@@ -229,6 +258,25 @@ export function WallStudyPage({
           }
           controls={
             <div className="row-actions">
+              {model.kind === "rc-wall" &&
+                !!model.geometry.stiffeners?.length && (
+                  <>
+                    <Button
+                      variant={wallView === "geometry" ? "secondary" : "ghost"}
+                      aria-pressed={wallView === "geometry"}
+                      onClick={() => setWallView("geometry")}
+                    >
+                      Géométrie
+                    </Button>
+                    <Button
+                      variant={wallView === "steel" ? "secondary" : "ghost"}
+                      aria-pressed={wallView === "steel"}
+                      onClick={() => setWallView("steel")}
+                    >
+                      Ferraillage
+                    </Button>
+                  </>
+                )}
               <Button variant="secondary" onClick={() => open()}>
                 <Settings size={16} />
                 Paramètres
@@ -240,7 +288,7 @@ export function WallStudyPage({
             </div>
           }
         >
-          <WallStudyDrawing model={model} result={result} />
+          <WallStudyDrawing model={model} result={result} view={wallView} />
         </Playground>
         {!result && (
           <p className="wall-study-caption">
@@ -304,7 +352,15 @@ export function WallStudyPage({
                 <>
                   {e.kind === "rc-wall" ? (
                     <>
-                      <h3>Voile plein rectangulaire</h3>
+                      <h3>
+                        {e.geometry.stiffeners?.length
+                          ? "Voile principal et raidisseurs"
+                          : "Voile plein rectangulaire"}
+                      </h3>
+                      <WallStiffenersEditor
+                        geometry={e.geometry}
+                        onChange={(p) => patch("geometry", p)}
+                      />
                       <FormGrid>
                         <Numeric
                           label="Longueur L"
@@ -343,14 +399,20 @@ export function WallStudyPage({
                         options={{
                           two: "Deux rives · haut et bas maintenus",
                           cantilever: "Console · encastré en pied",
-                          three: "Trois rives · un retour",
-                          four: "Quatre rives · deux retours",
+                          ...(!e.geometry.stiffeners?.length
+                            ? {
+                                three: "Trois rives · un retour",
+                                four: "Quatre rives · deux retours",
+                              }
+                            : {}),
                         }}
                         onChange={(support) => patch("geometry", { support })}
                       />
                       <p className="hint">
                         Traits bleus : rives maintenues hors du plan. Hachures :
                         encastrement en pied.
+                        {!e.geometry.stiffeners?.length &&
+                          " Les retours de rive servent ici au maintien latéral. Décrivez les raidisseurs pour inclure leur section résistante."}
                       </p>
                       {["three", "four"].includes(e.geometry.support) && (
                         <>
@@ -483,6 +545,8 @@ export function WallStudyPage({
                       }
                       unit="kN"
                       value={e.loads.NEd_kN}
+                      min={e.kind === "rc-wall" ? -1e5 : 0}
+                      max={e.kind === "rc-wall" ? 1e6 : 1e5}
                       onChange={(NEd_kN) => patch("loads", { NEd_kN })}
                     />
                     {e.kind === "rc-wall" && (
@@ -490,6 +554,8 @@ export function WallStudyPage({
                         <Numeric
                           label="Moment dans le plan M∥"
                           unit="kN·m"
+                          min={-1e6}
+                          max={1e6}
                           value={e.loads.MEd_in_kNm}
                           onChange={(MEd_in_kNm) =>
                             patch("loads", { MEd_in_kNm })
@@ -498,6 +564,8 @@ export function WallStudyPage({
                         <Numeric
                           label="Moment hors plan M⊥"
                           unit="kN·m"
+                          min={-1e6}
+                          max={1e6}
                           value={e.loads.MEd_out_kNm}
                           onChange={(MEd_out_kNm) =>
                             patch("loads", { MEd_out_kNm })
@@ -512,6 +580,49 @@ export function WallStudyPage({
                       </>
                     )}
                   </FormGrid>
+                  {e.kind === "rc-wall" && !!e.geometry.stiffeners?.length && (
+                    <>
+                      <Choice
+                        label="Référence des moments"
+                        value={e.geometry.stiffenerMomentReference ?? "wall"}
+                        options={[
+                          {
+                            value: "wall",
+                            label: "Centre du voile principal · x = L/2, y = 0",
+                          },
+                          {
+                            value: "section",
+                            label: "Centre G de la section composée",
+                          },
+                        ]}
+                        onChange={(ref) =>
+                          patch("geometry", {
+                            stiffenerMomentReference: ref,
+                            stiffenerLoadsConfirmed: false,
+                          })
+                        }
+                      />
+                      <p className="hint">
+                        +M∥ comprime vers +x, +M⊥ vers la face A (+y). Le
+                        transport au centre G est automatique si les moments
+                        sont fournis au centre du voile principal. Inclure les
+                        poids propres du voile et des raidisseurs dans NEd.
+                      </p>
+                      <label className="wall-stiffener-check">
+                        <input
+                          type="checkbox"
+                          checked={!!e.geometry.stiffenerLoadsConfirmed}
+                          onChange={(ev) =>
+                            patch("geometry", {
+                              stiffenerLoadsConfirmed: ev.target.checked,
+                            })
+                          }
+                        />
+                        Efforts et poids propres confirmés pour le voile et ses
+                        raidisseurs
+                      </label>
+                    </>
+                  )}
                   {e.kind === "rc-tie" && (
                     <Notice>
                       Pour un tirant de robustesse calculé, l’effort de traction

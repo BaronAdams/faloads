@@ -89,6 +89,13 @@ export function WallStudyResults({ result: r }: { result: RCResult }) {
         (wall ? (
           <>
             <ResultSection title="Stabilité et bandes">
+              {r.geometry.section && (
+                <p className="hint">
+                  Les valeurs ci-dessous concernent le voile principal. Les
+                  raidisseurs et l’enveloppe uniforme de ferraillage sont
+                  détaillés par élément.
+                </p>
+              )}
               <ResultTable
                 headers={["Paramètre", "Valeur"]}
                 rows={[
@@ -103,11 +110,50 @@ export function WallStudyResults({ result: r }: { result: RCResult }) {
                   ],
                 ]}
               />
+              {r.geometry.section && (
+                <Disclosure title="Section composée et raidisseurs">
+                  <ResultTable
+                    headers={["Paramètre", "Valeur"]}
+                    rows={[
+                      [
+                        "Aire de béton",
+                        `${fmt(r.geometry.section.area_m2, 4)} m²`,
+                      ],
+                      ["Centre G · x", `${fmt(r.geometry.section.gx_m, 3)} m`],
+                      ["Centre G · y", `${fmt(r.geometry.section.gy_m, 3)} m`],
+                      [
+                        "Inertie Iyy",
+                        `${fmt(r.geometry.section.Iyy_m4, 5)} m⁴`,
+                      ],
+                      [
+                        "Inertie Ixx",
+                        `${fmt(r.geometry.section.Ixx_m4, 5)} m⁴`,
+                      ],
+                    ]}
+                  />
+                  <ResultTable
+                    headers={["Élément", "N · kN", "l₀ · m", "λ"]}
+                    rows={r.geometry.section.parts.map((p: any) => [
+                      p.name,
+                      p.NEd_kN,
+                      p.l0_m,
+                      p.lambda_,
+                    ])}
+                  />
+                  <ResultTable
+                    headers={["Raidisseur", "Maintien latéral"]}
+                    rows={r.geometry.section.stiffeners.map((s: any) => [
+                      s.name,
+                      s.restraint_used ? "Retenu" : "Non retenu",
+                    ])}
+                  />
+                </Disclosure>
+              )}
               <Disclosure title="Détail des efforts et résistances par bande">
                 <ResultTable
                   headers={["Bande", "N · kN", "MEd · kN·m", "MRd · kN·m"]}
                   rows={r.strips.map((v: any) => [
-                    v.index,
+                    v.element ? `${v.index} · ${v.element}` : v.index,
                     v.NEd_kN,
                     v.MEd_kNm,
                     v.capacity.MRd_kNm,

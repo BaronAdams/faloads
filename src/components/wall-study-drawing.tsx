@@ -2,13 +2,16 @@ import type { RCWallModel, WallStudyModel } from "@/domain/rc/wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import { useCanvasGeometry } from "./playground";
 import { fmt } from "@/lib/utils";
+import { wallStiffeningSvg } from "@/domain/rc/wall-stiffening-drawing";
 /** Reinforcement views; section proportions follow the entered geometry. */
 export function WallStudyDrawing({
   model: m,
   result: r,
+  view = "geometry",
 }: {
   model: WallStudyModel;
   result?: RCResult;
+  view?: "geometry" | "steel";
 }) {
   const { height, units } = useCanvasGeometry(),
     wall = m.kind === "rc-wall",
@@ -16,6 +19,43 @@ export function WallStudyDrawing({
     phone = units > 1.8,
     font = Math.min(30, 12 * units),
     ink = "currentColor";
+  if (
+    m.kind === "rc-wall" &&
+    m.geometry.stiffeners?.length &&
+    view === "geometry"
+  ) {
+    const width = Math.min(
+      840,
+      Math.max(300, ((height - 180 * units) * 480) / 300),
+    );
+    const high = (width * 300) / 480;
+    return (
+      <g fill={ink}>
+        <g
+          transform={`translate(${(1000 - width) / 2} ${Math.max(50 * units, (height - high) / 2 - 25 * units)}) scale(${width / 480})`}
+          dangerouslySetInnerHTML={{
+            __html: wallStiffeningSvg(
+              m.geometry,
+              false,
+              true,
+              (font * 480) / width,
+            ),
+          }}
+        />
+        {s && (
+          <text
+            x="500"
+            y={height - 45 * units}
+            textAnchor="middle"
+            fontSize={font}
+          >
+            Disposition uniforme : HA{s.phi_mm} / {fmt(s.spacing_cm)} cm par
+            face
+          </text>
+        )}
+      </g>
+    );
+  }
   const L = m.geometry.length_m,
     Hm = wall ? m.geometry.height_m : m.geometry.h_m,
     scale = Math.min(560 / L, (height - 330) / Hm),
@@ -46,7 +86,11 @@ export function WallStudyDrawing({
   return (
     <g className="wall-study-drawing" fontSize={font} fill={ink}>
       <text x="500" y={top - 120} textAnchor="middle" fontSize={font * 1.2}>
-        {wall ? "Voile · élévation et nappes" : "Chaînage · cage et continuité"}
+        {wall
+          ? m.geometry.stiffeners?.length
+            ? "Voile principal · élévation et nappes"
+            : "Voile · élévation et nappes"
+          : "Chaînage · cage et continuité"}
       </text>
       <rect
         x={left}
@@ -59,6 +103,26 @@ export function WallStudyDrawing({
       />
       {wall ? (
         <>
+          {(m.geometry.stiffeners ?? []).map((st, i) => (
+            <g key={i}>
+              <rect
+                x={left + st.position_m * scale}
+                y={top}
+                width={st.thickness_m * scale}
+                height={H}
+                fill="var(--accent)"
+                stroke="var(--primary)"
+              />
+              <text
+                x={left + (st.position_m + st.thickness_m / 2) * scale}
+                y={top - 12 * units}
+                textAnchor="middle"
+                fontSize={font}
+              >
+                R{i + 1}
+              </text>
+            </g>
+          ))}
           {Array.from({ length: nv + 1 }, (_, i) => (
             <line
               key={`v${i}`}

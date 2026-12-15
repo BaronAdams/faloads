@@ -48,6 +48,8 @@ jobs:
         run: node tools/test-arial.mjs --download
       - name: Verify bundled EC2 runtime and PDFs with the native CSP
         run: node tools/verify-rc-production.mjs
+      - name: Verify bundled wall stiffeners, geometry and PDFs with the native CSP
+        run: node tools/verify-wall-stiffeners-production.mjs
       - name: Verify bundled footing calculations and PDF with the native CSP
         run: node tools/verify-foundation-production.mjs
       - run: npm run test:e2e

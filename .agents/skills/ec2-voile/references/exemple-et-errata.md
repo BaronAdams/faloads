@@ -1,6 +1,8 @@
 # Exemple du cours et contrôle indépendant
 
-Exemple pp.257–266 : immeuble 8 niveaux, h25m ; section en T A0,600m², I0,743m⁴, non couverte automatiquement par le module rectangulaire. NEd≈2,99MN et MEd≈1,64MN·m donnent sur la bande critique de1,90m une charge moyenne≈1,088MN/m. Ne pas importer la section en T comme un rectangle de même aire.
+Exemple pp.257–266 : immeuble 8 niveaux, h25m ; section en T A0,600m², I annoncé0,743m⁴. NEd≈2,99MN et MEd≈1,64MN·m donnent sur la bande critique de1,90m une charge moyenne annoncée≈1,088MN/m. Ne pas importer la section en T comme un rectangle de même aire. L’extension à raidisseurs peut représenter sa section participante, sans reprendre l’analyse globale du bâtiment ni forcer les résultats corrigés à retrouver les arrondis du manuel.
+
+Contrôle indépendant du §6.4, p.261 : le voile 3,65×0,15 et le complément transversal (0,50−0,15)×0,15 donnent A=0,600m², xG=1,671875m et Iyy=0,754650390625m⁴. La distance de l’axe du complément à G est 1,596875m, et non1,525m imprimé dans le tableau. Le contrôle par Huyghens est testé séparément. De plus, la seule longueur0,50m ne satisfait pas H/5=0,76m pour H=3,80m : la participation à la section ne justifie donc pas, à elle seule, un maintien latéral favorable.
 
 Comparaison sur une bande de1m d’épaisseur0,15m : H3,80m, largeur de maintien3,50m, β≈0,884, l0≈3,359m ; ei0,020m. fcd,pl16MPa, NRd1≈1,760MN/m, Φ≈0,253, NRd12≈0,608MN/m <1,088. La réduction RC0,85 du cours suppose des liaisons rigides : l0≈2,855m.
 

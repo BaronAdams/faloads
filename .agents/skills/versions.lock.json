@@ -389,11 +389,11 @@
         "ec1-calcul-au-vent",
         "ec2-poutre-complet"
       ],
-      "content_sha256": "6909a2353f0cdd76621ced785dc78abccbd0eb706ed53e9567945620f7e24a85",
+      "content_sha256": "949cd7ac990d295ea171054a1f1a356fb7fc478f935703f2190eeb7d2cc91ab1",
       "files": {
         "SKILL.md": {
-          "sha256": "f457faf1a51597a45c4337242e87c23d9abc455ce393870ba25b2509d3136fb1",
-          "bytes": 5062
+          "sha256": "5139bb347dd4aad6c294f3588f1f9d067e585b70b814798340c515578d353a24",
+          "bytes": 8744
         },
         "examples/chainage-CH.json": {
           "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",
@@ -403,29 +403,37 @@
           "sha256": "af14b9e78118ed4e3c02c688a4a97c2ecb8794542b493dbe52d04d22939bb152",
           "bytes": 587
         },
+        "examples/voile-raidisseurs.json": {
+          "sha256": "39890c1a4da2c799f449d7a78d7dcf41fa5ca9160c28fdc952f899d17a91862c",
+          "bytes": 1424
+        },
         "references/exemple-et-errata.md": {
-          "sha256": "36f0e3e0be07588b16525f7eb3d31669d3518c2c5ca8432e8b3cfb941f486161",
-          "bytes": 1639
+          "sha256": "e28861cbe19fa73ad8be7f8b75448439e38ea90047bb4c053ba69b727c156265",
+          "bytes": 2286
         },
         "references/methode.md": {
-          "sha256": "d12ced70c118bf6a0e02933f8a34555de3969e345bc67ccd0f539247609c0ffb",
-          "bytes": 5210
+          "sha256": "6ba6ff6cf77725d84c24e6321e336cd35455b162347b00b0d245bbccb1fe6522",
+          "bytes": 5576
         },
         "references/source.md": {
-          "sha256": "4a9e009eb40947fd3a0ef4b1af4df023e846bc08de061a7db91a86da4ecf8231",
-          "bytes": 362
+          "sha256": "f427dad232665d9516cc833700dbd6d187ef87a983710ad8ed2e7aad078c5cd7",
+          "bytes": 618
         },
         "scripts/chainage_ec2.py": {
           "sha256": "7a265109edfa7a2f5f1eb6aa3c60d0428c868c70918b29db84d3e74908b26f49",
           "bytes": 4838
         },
+        "scripts/stiffeners.py": {
+          "sha256": "f86e74ece8855f9513f6765662375f949a8b2f29f4dcea8c67d1b0bccc7183e0",
+          "bytes": 7419
+        },
         "scripts/voile_ec2.py": {
-          "sha256": "f75dda4115bf5ca918c8e7fbda8bdf2f99f2693d199efbc403b00cc6a7a36cf2",
-          "bytes": 12618
+          "sha256": "351e9972ec9334925d2447d05501a3121735ea5a1b015003002023d87ddee48a",
+          "bytes": 14607
         },
         "tests/test_reference.py": {
-          "sha256": "cf674e23dfcf0f344f7f04ae2c152bdcbe364000bf381b3a491ab47176abc52c",
-          "bytes": 977
+          "sha256": "a8dbeb8e812dfc35978e46d54772a15a9b4a6b6c1cd73326b65e0b72d944bab4",
+          "bytes": 1536
         }
       }
     },

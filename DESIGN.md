@@ -223,4 +223,4 @@ The last guardrail is specific to the current RC extension. Existing unrelated d
 
 ## Résultats BA et géométries
 
-Les résultats de Poutre BA servent de référence aux autres sheets BA : catégories en tête, tableaux communs et Disclosure pour les détails. Le composant ResultStatus associe libellé et icône, en vert ou rouge dans les deux thèmes. Les géométries de mur et de fondation, ainsi que les liaisons du voile plein rectangulaire, sont choisies par figures radio accessibles au clavier. Le [contrat de cette surface](.impeccable/ba-results-and-foundations.md) conserve les règles de saisie et de décision géotechnique.
+Les résultats de Poutre BA servent de référence aux autres sheets BA : catégories en tête, tableaux communs et Disclosure pour les détails. Le composant ResultStatus associe libellé et icône, en vert ou rouge dans les deux thèmes. Les géométries de mur et de fondation, ainsi que les sections avec raidisseurs et les liaisons du voile, sont choisies par figures radio accessibles au clavier. Le [contrat de cette surface](.impeccable/ba-results-and-foundations.md) conserve les règles de saisie et de décision géotechnique.

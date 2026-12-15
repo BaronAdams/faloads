@@ -1,4 +1,4 @@
-"""EC2 2004 rectangular solid wall, strip method. SI geometry, kN, cm² steel.
+"""EC2 2004 solid wall with optional transverse stiffeners, strip method. SI geometry, kN, cm² steel.
 Uses the existing flexion-composee strain compatibility engine unchanged.
 No seismic design, openings, soil pressure or automatic 3D bracing analysis.
 """
@@ -69,48 +69,60 @@ def run(m):
     comp=L if nmin>=0 else max(0.,min(L,nmax/gradient)) if gradient else 0.
     limit=min(H/2,2*comp/3) if comp>0 else H/2
     count=max(1,math.ceil(L/max(.05,limit)));width=L/count
-    if count>100:raise ValueError('Zone comprimée trop étroite pour la méthode simplifiée par bandes. Étudiez les zones de rive séparément.')
+    if count>100 and not g.get('stiffeners'):raise ValueError('Zone comprimée trop étroite pour la méthode simplifiée par bandes. Étudiez les zones de rive séparément.')
     strips=[]
-    for i in range(count):
-        y=-L/2+(i+.5)*width;Ni=(n0+gradient*y)*width
-        # Uniform out-of-plane moment, adverse sign. Minimum eccentricity is a floor on the imperfect first-order moment, not another imperfection.
-        M0=max(Mout*width/L+Ni*ei,Ni*max(.02,t/30)) if Ni>0 else Mout*width/L
-        e=M0/Ni if Ni>0 else 0
-        plain=plain_resistance(width,t,l0,e,mat['fck'])
-        strips.append(dict(index=i+1,y_m=y,width_m=width,NEd_kN=Ni,M0Ed_kNm=M0,**plain,plain_ok=Ni>=0 and lam<=86 and Ni<=min(plain['NRd1_kN'],plain['NRd12_kN'])))
+    if not g.get('stiffeners'):
+        for i in range(count):
+            y=-L/2+(i+.5)*width;Ni=(n0+gradient*y)*width
+            # Uniform out-of-plane moment, adverse sign. Minimum eccentricity is a floor on the imperfect first-order moment, not another imperfection.
+            M0=max(Mout*width/L+Ni*ei,Ni*max(.02,t/30)) if Ni>0 else Mout*width/L
+            e=M0/Ni if Ni>0 else 0
+            plain=plain_resistance(width,t,l0,e,mat['fck'])
+            strips.append(dict(index=i+1,y_m=y,width_m=width,NEd_kN=Ni,M0Ed_kNm=M0,**plain,plain_ok=Ni>=0 and lam<=86 and Ni<=min(plain['NRd1_kN'],plain['NRd12_kN'])))
+    section=None
+    if g.get('stiffeners'):
+        path=Path(__file__).with_name('stiffeners.py')
+        spec=importlib.util.spec_from_file_location('wall_stiffeners',path)
+        helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        section,strips,l0=helper.strips(g,loads,effective_length,plain_resistance,mat['fck'])
+        beta=l0/H;lam=l0*math.sqrt(12)/t;ei=max(.02,theta*l0/2);count=len(strips)
+        nmin=section['parts'][0]['min_kN_m'];nmax=section['parts'][0]['max_kN_m'];comp=section['parts'][0]['compressedLength_m']
+    for v in strips:
+        v.setdefault('thickness_m',t);v.setdefault('l0_m',l0);v.setdefault('lambda_',lam)
+    tmin=min(v['thickness_m'] for v in strips);tmax=max(v['thickness_m'] for v in strips)
     # The standard recommended 9.6.2 minimum is used (total, both faces).
     # French special interpolation is not used: NRd6 must be independently established.
-    Asmin_m=.002*t*1e4;Asmax_m=.04*t*1e4
+    Asmin_m=.002*tmax*1e4;Asmax_m=.04*tmin*1e4
     choices=[]
     for phi in sorted(set(det['diameters_mm'])):
         if phi not in (8,10,12,14,16,20,25,32):continue
         if det['cnom_mm']<max(phi,det['horizontalPhi_mm'],10)+det.get('coverDev_mm',10):continue
-        a=(det['cnom_mm']+phi/2)/1000;d=t-a
+        a=(det['cnom_mm']+phi/2)/1000;d=tmin-a
         # Horizontal bars behind vertical bars, vertical steel closest to face.
-        if 2*a>=t or t*1000-2*det['cnom_mm']-2*phi-det['horizontalPhi_mm']*2<max(20,det['dg_mm']+5):continue
-        for spacing in range(5,math.floor(min(40,3*t*100))+1):
+        if 2*a>=tmin or tmin*1000-2*det['cnom_mm']-2*phi-det['horizontalPhi_mm']*2<max(20,det['dg_mm']+5):continue
+        for spacing in range(5,math.floor(min(40,3*tmin*100))+1):
             if spacing*10-phi<max(20,phi,det['dg_mm']+5):continue
             face=math.pi*phi**2/4/100*100/spacing;total=2*face
             if total<Asmin_m-1e-9 or total>Asmax_m+1e-9:continue
             evaluated=[];okay=True
             for s in strips:
-                Ni=s['NEd_kN'];area=face*width;M=s['M0Ed_kNm'];second=None
-                geom=FC.Geom(dict(type='rect',b_cm=width*100,h_cm=t*100,d_cm=d*100,dp_cm=a*100))
+                Ni=s['NEd_kN'];width=s['width_m'];ts=s['thickness_m'];ls=s['l0_m'];lams=s['lambda_'];d=ts-a;area=face*width;M=s['M0Ed_kNm'];second=None
+                geom=FC.Geom(dict(type='rect',b_cm=width*100,h_cm=ts*100,d_cm=d*100,dp_cm=a*100))
                 if Ni>0:
                     # Always include second order: no favourable λlim exemption.
                     if g['secondOrder']=='rigidite':
-                        second=FC.rigidite_M2(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),Ni,M,area,g['phi_ef'],l0,lam,8)
+                        second=FC.rigidite_M2(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),Ni,M,area,g['phi_ef'],ls,lams,8)
                         if not second['NB_gt_NEd']:okay=False;break
                     else:
-                        second=FC.courbure_M2(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),Ni,M,area,g['phi_ef'],l0,lam,8,.4)
+                        second=FC.courbure_M2(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),Ni,M,area,g['phi_ef'],ls,lams,8,.4)
                         if not second['n_lt_nu']:okay=False;break
                     M=second['MEd_kNm']
-                    engine=FC.RectEngine(width,t,d,a,fcd,fyd);cap=_capacity(engine,Ni,area)
+                    engine=FC.RectEngine(width,ts,d,a,fcd,fyd);cap=_capacity(engine,Ni,area)
                     if cap is None or cap['MRd_kNm']<M-1e-6:okay=False;break
                 else:
                     # Steel-only equilibrium is conservative, no concrete credited.
-                    force=abs(Ni)/2+M/(t-2*a)
-                    cap=dict(MRd_kNm=max(0,(area*fyd/10-abs(Ni)/2)*(t-2*a)),steelOnly=True)
+                    force=abs(Ni)/2+M/(ts-2*a)
+                    cap=dict(MRd_kNm=max(0,(area*fyd/10-abs(Ni)/2)*(ts-2*a)),steelOnly=True)
                     if area*fyd/10<force-1e-6:okay=False;break
                 evaluated.append(dict(**s,MEd_kNm=M,capacity=cap,second_order=second,d_m=d,dp_m=a))
             if okay:choices.append(dict(phi_mm=phi,spacing_cm=spacing,As_face_cm2_m=face,As_total_cm2_m=total,strips=evaluated))
@@ -118,7 +130,7 @@ def run(m):
     chosen=min(choices,key=lambda c:(c['As_total_cm2_m'],c['phi_mm']));face=chosen['As_face_cm2_m']
     # Horizontal minimum: recommended EC2 9.6.3 applied on EACH face, conservative
     # against the supplied example which halves its total value once more.
-    Ash_face=max(.25*chosen['As_total_cm2_m'],.001*t*1e4)
+    Ash_face=max(.25*chosen['As_total_cm2_m'],.001*tmax*1e4)
     ph=det['horizontalPhi_mm'];maxs=min(40,math.pi*ph**2/4/100*100/Ash_face)
     sh=math.floor(maxs*10)/10
     if sh<5 or sh*10-ph<max(20,ph,det['dg_mm']+5):raise ValueError('Aciers horizontaux non logeables : augmentez leur diamètre ou l’épaisseur.')
@@ -127,12 +139,12 @@ def run(m):
     # Theoretical symmetric vertical steel with the same physical bar axis.
     # Solve by bisection INCLUDING second order with the trial area.
     for s in allstrips:
-        ni=s['NEd_kN'];a=s['dp_m'];geom=FC.Geom(dict(type='rect',b_cm=width*100,h_cm=t*100,d_cm=(t-a)*100,dp_cm=a*100))
-        eng=FC.RectEngine(width,t,t-a,a,fcd,fyd)
+        ni=s['NEd_kN'];width=s['width_m'];ts=s['thickness_m'];ls=s['l0_m'];lams=s['lambda_'];a=s['dp_m'];geom=FC.Geom(dict(type='rect',b_cm=width*100,h_cm=ts*100,d_cm=(ts-a)*100,dp_cm=a*100))
+        eng=FC.RectEngine(width,ts,ts-a,a,fcd,fyd)
         def passes(A):
-            if ni<=0:return A*fyd/10>=abs(ni)/2+s['M0Ed_kNm']/(t-2*a)
+            if ni<=0:return A*fyd/10>=abs(ni)/2+s['M0Ed_kNm']/(ts-2*a)
             fn=FC.rigidite_M2 if g['secondOrder']=='rigidite' else FC.courbure_M2
-            info=fn(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),ni,s['M0Ed_kNm'],A,g['phi_ef'],l0,lam,8) if g['secondOrder']=='rigidite' else fn(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),ni,s['M0Ed_kNm'],A,g['phi_ef'],l0,lam,8,.4)
+            info=fn(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),ni,s['M0Ed_kNm'],A,g['phi_ef'],ls,lams,8) if g['secondOrder']=='rigidite' else fn(geom,dict(fck=mat['fck'],fcd=fcd,fyd=fyd),ni,s['M0Ed_kNm'],A,g['phi_ef'],ls,lams,8,.4)
             cap=_capacity(eng,ni,A)
             return info.get('NB_gt_NEd',info.get('n_lt_nu',False)) and cap is not None and cap['MRd_kNm']>=info['MEd_kNm']
         lo=Asmin_m*width/2 if g['secondOrder']=='rigidite' else 0.;hi=face*width
@@ -149,7 +161,7 @@ def run(m):
     vRdc=max(.18/1.5*k*(100*rho*mat['fck'])**(1/3),.035*k**1.5*math.sqrt(mat['fck']))
     VRdc=vRdc*t*d_in*1000
     # If shear needs a truss model it is explicitly unsatisfied, no fake pass.
-    dense=chosen['As_total_cm2_m']>.02*t*1e4
+    dense=chosen['As_total_cm2_m']>.02*tmin*1e4
     pins_four=not (chosen['phi_mm']<=16 and det['cnom_mm']>2*chosen['phi_mm'])
     ties=dense or pins_four
     checks=[dict(name='Flexion composée et second ordre — toutes les bandes',ok=True),dict(name='Cisaillement sans armatures calculées d’effort tranchant',ok=V<=VRdc,value=V,limit=VRdc,unit='kN'),dict(name='Armatures verticales minimales et maximales',ok=Asmin_m<=chosen['As_total_cm2_m']<=Asmax_m),dict(name='Espacements verticaux et horizontaux',ok=True)]
@@ -159,9 +171,14 @@ def run(m):
       'Moments hors plan répartis uniformément. Les efforts ELU sont à envelopper pour chaque combinaison et chaque sens du vent.',
       'ELS (contraintes, fissuration, flèche), enrobage de durabilité, feu, ouvertures, reprises de bétonnage et ancrages des attentes restent à vérifier.',
       'Si VEd > VRd,c, un dimensionnement par bielles-tirants avec vérification de VRd,max reste nécessaire ; le projet ne conclut pas à la conformité.']
+    if section:
+        checks.append(dict(name='Jonctions voile–raidisseurs, ancrages et efforts de liaison à justifier',ok=False))
+        limits[0]='Voile plein avec murs transversaux pleins et solidaires. Répartition élastique des sollicitations par la section composée, puis calcul local par bandes ; aucune redistribution plastique ou analyse spatiale du bâtiment.'
+        limits[1]='Les moments sont transportés au centre G selon la référence choisie ; x suit la longueur du voile, y vers la face A. Les signes des deux moments sont conservés. Les poids propres sont déjà compris dans NEd.'
+        limits.append('Ferraillage uniforme enveloppé sur les différentes parties. La résistance des jonctions et le cisaillement des raidisseurs ne sont pas vérifiés automatiquement ; la réduction 0,85 des liaisons rigides n’est pas appliquée.')
     return dict(kind='rc-wall',all_ok=all(c['ok'] for c in checks),scope_complete=False,checks=checks,warnings=[],notes=['Minimum vertical recommandé EC2 9.6.2 : 0,002 Ac total. Minimum horizontal EC2 9.6.3 appliqué par face ; pas de réduction française sans NRd6 calculé.'],limits=limits,
-      geometry=dict(length_m=L,thickness_m=t,height_m=H,l0_m=l0,beta=beta,lambda_=lam,ei_m=ei,bands=count),materials=dict(fcd_MPa=fcd,fyd_MPa=fyd),stress=dict(min_kN_m=nmin,max_kN_m=nmax,compressedLength_m=comp),
-      reinforcement=dict(**chosen,As_required_cm2_m=max(Asmin_m,theory),As_calculated_cm2_m=theory,As_min_cm2_m=Asmin_m,As_max_cm2_m=Asmax_m,horizontalPhi_mm=ph,horizontalSpacing_cm=sh,Ash_face_cm2_m=actualh,linksRequired=ties),strips=allstrips,shear=dict(VEd_kN=V,VRdc_kN=VRdc,rho=rho,k=k,d_m=d_in),plain_ok=all(s['plain_ok'] for s in strips))
+      geometry=dict(length_m=L,thickness_m=t,height_m=H,l0_m=l0,beta=beta,lambda_=lam,ei_m=ei,bands=count,section=section),materials=dict(fcd_MPa=fcd,fyd_MPa=fyd),stress=dict(min_kN_m=nmin,max_kN_m=nmax,compressedLength_m=comp),
+      reinforcement=dict(**chosen,As_required_cm2_m=max(Asmin_m,theory),As_calculated_cm2_m=theory,As_min_cm2_m=Asmin_m,As_max_cm2_m=Asmax_m,thickness_min_m=tmin,thickness_max_m=tmax,horizontalPhi_mm=ph,horizontalSpacing_cm=sh,Ash_face_cm2_m=actualh,linksRequired=ties),strips=allstrips,shear=dict(VEd_kN=V,VRdc_kN=VRdc,rho=rho,k=k,d_m=d_in),plain_ok=all(s['plain_ok'] for s in strips))
 
 if __name__=='__main__':
     import json,sys

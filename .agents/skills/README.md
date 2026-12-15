@@ -16,7 +16,7 @@ Ce dossier conserve les **15 skills métier et design effectivement utilisés po
 | [ec2-poteau-complet](ec2-poteau-complet/SKILL.md) | Orchestration du dimensionnement du poteau |
 | [ec2-poutre-complet](ec2-poutre-complet/SKILL.md) | Poutre continue, enveloppes, ancrages et épures |
 | [ec2-torsion](ec2-torsion/SKILL.md) | Torsion et contrats d’interaction avec les autres skills |
-| [ec2-voile](ec2-voile/SKILL.md) | Voile plein rectangulaire, dispositions et chaînages |
+| [ec2-voile](ec2-voile/SKILL.md) | Voile plein avec raidisseurs transversaux participants, dispositions et chaînages |
 | [impeccable](impeccable/SKILL.md) | Conception UI/UX et revue de finition |
 | [unslop](unslop/SKILL.md) | Affinement visuel et cohérence d’interface |
 

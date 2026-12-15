@@ -9,6 +9,11 @@ import type {
 import { formatReport, reportNumber } from "../report-format";
 import { tieRoles, type WallStudyModel } from "./wall-model";
 import { wallStudySvg } from "./wall-drawing";
+import { verificationTable } from "../foundation-verification";
+import {
+  wallStiffeningBlocks,
+  stiffenedStressCalculation,
+} from "./wall-stiffening-report";
 const f = (n: number) => reportNumber(n);
 const ft = (n: number) => reportNumber(n, true);
 export const wallReportSteps = (wall: boolean): ReportStep[] => [
@@ -106,6 +111,8 @@ export function buildWallReport(
     ),
   ]);
   const modelSection = sections.find((v) => v.id === "model");
+  if (wall && r.geometry.section)
+    modelSection?.blocks.unshift(...wallStiffeningBlocks(m, r));
   modelSection?.blocks.push(
     table(
       ["Enrobage nominal · mm", "Tolérance Δcdev · mm", "Granulat dg · mm"],
@@ -113,6 +120,7 @@ export function buildWallReport(
     ),
   );
   if (wall) {
+    const q = r.geometry.section;
     const blocks: ReportBlock[] = [
       table(
         ["β", "l0 · m", "λ", "ei · m"],
@@ -135,7 +143,7 @@ export function buildWallReport(
           "MRd · kN·m",
         ],
         r.strips.map((v: any) => [
-          v.index,
+          v.element ? `${v.index} · ${v.element}` : v.index,
           v.width_m,
           v.NEd_kN,
           v.M0Ed_kNm,
@@ -160,16 +168,28 @@ export function buildWallReport(
           kind: "formula",
           latex: String.raw`N_{Rd,12}=b_i t f_{cd,pl}\min\left[1.14\left(1-\frac{2e}{t}\right)-0.026\frac{l_0}{t};\,1-\frac{2e}{t}\right]`,
         },
-        table(
-          ["Bande", "NRd1 · kN", "NRd12 · kN", "Comparaison béton non armé"],
-          r.strips.map((v: any) => [
-            v.index,
-            v.NRd1_kN,
-            v.NRd12_kN,
-            v.plain_ok ? "Satisfait" : "Armatures nécessaires",
-          ]),
+        text(
+          "La comparaison en béton non armé exige également un effort de compression et un élancement au plus égal à 86. Si elle n’est pas vérifiée, le dimensionnement armé est poursuivi.",
+        ),
+        verificationTable(
+          ["Bande", "NRd1 · kN", "NRd12 · kN", "NEd / NRd · kN"],
+          r.strips.map((v: any) => ({
+            values: [
+              v.element ? `${v.index} · ${v.element}` : String(v.index),
+              f(v.NRd1_kN),
+              f(v.NRd12_kN),
+              `${f(v.NEd_kN)} ${v.NEd_kN <= Math.min(v.NRd1_kN, v.NRd12_kN) ? "≤" : ">"} ${f(Math.min(v.NRd1_kN, v.NRd12_kN))}`,
+            ],
+            verified: v.plain_ok,
+          })),
         ),
       );
+    if (q && full("analysis")) {
+      const index = blocks.findIndex(
+        (b) => b.kind === "calculation" && b.title === "Contraintes et bandes",
+      );
+      if (index >= 0) blocks[index] = stiffenedStressCalculation(m, r);
+    }
     if (full("analysis"))
       for (const v of r.strips) {
         const o = v.second_order;
@@ -177,7 +197,7 @@ export function buildWallReport(
         blocks.push(
           {
             kind: "heading",
-            text: `Bande ${v.index} — ${m.geometry.secondOrder === "rigidite" ? "rigidité nominale" : "courbure nominale"}`,
+            text: `Bande ${v.index}${v.element ? " · " + v.element : ""} — ${m.geometry.secondOrder === "rigidite" ? "rigidité nominale" : "courbure nominale"}`,
           },
           table(
             ["Grandeur", "Valeur"],
@@ -210,9 +230,14 @@ export function buildWallReport(
               title: "Aciers verticaux et horizontaux",
               reference: "EC2 §§6.1, 9.6.2–9.6.4",
               explanation:
+                (q
+                  ? "La disposition uniforme enveloppe toutes les parties : l’épaisseur maximale fixe le minimum commun et l’épaisseur minimale le maximum commun. "
+                  : "") +
                 "Compatibilité des déformations parabole-rectangle, moment autour du centre de gravité. Recherche de la section symétrique puis contrôle de chaque nomenclature avec son propre axe et sa rigidité ; minima recommandés, sans interpolation française de NRd6.",
               formula: String.raw`A_{sv,\min}=0.002A_c,\quad A_{sv,\max}=0.04A_c,\quad A_{sh,face}\geq\max(0.25A_{sv};0.001A_c)`,
-              substitution: String.raw`A_c=${ft(m.geometry.thickness_m)}\times1\;\mathrm{m^2/m}`,
+              substitution: q
+                ? String.raw`\begin{aligned}A_{sv,\min}&=0.002\times${ft(s.thickness_max_m)}\times10^4=${ft(s.As_min_cm2_m)}\;\mathrm{cm^2/m}\\A_{sv,\max}&=0.04\times${ft(s.thickness_min_m)}\times10^4=${ft(s.As_max_cm2_m)}\;\mathrm{cm^2/m}\end{aligned}`
+                : String.raw`A_c=${ft(m.geometry.thickness_m)}\times1\;\mathrm{m^2/m}`,
               result: String.raw`A_{sv,req}=${ft(s.As_required_cm2_m)}\;\mathrm{cm^2/m}\quad\text{(deux faces)}`,
             },
           ]
@@ -269,7 +294,7 @@ export function buildWallReport(
           title: "Équilibre de la section avec les aciers réels",
           reference: "EC2 §6.1 — compatibilité des déformations",
           explanation:
-            "Résolution de la position de l’axe neutre avec contraintes signées, compression positive. La recherche théorique s’arrête quand la capacité satisfait le moment total, puis les minima sont appliqués. Le second ordre est recalculé avec les aciers réels. Les unités sont converties en m, MN et m² dans le solveur." +
+            "Résolution de la position de l’axe neutre avec contraintes signées, compression positive. La recherche théorique s’arrête quand la capacité satisfait le moment total, puis les minima sont appliqués. Le second ordre est recalculé avec les aciers réels." +
             (governing.capacity.steelOnly
               ? " La bande en traction est vérifiée en acier seul, sans crédit pour le béton."
               : ""),
@@ -289,7 +314,7 @@ export function buildWallReport(
             "MRd · kN·m",
           ],
           r.strips.map((v: any) => [
-            v.index,
+            v.element ? `${v.index} · ${v.element}` : v.index,
             v.capacity.steelOnly ? "Acier seul" : v.capacity.x_m,
             v.d_m,
             v.capacity.Fc_kN ?? "—",
@@ -356,9 +381,11 @@ export function buildWallReport(
   add("drawing", [
     { kind: "svg", svg: wallStudySvg(m, r) },
     text(
-      wall
-        ? "Rouge : verticales ; bleu : horizontales. Les espacements indiqués sont par face ; les deux faces reçoivent les mêmes nappes."
-        : "Rouge : longitudinales. Noir : cadres de maintien représentés schématiquement ; leur implantation structurale reste à détailler.",
+      wall && r.geometry.section
+        ? "Les deux faces de chaque partie reçoivent les nappes uniformes indiquées. Les jonctions et les ancrages entre le voile et les raidisseurs nécessitent des détails complémentaires."
+        : wall
+          ? "Rouge : verticales ; bleu : horizontales. Les espacements indiqués sont par face ; les deux faces reçoivent les mêmes nappes."
+          : "Rouge : longitudinales. Noir : cadres de maintien représentés schématiquement ; leur implantation structurale reste à détailler.",
     ),
   ]);
   if (!sections.length)
@@ -368,9 +395,9 @@ export function buildWallReport(
     title: "Vérifications et limites de la note",
     detail: "full",
     blocks: [
-      table(
-        ["Contrôle calculé", "Résultat"],
-        r.checks.map((c) => [c.name, c.ok ? "Satisfait" : "À corriger"]),
+      verificationTable(
+        ["Contrôle"],
+        r.checks.map((c) => ({ values: [c.name], verified: c.ok })),
       ),
       ...r.notes.map((note: string) =>
         text(

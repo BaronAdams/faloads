@@ -1,6 +1,8 @@
 ---
 name: ec2-voile
-description: Dimensionner un voile plein rectangulaire par bandes selon EC2, vérifier compression et second ordre, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
+metadata:
+  version: 2.0.0
+description: Dimensionner un voile plein avec raidisseurs transversaux participants par bandes selon EC2, vérifier compression et second ordre local, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
 ---
 
 # Voiles et chaînages en béton — EC2
@@ -19,7 +21,7 @@ Les dépendances sont des skills frères sous `EC2_SKILLS_ROOT` ou le répertoir
 
 ## Démarche Voile
 
-1. Identifier rôle porteur/contreventement, géométrie, ouvertures et liaisons réelles. L≥4t ; sinon utiliser Poteau. Le calcul intégré accepte un voile **plein, rectangulaire, non sismique** ; trumeaux, linteaux et retenue des terres sont des problèmes distincts.
+1. Identifier rôle porteur/contreventement, géométrie, ouvertures et liaisons réelles. L≥4t ; sinon utiliser Poteau. Le calcul intégré accepte un voile principal **plein, rectangulaire, non sismique**, éventuellement complété de raidisseurs transversaux pleins et solidaires selon le contrat ci-dessous ; trumeaux, linteaux et retenue des terres sont des problèmes distincts.
 2. Fournir pour chaque combinaison compatible NEd, MEd dans le plan, MEd hors plan et VEd. Le poids propre doit déjà être inclus dans NEd direct. Aucun maximum provenant d’une autre combinaison n’est ajouté silencieusement.
 3. Calculer les contraintes de section et les bandes ; vérifier les règles de largeur et les maintiens latéraux avant de réduire l0.
 4. Présenter la résistance non armée du chapitre 12 comme une comparaison, puis dimensionner les bandes armées en flexion composée avec imperfections et second ordre. L’application conserve toujours le second ordre, sans dispense favorable. La réduction supplémentaire 0,85 pour les liaisons rigides n’est pas prise automatiquement.
@@ -28,6 +30,18 @@ Les dépendances sont des skills frères sous `EC2_SKILLS_ROOT` ou le répertoir
 7. Documenter les efforts, les bandes, les aciers théoriques et réels, les faces, les hypothèses et les limites dans la note.
 
 Script : [voile_ec2.py](scripts/voile_ec2.py). Les unités du modèle sont m, kN/kN·m, MPa ; aciers en cm²/m, espacements en cm, diamètres/enrobage/granulats en mm. La hauteur utile et l’axe des barres sont en m.
+
+## Raidisseurs transversaux participants
+
+Le document nomme « raidisseur » le mur transversal de l’exemple §6.4. Il ne s’agit pas d’un poteau isolé ni d’un treillis de liaison de prémur. [stiffeners.py](scripts/stiffeners.py) traite au plus douze raidisseurs pleins de même hauteur que le voile. `position_m` désigne le bord gauche du raidisseur suivant x, depuis l’extrémité gauche du voile. `length_m` est la **longueur participante totale perpendiculaire**, épaisseur du voile incluse ; elle doit être justifiée et ne pas dépasser la dimension physique. Sa largeur efficace n’est pas déterminée automatiquement. `thickness_m` est sa largeur suivant x ; `side` vaut `both`, `A` (+y) ou `B` (−y). Les intervalles suivant x ne se recouvrent pas. Ouvertures, hauteurs partielles et solidarité non justifiée bloquent ce calcul.
+
+La section de béton est décomposée en rectangles **sans recouvrement** : voile principal et prolongements au-delà de ses faces. A, G, Ixx, Iyy et Ixy sont calculés par moments statiques et Huyghens. La répartition initiale est élastique : σ=N/A+a(x−xG)+b(y−yG), avec [Iyy Ixy ; Ixy Ixx]·[a ; b]=[M∥,G ; M⊥,G]. Les signes sont conservés. Par défaut, les moments sont fournis au centre du voile principal ; leur transport vers G est automatique. L’option `stiffenerMomentReference=section` désigne des moments déjà fournis à G. L’utilisateur confirme les efforts et les poids propres pour la section complète (`stiffenerLoadsConfirmed`). Aucun poids n’est ajouté silencieusement.
+
+Les contraintes sont intégrées puis moyennées par bandes dans chaque partie, avec les mêmes limites de largeur que pour le voile rectangulaire. Les premiers moments du **champ élastique** sont conservés et servent au contrôle d’équilibre ; ils ne constituent pas une interaction N/M biaxiale non linéaire globale. Le calcul local réutilise les lois EC2 rectangulaires existantes, dans l’épaisseur propre à chaque partie, avec imperfections et second ordre. Une nomenclature uniforme enveloppe les besoins des parties : maximum des minima, minimum des maxima et contraintes de logement de la plus faible épaisseur. Les nœuds et ancrages ne sont pas dimensionnés ; le cisaillement est vérifié conservativement sur le seul voile principal, sans gain de section des raidisseurs.
+
+La participation résistante et le maintien latéral sont **distincts**. Un raidisseur ne réduit l0 que si son maintien est déclaré justifié, que son épaisseur atteint t/2, sa longueur participante H/5, sa hauteur H, et qu’il est sans ouverture. Pour deux rives haut/bas, les panneaux libres entre raidisseurs qualifiés sont traités par les facteurs deux/trois/quatre rives ; la plus grande longueur efficace des panneaux est retenue pour toutes les bandes du voile principal. Les raidisseurs gardent conservativement l0=H pour leur propre second ordre. En console, l0=2H pour toutes les parties et aucun gain de maintien latéral n’est appliqué. La réduction 0,85 reste désactivée. Les anciens modèles sans liste de raidisseurs conservent leurs liaisons et leur calcul.
+
+Ce modèle ne valide ni stabilité spatiale, torsion, redistribution plastique ou répartition du contreventement du bâtiment, ni résistance des jonctions et cisaillement propre aux raidisseurs. `scope_complete` reste faux. Les conditions et limites sont imprimées dans la note. Exemple : [voile-raidisseurs.json](examples/voile-raidisseurs.json).
 
 ## Démarche Chaînage (projet distinct)
 

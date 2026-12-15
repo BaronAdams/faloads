@@ -6,6 +6,7 @@ const files = [
   "skills/ec7-soutenement/scripts/retaining_geo.py",
   "skills/ec2-soutenement/scripts/retaining_rc.py",
   "skills/ec2-voile/scripts/voile_ec2.py",
+  "skills/ec2-voile/scripts/stiffeners.py",
   "skills/ec2-voile/scripts/chainage_ec2.py",
   "beam_sections.py",
   "beam_reinforcement.py",

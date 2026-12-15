@@ -17,6 +17,17 @@ const documentation = z
     fireRating: z.string().optional(),
   })
   .optional();
+export const wallStiffenerSchema = z.object({
+  position_m: z.number().nonnegative().max(100),
+  length_m: z.number().positive().max(30),
+  thickness_m: z.number().min(0.1).max(2),
+  height_m: z.number().positive().max(30),
+  side: z.enum(["both", "A", "B"]),
+  openings: z.boolean(),
+  connectionConfirmed: z.boolean(),
+  restraintConfirmed: z.boolean(),
+});
+export type WallStiffener = z.infer<typeof wallStiffenerSchema>;
 export const rcWallSchema = z.object({
   kind: z.literal("rc-wall"),
   geometry: z.object({
@@ -28,6 +39,9 @@ export const rcWallSchema = z.object({
     openings: z.boolean(),
     secondOrder: z.enum(["courbure", "rigidite"]),
     phi_ef: z.number().min(0).max(10),
+    stiffeners: z.array(wallStiffenerSchema).max(12).optional(),
+    stiffenerLoadsConfirmed: z.boolean().optional(),
+    stiffenerMomentReference: z.enum(["wall", "section"]).optional(),
   }),
   materials,
   loads: z.object({

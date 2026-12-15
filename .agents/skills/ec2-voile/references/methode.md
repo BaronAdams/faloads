@@ -1,5 +1,7 @@
 # Règles exploitées et domaine
 
+Le contrat des sections avec raidisseurs participants et leurs limites figure dans le [skill](../SKILL.md#raidisseurs-transversaux-participants). Il complète la méthode rectangulaire ci-dessous par une répartition élastique de section composée et un calcul local par bandes ; il ne constitue pas un calcul global non linéaire de section en T ou de bâtiment.
+
 Page physique PDF = page imprimée −208. Référence normative de première génération, pas une transcription de la seconde génération EC2.
 
 ## 1. Stabilité et bandes (pp. 237–247)

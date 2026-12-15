@@ -1,8 +1,21 @@
 import type { WallStudyModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
+import { wallStiffeningSvg } from "./wall-stiffening-drawing";
 const f = (n: number) => Number(n.toFixed(2));
 /** Small project thumbnail / report drawing from geometry, never a stale screenshot. */
 export function wallStudySvg(m: WallStudyModel, r?: RCResult) {
+  if (m.kind === "rc-wall" && m.geometry.stiffeners?.length) {
+    const svg = wallStiffeningSvg(m.geometry);
+    if (!r) return svg;
+    const s = r.reinforcement;
+    return svg
+      .replace('height="300"', 'height="350"')
+      .replace("0 0 480 300", "0 0 480 350")
+      .replace(
+        "</svg>",
+        `<text x="240" y="318" text-anchor="middle" font-family="Arial" font-size="11">Nappes uniformes : HA${s.phi_mm} / ${f(s.spacing_cm)} cm, deux faces</text><text x="240" y="336" text-anchor="middle" font-family="Arial" font-size="10">Schéma de principe ; jonctions et ancrages à justifier.</text></svg>`,
+      );
+  }
   const wall = m.kind === "rc-wall",
     s = r?.reinforcement;
   let body = "";

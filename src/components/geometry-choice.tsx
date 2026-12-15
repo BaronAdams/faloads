@@ -4,9 +4,50 @@ import {
   WallSupportShape,
   type WallSupport,
 } from "./geometry-shapes";
+import {
+  wallStiffeningSvg,
+  newWallStiffener,
+} from "@/domain/rc/wall-stiffening-drawing";
+import { rcWallDefaults } from "@/domain/rc/wall-model";
 export type GeometryType =
-  "gravity" | "t" | "l" | "counterfort" | "isolee" | "filante" | WallSupport;
+  | "gravity"
+  | "t"
+  | "l"
+  | "counterfort"
+  | "isolee"
+  | "filante"
+  | WallSupport
+  | "wall-plain"
+  | "wall-one"
+  | "wall-many";
 function Shape({ type }: { type: GeometryType }) {
+  if (type === "wall-plain" || type === "wall-one" || type === "wall-many") {
+    const g = rcWallDefaults().geometry;
+    g.stiffeners =
+      type === "wall-plain"
+        ? []
+        : type === "wall-one"
+          ? [
+              {
+                ...newWallStiffener(g, (g.length_m - g.thickness_m) / 2),
+                length_m: 1.2,
+              },
+            ]
+          : [
+              { ...newWallStiffener(g), length_m: 1.2 },
+              {
+                ...newWallStiffener(g, g.length_m - g.thickness_m),
+                length_m: 1.2,
+              },
+            ];
+    return (
+      <span
+        aria-hidden="true"
+        className="geometry-solid"
+        dangerouslySetInnerHTML={{ __html: wallStiffeningSvg(g, true, true) }}
+      />
+    );
+  }
   if (type === "isolee" || type === "filante")
     return <FootingShape strip={type === "filante"} />;
   if (
@@ -66,10 +107,11 @@ export function GeometryChoice<T extends GeometryType>({
 }: {
   label: string;
   value: T;
-  options: Record<T, string>;
+  options: Partial<Record<T, string>>;
   onChange: (value: T) => void;
 }) {
   const keys = Object.keys(options) as T[];
+  const focusValue = keys.includes(value) ? value : keys[0];
   return (
     <fieldset className="geometry-choices">
       <legend>{label}</legend>
@@ -80,7 +122,7 @@ export function GeometryChoice<T extends GeometryType>({
             type="button"
             role="radio"
             aria-checked={value === type}
-            tabIndex={value === type ? 0 : -1}
+            tabIndex={focusValue === type ? 0 : -1}
             onKeyDown={(ev) => {
               const step =
                 ev.key === "ArrowRight" || ev.key === "ArrowDown"
