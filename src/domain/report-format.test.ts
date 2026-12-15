@@ -297,6 +297,11 @@ it("conserve les noms de documents et les désignations saisis dans les tableaux
             headers: ["Moteur du projet", "Référence"],
             rows: [["Rapport du moteur", "SKILL-G2-2026"]],
           },
+          {
+            kind: "text" as const,
+            text: "Origine des paramètres · Moteur SKILL-G2, version 1.23456",
+            verbatim: true,
+          },
         ],
       },
     ],
@@ -305,4 +310,5 @@ it("conserve les noms de documents et les désignations saisis dans les tableaux
   expect(result.project).toBe(report.project);
   expect(result.author).toBe(report.author);
   expect(result.sections[0].blocks[0]).toEqual(report.sections[0].blocks[0]);
+  expect(result.sections[0].blocks[1]).toEqual(report.sections[0].blocks[1]);
 });

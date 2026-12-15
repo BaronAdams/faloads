@@ -318,7 +318,11 @@ export function foundationGeotechnicalBlocks(
       );
   blocks.push(limitTitle);
   if (f.soilReference)
-    blocks.push(text("Origine des paramètres du sol · " + f.soilReference));
+    blocks.push({
+      kind: "text",
+      text: "Origine des paramètres du sol · " + f.soilReference,
+      verbatim: true,
+    });
   if (f.soilMode === "net") {
     blocks.push(
       text(
@@ -510,12 +514,15 @@ export function foundationGeotechnicalBlocks(
     );
   } else
     blocks.push(
-      text(
-        !f.settlement && f.settlementReference
-          ? "Conclusion favorable issue de la justification externe · " +
-              f.settlementReference
-          : "Tassement final à justifier avant le dimensionnement BA.",
-      ),
+      !f.settlement && f.settlementReference
+        ? {
+            kind: "text",
+            text:
+              "Conclusion favorable issue de la justification externe · " +
+              f.settlementReference,
+            verbatim: true,
+          }
+        : text("Tassement final à justifier avant le dimensionnement BA."),
     );
   blocks.push(
     heading("Stabilité, déplacements différentiels et décision"),

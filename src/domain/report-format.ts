@@ -145,7 +145,9 @@ export function formatReport(input: CalculationReport): CalculationReport {
           }
           return {
             ...b,
-            text: reportPrecision(professionalReportText(b.text)),
+            text: b.verbatim
+              ? b.text
+              : reportPrecision(professionalReportText(b.text)),
           };
         }),
       };
