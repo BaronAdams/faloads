@@ -6,6 +6,16 @@ Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’applicat
 
 La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 15 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
 
+## Résultats BA, géométries et actions G/Q
+
+Les résultats de Mur, Semelle, Voile et Chaînage reprennent les catégories, tableaux et détails à la demande de Poutre BA. Les verdicts communs associent texte, icône et couleur. Les géométries de mur et de semelle sont choisies sur des figures radio ; le schéma d’excentricité est placé auprès des moments.
+
+Les nouvelles semelles possèdent un bloc `foundation.actions` avec G/Q caractéristiques et ψ₂. L’adaptateur `src/domain/foundation-actions.ts` construit l’enveloppe ELU/ELS sans modifier les formules des skills. Les anciennes études sans ce bloc gardent leurs actions combinées jusqu’à conversion explicite. Les justifications externes sont des confirmations déclaratives, à renouveler après modification des données concernées. Leur disponibilité ne signifie pas qu’elles ont été calculées par le logiciel. Le BA des semelles reste limité aux charges verticales centrées.
+
+Les notes partagent une rédaction orientée utilisateur, sans vocabulaire de développement. Les noms de projets, auteurs et références documentaires saisis restent distincts de cette rédaction. La géométrie du mur précède son modèle mécanique dans la note.
+
+Validation locale de cette révision : 252 tests TypeScript, 87 tests Python et les références indépendantes ; 32 parcours ciblés desktop/mobile, puis les parcours de finition concernés. Les exports de Poutre, Poteau, Voile, Chaînage, Semelle et des quatre types de soutènement ont été vérifiés hors réseau sous CSP Tauri. Les PDF exemples MS-01 (18 pages) et S2 (12 pages), son extrait et sa planche sont régénérés. Ces validations locales ne préjugent pas du statut des workflows GitHub du commit publié.
+
 ## Murs de soutènement
 
 Voir [Mur de soutènement BA](soutenement.md) pour les deux nouveaux skills sourcés Cerema/ADETS, les quatre types et le modèle `rc-retaining`. Les nouvelles études passent par la vérification géotechnique avant le BA ; les anciennes estimations sont conservées. Le domaine intégré est statique drainé hors nappe. Les contreforts disposent d’enveloppes de sections ; leurs bielles-tirants et nœuds ne sont pas validés automatiquement. Les paramètres de sol sont interprétés par l’utilisateur, et les références externes restent déclaratives.
@@ -20,7 +30,7 @@ Le commit `c3f541cdcb4754139d6eb28607fcb896a4b4b870` a ajouté les skills de ven
 
 Les tests locaux de ce lot ont validé 224 cas TypeScript, 73 tests Python, les parcours concernés desktop/mobile et le moteur/PDF sous la CSP Tauri. Les workflows GitHub « Check React and Rust », « Build Tauri desktop » et « Build Tauri mobile » ont également terminé avec succès pour ce commit (vérification du 13 décembre 2026). Ces résultats sont un historique de validation de ce commit, pas un état supposé des commits futurs. Vérifier les derniers workflows GitHub Actions avant de donner des liens d’installateurs ; ne pas annoncer un build réussi ou un téléchargement disponible sans le constater.
 
-Le présent lot archive les skills et prépare la reprise. Il ne change pas les calculs ni l’interface de l’application.
+Ces résultats décrivent le lot historique indiqué ; ils ne valident pas les modifications ultérieures.
 
 ## Domaines à respecter
 

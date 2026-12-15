@@ -146,7 +146,12 @@ try {
     };
     await replace(fixture.data);
     let results = await compute();
-    await expect(results).toContainText("Contrôles calculés vérifiés");
+    await expect(
+      results
+        .getByRole("row")
+        .filter({ hasText: "Contrôles géotechniques calculés" })
+        .getByText("Vérifié", { exact: true }),
+    ).toBeVisible();
     await expect(results).toContainText("Voile · z = 0 m");
     await results.getByRole("button", { name: "Fermer les résultats" }).click();
     await page.screenshot({
@@ -169,7 +174,12 @@ try {
           });
         await replace(data);
         results = await compute();
-        await expect(results).toContainText("Contrôles calculés vérifiés");
+        await expect(
+          results
+            .getByRole("row")
+            .filter({ hasText: "Contrôles géotechniques calculés" })
+            .getByText("Vérifié", { exact: true }),
+        ).toBeVisible();
         await expect(results).toContainText("Armatures");
         await results
           .getByRole("button", { name: "Fermer les résultats" })
@@ -179,7 +189,9 @@ try {
       failed.soil.delta = 5;
       await replace(failed);
       results = await compute();
-      await expect(results).toContainText("Le calcul BA est suspendu");
+      await expect(results).toContainText(
+        "Suspendu : compléter la géotechnique",
+      );
       await results
         .getByRole("button", { name: "Fermer les résultats" })
         .click();
@@ -188,7 +200,12 @@ try {
       await page.route("**/assets/rc-worker*", (route) => route.abort());
       await replace(fixture.data);
       results = await compute();
-      await expect(results).toContainText("Contrôles calculés vérifiés");
+      await expect(
+        results
+          .getByRole("row")
+          .filter({ hasText: "Contrôles géotechniques calculés" })
+          .getByText("Vérifié", { exact: true }),
+      ).toBeVisible();
     }
     expect(errors).toEqual([]);
     expect(external).toEqual([]);

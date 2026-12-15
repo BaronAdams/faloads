@@ -1,3 +1,5 @@
+import { reportParameters } from "./report-format";
+import { resolveFoundationActions } from "./foundation-actions";
 import { isRetainingModel } from "./retaining/model";
 import { retainingReportSteps } from "./retaining/report";
 import {
@@ -1541,7 +1543,7 @@ export function buildCalculationReport(
     predimSchema.parse(project.data).foundation
   ) {
     const m = predimSchema.parse(project.data),
-      g = m.foundation!,
+      g = resolveFoundationActions(m.foundation!, m.footing === "filante"),
       strip = m.footing === "filante",
       u = strip ? "kN/m" : "kN",
       r = foundationRows(g, strip, m.concrete),
@@ -1549,59 +1551,76 @@ export function buildCalculationReport(
     method =
       "Semelle " +
       (strip ? "filante par mètre" : "isolée") +
-      " · NF P94-261 (Cerema 2015) puis EC2 (Paillé 2013, §14.4) · contrôles partiels";
+      " · NF P94-261 puis NF EN 1992-1-1 · domaine de calcul déclaré";
     step(content, "inputs", [
       txt(method),
-      table(
-        ["Paramètre", "Valeur"],
-        [
-          [
-            "B × L × h (m)",
-            [g.B, strip ? 1 : g.L, g.h].map((x) => f(x)).join(" × "),
-          ],
-          ["Support (m)", strip ? f(g.b) : f(g.b) + " × " + f(g.l)],
-          [
-            "N ELU / ELS car. / QP (" + u + ")",
-            [g.ultimate, g.service, g.sustained].map((x) => f(x)).join(" / "),
-          ],
-          [
-            "M de base (" + u + " · m), même ordre",
-            [g.mu, g.ms, g.mq].map((x) => f(x)).join(" / "),
-          ],
-          ["H / V favorable (" + u + ")", f(g.H) + " / " + f(g.favorable)],
-          ["Frottement (°)", g.delta],
-          ["Remblai / q₀ (kPa)", f(g.fill) + " / " + f(g.q0)],
-          ["Profondeur D (m)", g.embedment],
-          g.soilMode === "net"
-            ? ["qnet fourni (kPa)", g.net]
-            : [
-                g.soilMode === "pmt" ? "p*le (kPa) × kp" : "qce (kPa) × kc",
-                f(g.equivalent) + " × " + f(g.factor),
+      reportParameters([
+        ["Largeur B", g.B, "m"],
+        ["Longueur L", strip ? 1 : g.L, "m"],
+        ["Hauteur h", g.h, "m"],
+        [strip ? "Épaisseur du mur" : "Poteau b", g.b, "m"],
+        ...(!strip ? [["Poteau ℓ", g.l, "m"]] : []),
+        ...(g.actions
+          ? [
+              ["Charge permanente G", g.actions.permanent, u],
+              ["Charge d’exploitation Q", g.actions.variable, u],
+              ["Coefficient ψ₂", g.actions.psi2, ""],
+              ["Moment permanent MG", g.actions.momentG, u + "·m"],
+              ["Moment d’exploitation MQ", g.actions.momentQ, u + "·m"],
+              ["Effort horizontal HG", g.actions.horizontalG, u],
+              ["Effort horizontal HQ", g.actions.horizontalQ, u],
+            ]
+          : []),
+        ["N ELU · porteur", g.ultimate, u],
+        ["N ELS caractéristique", g.service, u],
+        ["N ELS quasi-permanent", g.sustained, u],
+        ["M ELU", g.mu, u + "·m"],
+        ["M ELS caractéristique", g.ms, u + "·m"],
+        ["M ELS quasi-permanent", g.mq, u + "·m"],
+        ["H ELU", g.H, u],
+        ["V favorable · glissement", g.favorable, u],
+        ["Frottement δ", g.delta, "°"],
+        ["Remblai permanent", g.fill, "kPa"],
+        ["q₀ après travaux", g.q0, "kPa"],
+        ["Profondeur D", g.embedment, "m"],
+        ...(g.soilMode === "net"
+          ? [["Résistance nette qnet", g.net, "kPa"]]
+          : [
+              [
+                g.soilMode === "pmt"
+                  ? "Pression limite p*le"
+                  : "Résistance qce",
+                g.equivalent,
+                "kPa",
               ],
-          ...(g.settlement
-            ? [
-                ["Ménard · longueur réelle (m)", strip ? g.run : g.L],
-                ["Contrainte effective initiale (kPa)", g.initial],
-                [
-                  "Ec / Ed (MPa) / α",
-                  [g.Ec, g.Ed, g.alpha].map((x) => f(x)).join(" / "),
-                ],
-                ["Tassement admissible (mm)", g.allowable],
-              ]
-            : []),
-          ["Béton / acier", m.concrete + " / B500"],
-          [
-            "Support de coulage",
-            g.casting === "soil"
-              ? "Sol (minimum 75 mm)"
-              : "Béton de propreté (minimum 40 mm)",
-          ],
-          [
-            "Enrobage / HA / granulat (mm)",
-            [g.cover, g.phi, g.aggregate].map((x) => f(x)).join(" / "),
-          ],
+              [
+                g.soilMode === "pmt" ? "Facteur kp" : "Facteur kc",
+                g.factor,
+                "",
+              ],
+              ["Encastrement De", g.equivalentEmbedment, "m"],
+            ]),
+        ...(g.settlement
+          ? [
+              ["Longueur pour Ménard", strip ? g.run : g.L, "m"],
+              ["Contrainte initiale effective", g.initial, "kPa"],
+              ["Module Ec", g.Ec, "MPa"],
+              ["Module Ed", g.Ed, "MPa"],
+              ["Coefficient α", g.alpha, ""],
+              ["Tassement admissible", g.allowable, "mm"],
+            ]
+          : []),
+        ["Béton", m.concrete, ""],
+        ["Acier", "B500", ""],
+        [
+          "Support de coulage",
+          g.casting === "soil" ? "Sol" : "Béton de propreté",
+          "",
         ],
-      ),
+        ["Enrobage", g.cover, "mm"],
+        ["Diamètre HA", g.phi, "mm"],
+        ["Granulat maximal", g.aggregate, "mm"],
+      ]),
       { kind: "svg", svg: foundationGeometrySvg(g, strip, calc.geo) },
     ]);
     step(content, "soil", foundationSoilBlocks(g));
@@ -1733,7 +1752,7 @@ export function buildCalculationReport(
                     String.raw`A_{int}=b\ell+2(b+\ell)r+\pi r^2,\quad v_{Rd}(r)=v_{Rd,c}\frac{2d}{r}`,
                   ),
                   txt(
-                    "Poteau centré, β = 1. Au nu, limite conservatrice de Paillé 0,4νfcd avec ν = 0,6(1 − fck/250). Tous les contours jusqu’à 2d doivent être intérieurs pour conclure sur ce modèle.",
+                    "Poteau centré, β = 1. Au nu, limite conservatrice 0,4νfcd avec ν = 0,6(1 − fck/250). Tous les contours jusqu’à 2d doivent être intérieurs pour conclure sur ce modèle.",
                   ),
                   ...(calc.rc?.punch
                     ? [

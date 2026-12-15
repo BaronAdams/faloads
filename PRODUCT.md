@@ -18,6 +18,8 @@ fixe et des dialogs ; le mobile emploie des sheets inférieurs avec des
 actions de confirmation accessibles. Les icônes et les schémas structurels
 sont conservés dans le langage visuel du projet.
 
-L’extension courante concerne uniquement les actions génériques de torsion
-de Poutre BA et la saisie visible de forces horizontales de Poteau BA.
-Voir [le domaine fonctionnel et numérique](docs/rc-torsion-horizontal.md).
+Les résultats BA reprennent la même organisation : catégories, synthèse courte,
+tableaux et détails à la demande. Les fondations proposent des figures de choix
+de géométrie et des actions caractéristiques G/Q avec combinaisons automatiques.
+Les limites et justifications externes restent explicites.
+Voir [le contrat des résultats et fondations](.impeccable/ba-results-and-foundations.md).

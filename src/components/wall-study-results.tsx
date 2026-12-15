@@ -1,0 +1,165 @@
+import { professionalReportText } from "@/domain/report-language";
+import { useEffect, useRef, useState } from "react";
+import type { RCResult } from "@/lib/rc-engine";
+import { Disclosure } from "./common";
+import {
+  ResultTable,
+  ResultSection,
+  ResultTabs,
+  ResultStatus,
+} from "./rc/result-parts";
+import { visibleCheck } from "@/domain/rc/presentation";
+import { fmt } from "@/lib/utils";
+export function WallStudyResults({ result: r }: { result: RCResult }) {
+  const [tab, setTab] = useState<"summary" | "steel" | "analysis" | "checks">(
+    "summary",
+  );
+  const root = useRef<HTMLDivElement>(null),
+    wall = r.kind === "rc-wall",
+    s = r.reinforcement;
+  useEffect(() => {
+    const body = root.current?.closest(".rc-result-body");
+    if (body) body.scrollTop = 0;
+  }, [tab]);
+  const tabs = {
+    summary: "Synthèse",
+    steel: "Ferraillage BA",
+    analysis: wall ? "Stabilité" : "Ancrage",
+    checks: "Contrôles BA",
+  };
+  const nomenclature = wall
+    ? `HA${s.phi_mm} / ${fmt(s.spacing_cm)} cm par face`
+    : `${s.n} HA${s.phi_mm}`;
+  const required = wall ? s.As_required_cm2_m : s.As_required_cm2,
+    actual = wall ? s.As_total_cm2_m : s.As_real_cm2,
+    u = wall ? "cm²/m" : "cm²";
+  return (
+    <div className="rc-results" ref={root}>
+      <ResultTabs tabs={tabs} value={tab} onChange={setTab} />
+      {tab === "summary" && (
+        <ResultSection title="État du calcul">
+          <ResultTable
+            headers={["Résultat", "Valeur"]}
+            rows={[
+              [
+                "Contrôles calculés",
+                <ResultStatus ok={r.checks.every((c) => c.ok)} />,
+              ],
+              ["Armatures requises", `${fmt(required)} ${u}`],
+              ["Armatures réelles", `${fmt(actual)} ${u}`],
+              ["Disposition", nomenclature],
+            ]}
+          />
+          <p className="hint">
+            Les vérifications complémentaires restent à traiter dans le domaine
+            indiqué ci-dessous.
+          </p>
+        </ResultSection>
+      )}
+      {tab === "steel" && (
+        <>
+          <ResultSection
+            title={`Armatures ${wall ? "verticales" : "longitudinales"}`}
+          >
+            <ResultTable
+              headers={["Paramètre", "Valeur"]}
+              rows={[
+                [
+                  "Section calculée",
+                  `${fmt(wall ? s.As_calculated_cm2_m : s.As_calculated_cm2)} ${u}`,
+                ],
+                ["Section requise avec minimum", `${fmt(required)} ${u}`],
+                ["Section réelle", `${fmt(actual)} ${u}`],
+                ["Nomenclature", nomenclature],
+              ]}
+            />
+          </ResultSection>
+          {wall && (
+            <ResultSection title="Armatures horizontales">
+              <p>
+                HA{s.horizontalPhi_mm} / {fmt(s.horizontalSpacing_cm)} cm par
+                face
+              </p>
+              <p className="mono">{fmt(s.Ash_face_cm2_m)} cm²/m par face</p>
+            </ResultSection>
+          )}
+        </>
+      )}
+      {tab === "analysis" &&
+        (wall ? (
+          <>
+            <ResultSection title="Stabilité et bandes">
+              <ResultTable
+                headers={["Paramètre", "Valeur"]}
+                rows={[
+                  ["Longueur de flambement l₀", `${fmt(r.geometry.l0_m, 3)} m`],
+                  ["Élancement λ", r.geometry.lambda_],
+                  ["Bandes calculées", r.strips.length],
+                  [
+                    "Comparaison en béton non armé",
+                    r.plain_ok
+                      ? "Résistance suffisante dans ce domaine"
+                      : "Armatures nécessaires",
+                  ],
+                ]}
+              />
+              <Disclosure title="Détail des efforts et résistances par bande">
+                <ResultTable
+                  headers={["Bande", "N · kN", "MEd · kN·m", "MRd · kN·m"]}
+                  rows={r.strips.map((v: any) => [
+                    v.index,
+                    v.NEd_kN,
+                    v.MEd_kNm,
+                    v.capacity.MRd_kNm,
+                  ])}
+                />
+              </Disclosure>
+            </ResultSection>
+            <ResultSection title="Effort tranchant">
+              <ResultTable
+                headers={["Sollicitation", "Résistance"]}
+                rows={[
+                  [`${fmt(r.shear.VEd_kN)} kN`, `${fmt(r.shear.VRdc_kN)} kN`],
+                ]}
+              />
+            </ResultSection>
+          </>
+        ) : (
+          <ResultSection title="Ancrage droit indicatif">
+            <ResultTable
+              headers={["Paramètre", "Valeur"]}
+              rows={[
+                ["Longueur requise lbd", `${fmt(r.anchorage.lbd_m, 3)} m`],
+                ["Mandrin minimal", `${fmt(r.anchorage.mandrel_mm)} mm`],
+              ]}
+            />
+            <p className="hint">
+              La place disponible dans les nœuds et les recouvrements restent à
+              vérifier.
+            </p>
+          </ResultSection>
+        ))}
+      {tab === "checks" && (
+        <ResultSection title="Contrôles du béton armé">
+          <ResultTable
+            headers={["Critère", "Valeur / référence", "État"]}
+            rows={r.checks
+              .map(visibleCheck)
+              .map((c) => [
+                c.name,
+                `${c.value == null ? "—" : fmt(c.value)}${c.limit == null ? "" : ` / ${fmt(c.limit)}`} ${c.unit ?? ""}`,
+                <ResultStatus ok={c.ok} />,
+              ])}
+          />
+        </ResultSection>
+      )}
+      <Disclosure title="Domaine et vérifications complémentaires">
+        <ul className="rc-warning-list">
+          {r.limits.map((text: string) => (
+            <li key={text}>{professionalReportText(text)}</li>
+          ))}
+        </ul>
+      </Disclosure>
+    </div>
+  );
+}

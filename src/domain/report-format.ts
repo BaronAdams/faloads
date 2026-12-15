@@ -1,3 +1,4 @@
+import { professionalReportText } from "./report-language";
 import type { CalculationReport, ReportBlock } from "./report";
 
 /** Display only: computation traces retain their full numerical precision. */
@@ -93,12 +94,14 @@ export function tableStatus(
 export function formatReport(input: CalculationReport): CalculationReport {
   return {
     ...input,
+    method: professionalReportText(input.method),
     sections: input.sections.map((s, sectionIndex) => {
       let subsection = 0,
         calculation = 0,
         insideHeading = false;
       return {
         ...s,
+        title: professionalReportText(s.title),
         blocks: s.blocks.map((b) => {
           if (b.kind === "plan" || b.kind === "svg") return b;
           if (b.kind === "formula")
@@ -120,10 +123,15 @@ export function formatReport(input: CalculationReport): CalculationReport {
               ...b,
               number,
               title: reportTitle(b.title),
+              reference: professionalReportText(b.reference),
               substitution: reportPrecision(b.substitution, true),
               result: reportPrecision(b.result, true),
-              explanation: reportPrecision(b.explanation),
-              conclusion: b.conclusion && reportPrecision(b.conclusion),
+              explanation: reportPrecision(
+                professionalReportText(b.explanation),
+              ),
+              conclusion:
+                b.conclusion &&
+                reportPrecision(professionalReportText(b.conclusion)),
             };
           }
           if (b.kind === "heading") {
@@ -135,7 +143,10 @@ export function formatReport(input: CalculationReport): CalculationReport {
               text: reportTitle(b.text),
             };
           }
-          return { ...b, text: reportPrecision(b.text) };
+          return {
+            ...b,
+            text: reportPrecision(professionalReportText(b.text)),
+          };
         }),
       };
     }),
@@ -143,4 +154,21 @@ export function formatReport(input: CalculationReport): CalculationReport {
 }
 
 export const reportTitle = (text: string) =>
-  text.replace(/^\s*\d+(?:\.\d+)*[a-z]?[.)]\s+/i, "");
+  professionalReportText(text).replace(/^\s*\d+(?:\.\d+)*[a-z]?[.)]\s+/i, "");
+
+/** Independent parameters in two compact blocks, with one value and one unit per label. */
+export function reportParameters(entries: (string | number)[][]): ReportBlock {
+  const split = Math.ceil(entries.length / 2);
+  return {
+    kind: "table",
+    compact: true,
+    headers: ["Paramètre", "Valeur", "Unité", "Paramètre", "Valeur", "Unité"],
+    rows: entries
+      .slice(0, split)
+      .map((entry, i) =>
+        [...entry, ...(entries[i + split] ?? ["", "", ""])].map((value) =>
+          typeof value === "number" ? reportNumber(value) : value,
+        ),
+      ),
+  };
+}

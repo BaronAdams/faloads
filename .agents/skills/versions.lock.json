@@ -818,11 +818,11 @@
       "description": "Portance, glissement drainé et tassement Ménard",
       "origin": "project-authored",
       "dependencies": [],
-      "content_sha256": "103898738d0c4420b76e3e647b9db8746fcfa2c3dc840bac49a6acbc7d340d5b",
+      "content_sha256": "1863ce3230abc9eee3a41c89ce6c466fcdbf29b620d5468bbc28b4d94d1dc2f0",
       "files": {
         "SKILL.md": {
-          "sha256": "0a714a4f1d89e7793114c3b5e7089af9033c03ab867742a0498785327f2f2f88",
-          "bytes": 4347
+          "sha256": "ce6b7bf324ca5d0b8371301acf4452424d3e55579f738d0f9a3fec4a76613d8c",
+          "bytes": 5054
         },
         "references/exemples.md": {
           "sha256": "56583922834fc81302f23a8316d0a51cda92f38d432ea7d75d07251cb15d19b8",
@@ -951,5 +951,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-14"
+  "snapshot_date": "2026-12-15"
 }

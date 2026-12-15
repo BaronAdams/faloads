@@ -75,7 +75,7 @@ export function retainingSvg(
           14,
         );
   }
-  content += text(500, compact ? 0 : 32, retainingTypes[g.type], 20, "middle");
+  if (!compact) content += text(500, 32, retainingTypes[g.type], 20, "middle");
   content += text(
     x(back) + 16,
     y(g.base + g.height / 2),
@@ -152,7 +152,7 @@ export function retainingSvg(
     500,
     638,
     compact
-      ? "Géotechnique puis dimensionnement BA"
+      ? "Géotechnique puis dimensionnement Béton Armé"
       : r?.geo?.ok
         ? "Coupe géométrique · ferraillage dans les résultats et la note"
         : "Coupe géométrique · vérification du sol avant le calcul BA",

@@ -1,3 +1,4 @@
+import { resolveFoundationActions } from "./foundation-actions";
 import { soilIntervals } from "./foundation-soil";
 import { foundationSoilSvg } from "./foundation-drawing";
 import {
@@ -29,7 +30,7 @@ export function foundationAnchorageBlocks(c: Calculation): ReportBlock[] {
   return [
     heading("Ancrage des barres aux deux extrémités"),
     text(
-      "Paillé §14.4.3, p. 624. L’ancrage droit dispense de crochets si la longueur de calcul tient dans la longueur disponible, enrobage d’extrémité déduit. Bonne adhérence et coefficients α₁ à α₅ pris à 1.",
+      "L’ancrage droit dispense de crochets si la longueur de calcul tient dans la longueur disponible, enrobage d’extrémité déduit. Bonne adhérence et coefficients α₁ à α₅ pris à 1.",
     ),
     eq(
       String.raw`f_{bd}=2.25f_{ctd},\quad l_{b,rqd}=\frac{\phi\sigma_s}{4f_{bd}},\quad l_{bd}=\max(l_{b,rqd},10\phi,0.10\,\mathrm{m})`,
@@ -63,7 +64,7 @@ export function foundationAnchorageBlocks(c: Calculation): ReportBlock[] {
     ...(axes.some((a) => a.hook)
       ? [
           text(
-            "Pour un crochet à 90°, l’effort Fbt par barre à reprendre au cintrage est le maximum de la traction de Paillé diminuée de l’effort d’adhérence repris sur le tronçon droit. La longueur développée dans le coude et son retour est mesurée à l’axe. Mandrin vérifié selon EC2 §8.3, tableau 8.1N et équation (8.1).",
+            "Pour un crochet à 90°, l’effort Fbt par barre à reprendre au cintrage est le maximum de la traction de calcul diminuée de l’effort d’adhérence repris sur le tronçon droit. La longueur développée dans le coude et son retour est mesurée à l’axe. Mandrin vérifié selon EC2 §8.3, tableau 8.1N et équation (8.1).",
           ),
           eq(
             String.raw`F_{bt}=\max_{0\le p\le x_t}\left[F_{s,\max}\left(1-\frac{p^2}{x_0^2}\right)-\pi\phi f_{bd}(x_t-p)\right],\quad x_0=X/2-0.35x`,
@@ -182,6 +183,7 @@ export function foundationGeotechnicalBlocks(
   strip: boolean,
   c: Calculation,
 ) {
+  f = resolveFoundationActions(f, strip);
   const { geo, settlement } = c;
   const L = strip ? 1 : f.L;
   const u = unit(strip);
@@ -196,7 +198,9 @@ export function foundationGeotechnicalBlocks(
   const blocks: ReportBlock[] = [
     heading("Efforts à la base de la fondation"),
     text(
-      "Cerema, chapitre 2 et exercices du chapitre 7. Les actions du porteur sont déjà combinées. Le poids du béton et le remblai permanent uniforme sont ajoutés à chaque combinaison.",
+      f.actions
+        ? "Les actions permanentes G et d’exploitation Q sont combinées automatiquement. L’enveloppe examine G favorable ou défavorable, Q absent ou défavorable et le poids propre favorable ou défavorable. Les cas ELS comprennent Q présent et absent. Le poids du béton et le remblai uniforme sont ajoutés une seule fois."
+        : "Les actions du porteur sont déjà combinées dans cette étude. Le poids du béton et le remblai permanent uniforme sont ajoutés à chaque combinaison.",
     ),
     eq(
       String.raw`A=B L=${n(f.B)}\times${n(L)}=${n(geo.A)}\;\mathrm{${strip ? "m^2/m" : "m^2"}}`,
@@ -205,7 +209,9 @@ export function foundationGeotechnicalBlocks(
       String.raw`G_{sem}=25hA=25\times${n(f.h)}\times${n(geo.A)}=${n(25 * f.h * geo.A)}\;${u},\quad G_{remb}=q_{remb}A=${n(f.fill * geo.A)}\;${u}`,
     ),
     eq(
-      String.raw`V_d=N_d+\gamma_G(G_{sem}+G_{remb}),\qquad \gamma_G=1.35\;\mathrm{(ELU)},\quad 1\;\mathrm{(ELS)}`,
+      f.actions
+        ? String.raw`V_d=N_d+\gamma_G(G_{sem}+G_{remb}),\quad \gamma_G\in\{1;1.35\}\;\mathrm{(ELU)},\quad 1\;\mathrm{(ELS)}`
+        : String.raw`V_d=N_d+\gamma_G(G_{sem}+G_{remb}),\qquad \gamma_G=1.35\;\mathrm{(ELU)},\quad 1\;\mathrm{(ELS)}`,
     ),
     table(
       [
@@ -230,7 +236,7 @@ export function foundationGeotechnicalBlocks(
     ),
     heading("Excentrement et surface efficace"),
     text(
-      "Cerema, tableaux 7, 8, 9 et 15. Le signe du moment situe la résultante suivant B. Sa valeur absolue réduit la largeur efficace. L’aire efficace sert à la portance.",
+      "Le signe du moment situe la résultante suivant B. Sa valeur absolue réduit la largeur efficace. L’aire efficace sert à la portance.",
     ),
     eq(String.raw`e_B=M_d/V_d,\qquad A'=L\max(0,B-2|e_B|),\qquad i_e=A'/A`),
     verificationTable(
@@ -253,10 +259,53 @@ export function foundationGeotechnicalBlocks(
       })),
     ),
     text(
-      "Au-delà de |eB| = B/3, la note requiert les précautions du §9.5(2), dont l’examen des tolérances d’exécution. Le moteur suspend alors la vérification.",
+      "Au-delà de |eB| = B/3, la note requiert les précautions du §9.5(2), dont l’examen des tolérances d’exécution. La vérification est suspendue dans ce domaine.",
     ),
     heading("Résistance nette du terrain"),
   ];
+  if (geo.automatic)
+    blocks.unshift(
+      heading("Combinaisons automatiques G / Q"),
+      text(
+        "Chaque source du porteur conserve un coefficient commun pour son effort normal et son moment. Le tableau présente toutes les combinaisons ; les développements suivants détaillent les cas déterminants par état limite.",
+      ),
+      eq(
+        String.raw`N_d=\gamma_G G+\gamma_Q Q,\qquad M_d=\gamma_G M_G+\gamma_Q M_Q`,
+      ),
+      text(
+        "Applications numériques pour le cas ELU entièrement chargé et les ELS avec Q présent. L’enveloppe complète inclut également les cas favorables et l’absence de Q.",
+      ),
+      eq(
+        String.raw`N_{Ed}=1.35\times${n(f.actions!.permanent)}+1.50\times${n(f.actions!.variable)}=${n(f.ultimate)}\;${u}`,
+      ),
+      eq(
+        String.raw`N_{ELS,car}=${n(f.actions!.permanent)}+${n(f.actions!.variable)}=${n(f.service)}\;${u}`,
+      ),
+      eq(
+        String.raw`N_{ELS,QP}=${n(f.actions!.permanent)}+${n(f.actions!.psi2)}\times${n(f.actions!.variable)}=${n(f.sustained)}\;${u}`,
+      ),
+      verificationTable(
+        [
+          "Combinaison",
+          strip ? "N (kN/m)" : "N (kN)",
+          strip ? "V (kN/m)" : "V (kN)",
+          strip ? "M (kN·m/m)" : "M (kN·m)",
+          strip ? "V ≤ résistance (kN/m)" : "V ≤ résistance (kN)",
+          "iₑ",
+        ],
+        geo.allRows.map((row) => ({
+          values: [
+            row.label,
+            num(row.N),
+            num(row.V),
+            num(row.M),
+            num(row.V) + " ≤ " + num(row.capacity),
+            num(row.contact),
+          ],
+          verified: row.ok,
+        })),
+      ),
+    );
   const limitTitle = blocks.pop()!;
   for (const [i, r] of geo.rows.entries())
     if (r.signedE !== null)
@@ -284,8 +333,8 @@ export function foundationGeotechnicalBlocks(
     blocks.push(
       text(
         pmt
-          ? "Cerema, §2.2 et annexe D. La pression limite nette équivalente est interprétée entre D et D + hr. Le facteur kp et l’encastrement équivalent proviennent de l’étude de sol."
-          : "Cerema, §2.3 et annexe E. La résistance de pointe équivalente est interprétée entre D et D + hr. Le facteur kc et l’encastrement équivalent proviennent de l’étude de sol.",
+          ? "La pression limite nette équivalente est interprétée entre D et D + hr. Le facteur kp et l’encastrement équivalent proviennent de l’étude de sol."
+          : "La résistance de pointe équivalente est interprétée entre D et D + hr. Le facteur kc et l’encastrement équivalent proviennent de l’étude de sol.",
       ),
     );
     if (geo.centered)
@@ -316,7 +365,7 @@ export function foundationGeotechnicalBlocks(
   blocks.push(
     heading("Vérification de la portance aux ELU et ELS"),
     text(
-      "Cerema, chapitre 3 §3, formules 9.1.1 à 9.1.4 et 13.4.1 à 13.4.3. q₀ est la contrainte totale après travaux en l’absence de semelle. Le coefficient de modèle vaut 1,2.",
+      "q₀ est la contrainte totale après travaux en l’absence de semelle. Le coefficient de modèle vaut 1,2.",
     ),
     eq(
       String.raw`R_0=Aq_0=${n(geo.A)}\times${n(f.q0)}=${n(geo.A * f.q0)}\;${u}`,
@@ -325,7 +374,7 @@ export function foundationGeotechnicalBlocks(
       String.raw`V_d-R_0\le R_{v;d},\qquad R_{v;d}=\frac{A' q_{net}}{\gamma_{R;v}\,\gamma_{R;d;v}}`,
     ),
   );
-  if (suitableResistance && geo.rows.every((r) => r.N > 0)) {
+  if (suitableResistance && geo.rows.every((r) => r.V > 0)) {
     blocks.push(
       ...geo.rows.map((r, i) =>
         eq(
@@ -358,9 +407,7 @@ export function foundationGeotechnicalBlocks(
     );
   blocks.push(
     heading("Vérification du glissement à l’ELU"),
-    text(
-      "Cerema, chapitre 4, formules 10.1.1 et 10.1.4. Conditions drainées. Butée et cohésion négligées.",
-    ),
+    text("Conditions drainées. Butée et cohésion négligées."),
   );
   if (f.H > 0) {
     const usable =
@@ -413,7 +460,7 @@ export function foundationGeotechnicalBlocks(
     const small = Math.min(f.B, length);
     blocks.push(
       text(
-        "Cerema, chapitre 5 §2 et chapitre 7 §2.4. Ec et Ed sont les modules pressiométriques équivalents fournis pour la zone volumique (B/2) et la zone déviatorique (8B).",
+        "Ec et Ed sont les modules pressiométriques équivalents fournis pour la zone volumique (B/2) et la zone déviatorique (8B).",
       ),
       eq(
         String.raw`q'=V_{QP}/A=${n(geo.rows[2].V)}/${n(geo.A)}=${n(settlement.q)}\;\mathrm{kPa},\qquad \Delta q=q'-\sigma'_{v0}=${n(settlement.q)}-${n(f.initial)}=${n(settlement.q - f.initial)}\;\mathrm{kPa}`,

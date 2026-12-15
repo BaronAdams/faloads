@@ -244,3 +244,65 @@ it("renders mathematical headings/references and uses black text while retaining
   expect(typst).toContain('fill: rgb("000000")');
   expect(typst).not.toMatch(/26354e|17243f|56637a|3e6fce/);
 });
+
+it("rédaction professionnelle : garde les limites sans vocabulaire de développement", () => {
+  const input = {
+    project: "P",
+    type: "Calcul",
+    generatedAt: "",
+    author: "",
+    method: "Calcul EC2",
+    sections: [
+      {
+        id: "limits",
+        title: "Limites",
+        detail: "full" as const,
+        blocks: [
+          {
+            kind: "text" as const,
+            text: "Le moteur suspend la vérification : hors périmètre de ce skill. Effet du second ordre non calculé.",
+          },
+          {
+            kind: "formula" as const,
+            latex: String.raw`\sigma_s=\frac{M}{zA_s}`,
+          },
+        ],
+      },
+    ],
+  };
+  const report = formatReport(input);
+  const block = report.sections[0].blocks[0];
+  expect(JSON.stringify(report)).not.toMatch(/moteur|skill/i);
+  expect(block).toMatchObject({
+    text: expect.stringContaining("Effet du second ordre non calculé"),
+  });
+  expect(report.sections[0].blocks[1]).toEqual(input.sections[0].blocks[1]);
+});
+
+it("conserve les noms de documents et les désignations saisis dans les tableaux", () => {
+  const report = {
+    project: "Massif moteur",
+    type: "Calcul",
+    author: "Bureau Skill",
+    generatedAt: "",
+    method: "EC2",
+    sections: [
+      {
+        id: "data",
+        title: "Données",
+        detail: "full" as const,
+        blocks: [
+          {
+            kind: "table" as const,
+            headers: ["Moteur du projet", "Référence"],
+            rows: [["Rapport du moteur", "SKILL-G2-2026"]],
+          },
+        ],
+      },
+    ],
+  };
+  const result = formatReport(report);
+  expect(result.project).toBe(report.project);
+  expect(result.author).toBe(report.author);
+  expect(result.sections[0].blocks[0]).toEqual(report.sections[0].blocks[0]);
+});

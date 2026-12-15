@@ -452,7 +452,7 @@ export function constructiveReportData(
     );
     t(
       b,
-      "Les crochets longitudinaux sont tracés depuis les points réels du moteur, avec mandrin, courbure et retour. Le mode automatique préfère un coude vérifié lorsqu’il tient ; l’ancrage droit reste possible, et les barres comprimées restent droites. L’épure des arrêts inclut le décalage al et les longueurs d’ancrage. Les recouvrements de poutres ne sont pas calculés par ce module et demandent un détail d’exécution.",
+      "Les crochets longitudinaux sont tracés selon les dimensions calculées, avec mandrin, courbure et retour. Le mode automatique préfère un coude vérifié lorsqu’il tient ; l’ancrage droit reste possible, et les barres comprimées restent droites. L’épure des arrêts inclut le décalage al et les longueurs d’ancrage. Les recouvrements de poutres ne sont pas calculés par ce module et demandent un détail d’exécution.",
     );
     table(
       b,

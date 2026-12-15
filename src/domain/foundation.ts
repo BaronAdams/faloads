@@ -1,13 +1,29 @@
 import { z } from "zod";
 import { soilLayerSchema } from "./foundation-soil";
-import { bearing, menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
+import { menard } from "../../.agents/skills/ec7-semelle/scripts/geo";
 import { steel } from "../../.agents/skills/ec2-semelle/scripts/steel";
+
+import {
+  foundationBearing,
+  resolveFoundationActions,
+} from "./foundation-actions";
 
 const load = z.number().min(0).max(1e7),
   size = z.number().min(0.1).max(50);
 const moment = z.number().min(-1e7).max(1e7);
 const reference = z.string().trim().max(400).default("");
 export const foundationSchema = z.object({
+  actions: z
+    .object({
+      permanent: load,
+      variable: load,
+      psi2: z.number().min(0).max(1),
+      momentG: moment,
+      momentQ: moment,
+      horizontalG: load,
+      horizontalQ: load,
+    })
+    .optional(),
   casting: z.enum(["blinding", "soil"]).default("blinding"),
   settlement: z.boolean(),
   soilReference: reference,
@@ -94,20 +110,23 @@ export function design(f: Foundation, strip: boolean, concrete: string) {
   const parsed = foundationSchema.safeParse(f);
   if (!parsed.success)
     throw new Error("Données de fondation invalides ou non finies.");
-  f = parsed.data;
+  f = resolveFoundationActions(parsed.data, strip);
   if (!["C20/25", "C25/30", "C30/37", "C35/45"].includes(concrete))
     throw new Error("Classe de béton non prise en charge.");
   const { B, h, b, l, cover, phi, aggregate, ultimate } = f,
     L = strip ? 1 : f.L;
-  const geo = bearing({ ...f, L });
-  const issues =
-    geo.net && ultimate && f.service && f.sustained ? [...geo.errors] : [];
+  const geo = foundationBearing(f, strip);
+  const issues = geo.net ? [...geo.errors] : [];
   if (!geo.net)
     issues.unshift(
       "Renseigner la résistance nette ou les paramètres de l’essai.",
     );
-  if (!ultimate || !f.service || !f.sustained)
-    issues.push("Les trois efforts de compression doivent être positifs.");
+  if (!ultimate || (!f.actions && (!f.service || !f.sustained)))
+    issues.push(
+      f.actions
+        ? "Renseigner une charge permanente G ou une charge d’exploitation Q strictement positive."
+        : "Les trois efforts de compression doivent être positifs.",
+    );
   if (b >= B || (!strip && l >= L))
     issues.push("Le support doit être plus petit que la semelle.");
   const settlement =
@@ -238,6 +257,7 @@ export function foundationRows(
   strip: boolean,
   concrete: string,
 ) {
+  f = resolveFoundationActions(f, strip);
   const {
       geo,
       rc,
@@ -256,8 +276,7 @@ export function foundationRows(
   const valid =
     geo.net > 0 &&
     f.ultimate > 0 &&
-    f.service > 0 &&
-    f.sustained > 0 &&
+    (!!f.actions || (f.service > 0 && f.sustained > 0)) &&
     f.b < f.B &&
     (strip || f.l < f.L) &&
     (geo.centered || f.soilMode === "net");
@@ -403,7 +422,7 @@ export function foundationRows(
   }
   if (rc && strip)
     bars.push([
-      "Chaînage B500 sous voile · Paillé §14.4.5",
+      "Chaînage B500 sous voile · minimum indicatif",
       "Minimum indicatif 1,6 cm²",
     ]);
   if (p)

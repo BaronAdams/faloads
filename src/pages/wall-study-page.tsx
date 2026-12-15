@@ -1,3 +1,5 @@
+import { WallStudyResults } from "@/components/wall-study-results";
+import "@/styles/rc-design.css";
 import { useEffect, useState } from "react";
 import { Settings, Play, PanelRightOpen } from "lucide-react";
 import {
@@ -34,7 +36,6 @@ import {
 } from "@/components/calculation-state";
 import { studyAction } from "@/lib/study-events";
 import { fmt } from "@/lib/utils";
-import type { RCResult } from "@/lib/rc-engine";
 import "@/styles/wall-study.css";
 type Tab = "geometry" | "loads" | "materials" | "detailing";
 const tabs: Record<Tab, string> = {
@@ -658,11 +659,12 @@ export function WallStudyPage({
           setResults(v);
           if (!v) studyAction("results:close");
         }}
+        className="rc-results-sheet"
         title={`Résultats · ${wall ? "voile BA" : "chaînage BA"}`}
         desktopSide="right"
         description="Armatures, stabilité et vérifications du périmètre calculé."
       >
-        <div className="wall-results-body">
+        <div className="rc-result-body">
           {result ? (
             <WallStudyResults result={result} />
           ) : (
@@ -696,128 +698,5 @@ export function WallStudyPage({
         </EditorFooter>
       </EditorSheet>
     </div>
-  );
-}
-function WallStudyResults({ result: r }: { result: RCResult }) {
-  const wall = r.kind === "rc-wall",
-    s = r.reinforcement;
-  return (
-    <>
-      <section>
-        <h3>Armatures {wall ? "verticales" : "longitudinales"}</h3>
-        <dl className="wall-result-list">
-          <dt>Section calculée</dt>
-          <dd>
-            {fmt(wall ? s.As_calculated_cm2_m : s.As_calculated_cm2)}{" "}
-            {wall ? "cm²/m" : "cm²"}
-          </dd>
-          <dt>Section requise avec minimum</dt>
-          <dd>
-            {fmt(wall ? s.As_required_cm2_m : s.As_required_cm2)}{" "}
-            {wall ? "cm²/m" : "cm²"}
-          </dd>
-          <dt>Section réelle</dt>
-          <dd>
-            {fmt(wall ? s.As_total_cm2_m : s.As_real_cm2)}{" "}
-            {wall ? "cm²/m · deux faces" : "cm²"}
-          </dd>
-          <dt>Nomenclature</dt>
-          <dd>
-            {wall
-              ? `HA${s.phi_mm} / ${fmt(s.spacing_cm)} cm par face`
-              : `${s.n} HA${s.phi_mm}`}
-          </dd>
-        </dl>
-      </section>
-      {wall ? (
-        <>
-          <section>
-            <h3>Armatures horizontales</h3>
-            <p>
-              HA{s.horizontalPhi_mm} / {fmt(s.horizontalSpacing_cm)} cm par face
-            </p>
-            <p>{fmt(s.Ash_face_cm2_m)} cm²/m par face</p>
-          </section>
-          <section>
-            <h3>Stabilité et bandes</h3>
-            <dl className="wall-result-list">
-              <dt>Longueur de flambement l0</dt>
-              <dd>{fmt(r.geometry.l0_m, 3)} m</dd>
-              <dt>Élancement λ</dt>
-              <dd>{fmt(r.geometry.lambda_)}</dd>
-              <dt>Bandes calculées</dt>
-              <dd>{r.strips.length}</dd>
-              <dt>Béton non armé · comparaison</dt>
-              <dd>
-                {r.plain_ok
-                  ? "Résistance suffisante dans ce domaine"
-                  : "Armatures nécessaires"}
-              </dd>
-            </dl>
-            <details>
-              <summary>Efforts et résistance de chaque bande</summary>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Bande</th>
-                      <th>N · kN</th>
-                      <th>MEd · kN·m</th>
-                      <th>MRd · kN·m</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.strips.map((v: any) => (
-                      <tr key={v.index}>
-                        <td>{v.index}</td>
-                        <td>{fmt(v.NEd_kN)}</td>
-                        <td>{fmt(v.MEd_kNm)}</td>
-                        <td>{fmt(v.capacity.MRd_kNm)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          </section>
-          <section>
-            <h3>Effort tranchant</h3>
-            <p>
-              VEd = {fmt(r.shear.VEd_kN)} kN · VRd,c = {fmt(r.shear.VRdc_kN)} kN
-            </p>
-          </section>
-        </>
-      ) : (
-        <section>
-          <h3>Ancrage droit indicatif</h3>
-          <p>
-            lbd = {fmt(r.anchorage.lbd_m, 3)} m · mandrin minimal{" "}
-            {fmt(r.anchorage.mandrel_mm)} mm
-          </p>
-          <p className="hint">
-            La place disponible dans les nœuds et les recouvrements restent à
-            vérifier.
-          </p>
-        </section>
-      )}
-      <section>
-        <h3>Vérifications calculées</h3>
-        <ul className="wall-checks">
-          {r.checks.map((c, i) => (
-            <li key={i} className={c.ok ? "pass" : "fail"}>
-              <strong>{c.ok ? "Satisfait" : "À corriger"}</strong> {c.name}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h3>Vérifications complémentaires</h3>
-        {r.limits.map((l, i) => (
-          <p className="hint" key={i}>
-            {l}
-          </p>
-        ))}
-      </section>
-    </>
   );
 }

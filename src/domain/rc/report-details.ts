@@ -42,10 +42,10 @@ function calc(
 }
 
 export function normativeBasis(b: ReportBlock[], column: boolean) {
-  heading(b, "Référentiel, conventions et provenance de la méthode");
+  heading(b, "Référentiel et conventions de calcul");
   prose(
     b,
-    "Référence de calcul : EN 1992-1-1, première génération, situation durable. Les développements sont rédigés à partir des relations du moteur et des skills fournis. Les ouvrages de Jean Roux servent de repères pédagogiques ; ils ne remplacent pas la norme et son annexe nationale applicable au projet.",
+    "Référence de calcul : EN 1992-1-1, première génération, situation durable. Les résistances et dispositions sont établies suivant les hypothèses ci-dessous. L’annexe nationale applicable, les conditions d’exposition et les vérifications complémentaires doivent être confirmées pour le projet.",
   );
   b.push({
     kind: "table",
@@ -60,12 +60,12 @@ export function normativeBasis(b: ReportBlock[], column: boolean) {
         "Équilibre et compatibilité des déformations, EC2 6.1. Compression N > 0 ; moment ramené au centre du béton puis aux aciers.",
       ],
       [
-        "Présentation héritée BAEL / cours",
+        "Conventions de présentation",
         "Noms des pivots A/B/C et décomposition en sections fictives : outil de présentation. Aucune résistance BAEL à 0,85 fck, contrainte admissible BAEL ou coefficient de flambement BAEL n’est substitué aux paramètres EC2.",
       ],
       [
         "Section entièrement comprimée",
-        "Diagramme parabole-rectangle EC2, εc2 = 2 ‰, εcu2 = 3,5 ‰ ; intégration des contraintes et acier élastoplastique. Les coefficients ψ et δG du cours sont explicités comme coefficients d’intégration, pas comme une règle normative autonome.",
+        "Diagramme parabole-rectangle EC2, εc2 = 2 ‰, εcu2 = 3,5 ‰ ; intégration des contraintes et acier élastoplastique. Les coefficients ψ et δG décrivent l’intégration du diagramme ; ils ne constituent pas une règle normative autonome.",
       ],
       [
         column ? "Stabilité" : "Effort tranchant",
@@ -81,7 +81,7 @@ export function normativeBasis(b: ReportBlock[], column: boolean) {
   });
   prose(
     b,
-    "Le mélange du vocabulaire BAEL et EC2 est donc explicité. Les anciens tableaux, coefficients ou limites d’un cours ne sont pas considérés comme des valeurs EC2 sans justification. Les formules ci-après décrivent précisément les branches réellement exécutées, avec leurs limites.",
+    "Les appellations des pivots décrivent les domaines de déformation. Les résistances restent celles de l’EC2 ; les approximations complémentaires sont identifiées avec leurs conditions d’emploi. Les formules ci-après détaillent les étapes de calcul et leurs limites.",
   );
 }
 
@@ -147,7 +147,7 @@ export function beamFlexureDetails(
       calc(
         b,
         "2. Position de la table comprimée",
-        "EC2 6.1 ; décomposition pédagogique du T",
+        "EC2 6.1 ; décomposition de la section en T",
         "Le moment de référence de la table détermine si la section peut être traitée comme un rectangle de largeur efficace ou doit être décomposée en âme et débords.",
         "M_T=10^3b_{eff}h_ff_{cd}(d-h_f/2)",
         `M_T=10^3\\times${n(bf)}\\times${n(hf)}\\times${n(mat.fcd)}\\times(${n(d)}-${n(hf)}/2)`,
@@ -166,7 +166,7 @@ export function beamFlexureDetails(
     calc(
       b,
       "3. Moment réduit et moment limite",
-      "EC2 6.1 ; relations du skill flexion simple",
+      "EC2 6.1 · équilibre en flexion simple",
       "Le moment réduit est comparé à la limite de la branche retenue. La présence d’acier comprimé résulte de cette comparaison et ne peut pas être remplacée par du simple montage.",
       "\\mu=\\frac{10^{-3}M_{Ed,ame}}{b d^2f_{cd}},\\qquad\\mu\\mathrel{\\lessgtr}\\mu_{lim}",
       `\\mu=\\frac{10^{-3}\\times${n(webM)}}{${n(width)}\\times${n(d)}^2\\times${n(mat.fcd)}}`,
@@ -206,8 +206,8 @@ export function beamFlexureDetails(
       calc(
         b,
         "4. Limite couplée à l’ELS",
-        "Relation approchée du skill, issue du cours ; pas une formule normative EC2",
-        "Les classes XD/XF/XS utilisent la relation pédagogique du moment limite avec αe et le rapport des moments. Le contrôle final des contraintes reste réalisé avec l’acier réel.",
+        "Relation approchée de dimensionnement ; ne constitue pas une formule normative EC2",
+        "Les classes XD/XF/XS utilisent la relation approchée du moment limite avec αe et le rapport des moments. Le contrôle final des contraintes reste réalisé avec l’acier réel.",
         inclined
           ? "\\mu_{lim}=\\frac{f_{ck}K}{(4.62-1.66\\gamma)f_{ck}+165.69-79.62\\gamma}"
           : "\\mu_{lim}=\\frac{f_{ck}K}{(4.69-1.70\\gamma)f_{ck}+159.90-76.20\\gamma}",
@@ -219,8 +219,8 @@ export function beamFlexureDetails(
     calc(
       b,
       "5. Axe neutre, pivot et bras de levier",
-      "EC2 6.1 ; approximation z du cours pour μ ≤ 0,225",
-      "L’axe neutre et le bras de levier sont issus du moment repris par le béton. Le moteur utilise son approximation pédagogique du bras de levier aux faibles moments ; elle est indiquée explicitement.",
+      "EC2 6.1 ; approximation du bras de levier z pour μ ≤ 0,225",
+      "L’axe neutre et le bras de levier sont issus du moment repris par le béton. Le moteur utilise son approximation du bras de levier aux faibles moments ; elle est indiquée explicitement.",
       `\\alpha=\\frac{1-\\sqrt{1-2\\mu_*}}{0.8},\\quad z=${useMu <= 0.225 ? "d(1-0.6\\mu_*)" : "d(1-0.4\\alpha)"}`,
       `\\alpha=\\frac{1-\\sqrt{1-2\\times${n(useMu)}}}{0.8},\\quad d=${n(d)}\\,\\mathrm m`,
       `\\alpha=${n(s.alpha)},\\quad z=${n(s.z_mm / 1000)}\\,\\mathrm m`,
@@ -348,8 +348,8 @@ export function columnStabilityDetails(
     calc(
       b,
       "Imperfection géométrique du modèle",
-      "EC2 5.2 ; plancher d’excentricité propre au skill poteau",
-      "L’inclinaison générale suit l’EC2 avec la racine carrée dans αm. Le skill impose en plus un plancher prudent de 0,020 m pour ei ; ce plancher d’imperfection est une convention du modèle, distincte du minimum de section e0,min.",
+      "EC2 5.2 ; convention conservative d’excentricité",
+      "L’inclinaison générale suit l’EC2 avec la racine carrée dans αm. Le calcul retient en plus un plancher prudent de 0,020 m pour ei ; ce plancher d’imperfection est une convention du modèle, distincte du minimum de section e0,min.",
       "\\theta_i=\\frac1{200}\\alpha_h\\alpha_m,\\quad\\alpha_m=\\sqrt{0.5(1+1/m)},\\quad e_i=\\max(\\theta_i l_0/2;0.020)",
       `\\theta_i=\\frac1{200}\\times${n(imp.alpha_h)}\\times${n(imp.alpha_m)},\\quad e_i=\\max(${n(imp.theta_i)}\\times${n(c.l0)}/2;0.020)`,
       `e_i=${n(c.ei)}\\,\\mathrm m`,
@@ -535,11 +535,11 @@ export function columnFlexureDetails(
     d = dim - r.section.d_prime_cm / 100;
   heading(
     b,
-    `Flexion composée — référence du cours : ${ref.case}, plan ${ref.plane}, ${ref.section}`,
+    `Flexion composée — équilibre de contrôle : ${ref.case}, plan ${ref.plane}, ${ref.section}`,
   );
   prose(
     b,
-    "Cette référence pédagogique explique le classement et les équilibres du cours. Le ferraillage définitif est choisi par le moteur d’interaction symétrique sur toutes les combinaisons et les deux plans, puis vérifié avec les barres réellement retenues. Les aires de cette référence ne remplacent pas l’enveloppe finale.",
+    "Ce calcul de contrôle détaille le domaine de déformation et l’équilibre de la section. Le ferraillage définitif est choisi par le moteur d’interaction symétrique sur toutes les combinaisons et les deux plans, puis vérifié avec les barres réellement retenues. Les aires de cette référence ne remplacent pas l’enveloppe finale.",
   );
   calc(
     b,
@@ -555,7 +555,7 @@ export function columnFlexureDetails(
     calc(
       b,
       "2a. Réduction à la flexion simple fictive",
-      "EC2 6.1 ; méthode du cours autour des aciers As1",
+      "EC2 6.1 ; équilibre de la section autour des aciers As1",
       "La section est dimensionnée sous le moment transporté, puis la résultante normale est retranchée de l’aire fictive. La résistance du béton et les déformations restent celles de l’EC2.",
       "\\mu=\\frac{10^{-3}M_{Ed,A}}{b d^2f_{cd}},\\quad\\mu\\mathrel{\\lessgtr}\\mu_{lim}",
       `M_{Ed,A}=${n(e.MEdA_kNm)}\\,\\mathrm{kN\\,m},\\quad d=${n(d)}\\,\\mathrm m`,
@@ -596,7 +596,7 @@ export function columnFlexureDetails(
     const s = e.state;
     prose(
       b,
-      "Compression avec moment dans la référence du cours : le champ des déformations et les contraintes signées déterminent si chaque nappe est tendue ou comprimée. Le diagramme parabole-rectangle est intégré avec fcd EC2. La section est résolue par équilibre de N et du moment ; aucun coefficient BAEL de résistance n’est ajouté.",
+      "Compression avec moment dans l’équilibre de contrôle : le champ des déformations et les contraintes signées déterminent si chaque nappe est tendue ou comprimée. Le diagramme parabole-rectangle est intégré avec fcd EC2. La section est résolue par équilibre de N et du moment ; aucun coefficient BAEL de résistance n’est ajouté.",
     );
     calc(
       b,
@@ -612,7 +612,7 @@ export function columnFlexureDetails(
       calc(
         b,
         "3. Développement du pivot C",
-        "Formules d’intégration du cours, contrôlées contre le diagramme EC2",
+        "Relations d’intégration des contraintes, contrôlées contre le diagramme EC2",
         "Le coefficient de déformation λd est distinct du coefficient de bloc λ = 0,8 de la flexion simple et de l’élancement λ du poteau.",
         "\\lambda_d=\\frac4{7\\xi_h-3},\\quad\\psi=1-\\frac4{21}\\lambda_d^2,\\quad\\delta_G=\\frac{1/2-8\\lambda_d^2/49}{\\psi}",
         `\\lambda_d=\\frac4{7\\times${n(s.xi_h)}-3},\\quad\\psi=1-\\frac4{21}\\times${n(s.lambda_def)}^2`,
@@ -634,8 +634,8 @@ export function columnFlexureDetails(
         calc(
           b,
           "Section d’acier issue de l’équilibre normal",
-          "EC2 6.1 ; référence du cours, contraintes signées",
-          "Le rapport χ = As/Asc fixe le partage entre les nappes. Une fois l’axe neutre résolu avec les deux équilibres, l’effort restant après la contribution du béton donne l’aire de la nappe Asc. Ce résultat pédagogique reste distinct du ferraillage symétrique enveloppé dans tous les plans.",
+          "EC2 6.1 ; équilibre de contrôle, contraintes signées",
+          "Le rapport χ = As/Asc fixe le partage entre les nappes. Une fois l’axe neutre résolu avec les deux équilibres, l’effort restant après la contribution du béton donne l’aire de la nappe Asc. Cet équilibre de contrôle reste distinct du ferraillage symétrique enveloppé dans tous les plans.",
           "A_{sc}=10\\frac{N_{Ed}-F_c}{\\sigma_{sc}+\\chi\\sigma_s},\\quad A_s=\\chi A_{sc}",
           `A_{sc}=10\\frac{${n(ref.N_kN)}-${n(s.Fc_kN)}}{${n(s.sigma_sc_MPa)}+${n(chi)}\\times(${n(s.sigma_s_MPa)})}`,
           `A_{sc}=${n(e.Asc_cm2)}\\,\\mathrm{cm^2},\\quad A_s=${n(e.As_cm2)}\\,\\mathrm{cm^2}`,
@@ -678,7 +678,7 @@ function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
     );
     prose(
       b,
-      "Le moteur cherche la plus petite aire identique sur les deux faces résistantes qui vérifie MRd(NEd) ≥ MEd. Il résout l’équilibre normal pour la position de l’axe neutre, puis recherche l’aire par dichotomie. Les données ci-dessous sont réévaluées par le même moteur d’interaction aux aires requises et réelles ; elles ne proviennent pas de la référence pédagogique présentée ensuite.",
+      "Le moteur cherche la plus petite aire identique sur les deux faces résistantes qui vérifie MRd(NEd) ≥ MEd. Il résout l’équilibre normal pour la position de l’axe neutre, puis recherche l’aire par dichotomie. Les données ci-dessous sont réévaluées par le même moteur d’interaction aux aires requises et réelles ; elles ne proviennent pas de l’équilibre de contrôle présenté ensuite.",
     );
     for (const v of r.verification.sections) {
       const t = v.design_trace;
@@ -1208,7 +1208,7 @@ export function serviceabilityDetails(
       b,
       "États non fissuré et fissuré",
       "EC2 7.4.3 ; sections homogénéisées",
-      "Les aciers sont ceux réellement présents à chaque station. L’état I conserve le béton tendu ; l’état II l’ignore et résout l’axe neutre par équilibre. Convention du cours : béton brut + αe As. Le moment de première fissuration utilise Ecm à 28 jours, sans historique de fissuration antérieur.",
+      "Les aciers sont ceux réellement présents à chaque station. L’état I conserve le béton tendu ; l’état II l’ignore et résout l’axe neutre par équilibre. Convention de calcul : béton brut + αe As. Le moment de première fissuration utilise Ecm à 28 jours, sans historique de fissuration antérieur.",
       "\\alpha_e=E_s/E_{c,eff},\\quad M_{cr}=f_{ctm}I_{I,inst}/(h-x_{I,inst})",
       `M_{cr}=1000\\times${n(r.materials.fctm)}\\times${n(c.I1_inst_m4)}/(${n(c.h_m)}-${n(c.x1_inst_m)})`,
       `I_I=${n(c.I1_m4)}\\,\\mathrm{m^4},\\quad I_{II}=${n(c.I2_m4)}\\,\\mathrm{m^4}`,

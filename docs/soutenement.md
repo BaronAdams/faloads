@@ -36,7 +36,7 @@ Le domaine intégré est statique, drainé, hors nappe, à base horizontale. L�
 
 La note reprend les données et couches, les actions, l’ensemble des combinaisons, les contrôles géotechniques avant le BA, puis les sections et une planche d’étude A4 paysage avec le cartouche commun. Les inégalités indiquent les deux opérandes numériques ; les cellules portent « Vérifié » en vert ou « Non vérifié » en rouge. Les expressions suivent le rendu Arial/LaTeX commun, avec footer horodaté/paginé. La planche est schématique et nomme les détails restant à justifier.
 
-La [note de calcul MS-01 — PDF, 17 pages](soutenement-exemple/note-mur-MS01.pdf) et le [projet importable](soutenement-exemple/mur-MS01.json) sont disponibles.
+La [note de calcul MS-01 — PDF, 18 pages](soutenement-exemple/note-mur-MS01.pdf) et le [projet importable](soutenement-exemple/mur-MS01.json) sont disponibles.
 
 Le [cas synthétique MS-01](../tools/fixtures/retaining-example.json) est distinct des ouvrages : H = 3,20 m, B = 3,50 m, pente 7°, g = 2 kPa et q = 8 kPa, qnet corrigé imposé = 550 kPa. Les références externes sont explicitement fictives. À titre de non-régression : MEd au pied = 68,748 kN·m/m ; tassement Ménard = 3,675 mm. Ce cas n’est pas une étude de site.
 
@@ -63,4 +63,10 @@ Le sélecteur « Modèle mécanique » affiche une combinaison choisie et ses fo
 
 Le besoin de résistance supplémentaire au glissement est Rcompl,req = max(0, |Hd| − Rh,d), enveloppé sur tous les ELU. Si le résultat est nul, une bêche n’est pas nécessaire au seul titre de ce contrôle. Sinon, une stabilisation complémentaire est requise : bêche à étudier ou modification de la fondation. Ce diagnostic n’ajoute aucune butée favorable et ne dimensionne pas la bêche ; son plan de rupture incliné et la pérennité des terres mobilisables demandent une justification spécifique.
 
-La révision est validée par 246 tests TypeScript et 87 tests Python, les parcours de soutènement desktop/mobile, les exports favorables et défavorables sous CSP Tauri et le rendu des formules. Le cas MS-01 passe de 19 à 17 pages. La planche sépare D–D (nappe supérieure) et E–E (nappe inférieure), avec correspondance des repères 3/3a, 4/4a et H. Les forces coïncidentes gardent leurs points d’application et utilisent des repères décalés avec rappels. La revue visuelle a jugé ces corrections résolues ; elle ne certifie pas les calculs.
+La révision précédente a été validée par 246 tests TypeScript et 87 tests Python, les parcours de soutènement desktop/mobile, les exports favorables et défavorables sous CSP Tauri et le rendu des formules. Le cas MS-01 passe de 19 à 17 pages. La planche sépare D–D (nappe supérieure) et E–E (nappe inférieure), avec correspondance des repères 3/3a, 4/4a et H. Les forces coïncidentes gardent leurs points d’application et utilisent des repères décalés avec rappels. La revue visuelle a jugé ces corrections résolues ; elle ne certifie pas les calculs.
+
+## Résultats et saisie harmonisés
+
+Le panneau de résultats reprend les conventions de Poutre BA : Synthèse, Géotechnique, Ferraillage BA et Contrôles BA. La géotechnique présente le cas déterminant de chaque critère et le besoin de bêche. Le ferraillage et les contrôles détaillés portent sur une section sélectionnée ; les actions complètes sont consultables à la demande. Les verdicts associent un texte et une icône, verts ou rouges.
+
+Le type de mur se choisit avec quatre figures accessibles au clavier. Les justifications externes sont confirmées par cases à cocher ; une référence courte reste facultative. Les cases ne remplacent aucune étude géotechnique et sont annulées après modification des données concernées. Les surcharges caractéristiques G/Q étaient déjà combinées automatiquement ; ce fonctionnement est conservé. La note présente désormais la figure de géométrie avant celle du modèle mécanique. Le cas MS-01 régénéré comporte 18 pages, plan paysage inclus.

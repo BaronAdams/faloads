@@ -23,7 +23,8 @@ import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { EditorSheet, EditorFooter } from "@/components/editor-sheet";
 import { RCParameterEditor } from "@/components/rc/parameter-editor";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { GeometryChoice } from "@/components/geometry-choice";
+import { GeotechnicalConfirmation } from "@/components/geotechnical-confirmation";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Playground } from "@/components/playground";
@@ -35,10 +36,10 @@ import {
 import { FoundationSoilEditor } from "./foundation-soil-editor";
 import { studyAction } from "@/lib/study-events";
 import { fmt } from "@/lib/utils";
-import { mechanicalForces } from "@/domain/retaining/mechanical";
-import type { RCResult } from "@/lib/rc-engine";
+import { RetainingResults } from "@/components/retaining-results";
 import "@/styles/wall-study.css";
 import "@/styles/retaining.css";
+import "@/styles/rc-design.css";
 type Tab = "geometry" | "soil" | "loads" | "materials" | "detailing";
 const tabs: Record<Tab, string> = {
   geometry: "Géométrie",
@@ -48,12 +49,10 @@ const tabs: Record<Tab, string> = {
   detailing: "Armatures",
 };
 const referenceFields = {
-  soilReference: "Référence de qnet corrigé pour les combinaisons et le site",
-  stabilityReference:
-    "Stabilité générale · référence de la justification en approche 3",
-  displacementReference:
-    "Rotations et déplacements différentiels · justification",
-  settlementReference: "Tassement total · référence de la justification",
+  soilReference: "Résistance qnet corrigée confirmée pour ce site",
+  stabilityReference: "Stabilité générale justifiée en approche 3",
+  displacementReference: "Rotations et déplacements différentiels justifiés",
+  settlementReference: "Tassement total justifié séparément",
 } as const;
 export function RetainingPage({ project }: { project?: Project }) {
   const { drafts } = useWorkspace(),
@@ -112,11 +111,7 @@ export function RetainingPage({ project }: { project?: Project }) {
         section === "geometry" ||
         section === "loads" ||
         (section === "soil" &&
-          Object.keys(p).some((k) =>
-            ["gamma", "phi", "slope", "delta", "net", "bearingMethod"].includes(
-              k,
-            ),
-          ))
+          Object.keys(p).some((k) => !Object.keys(referenceFields).includes(k)))
       )
         next.soil = {
           ...next.soil,
@@ -343,12 +338,10 @@ export function RetainingPage({ project }: { project?: Project }) {
               {tab === "geometry" && (
                 <>
                   <h3>Section transversale et longueur</h3>
-                  <Choice
+                  <GeometryChoice
                     label="Type de mur"
                     value={e.geometry.type}
-                    options={Object.entries(retainingTypes).map(
-                      ([value, label]) => ({ value, label }),
-                    )}
+                    options={retainingTypes}
                     onChange={(type) =>
                       patch("geometry", {
                         type,
@@ -561,23 +554,18 @@ export function RetainingPage({ project }: { project?: Project }) {
                         k !== "settlementReference" || !e.soil.settlement,
                     )
                     .map(([k, label]) => (
-                      <label className="field" key={k}>
-                        {label}
-                        <Input
-                          aria-label={label}
-                          maxLength={1000}
-                          value={String(
-                            e.soil[k as keyof typeof referenceFields],
-                          )}
-                          onChange={(ev) =>
-                            patch("soil", { [k]: ev.target.value })
-                          }
-                        />
-                      </label>
+                      <GeotechnicalConfirmation
+                        key={k}
+                        label={label}
+                        value={String(
+                          e.soil[k as keyof typeof referenceFields],
+                        )}
+                        onChange={(value) => patch("soil", { [k]: value })}
+                      />
                     ))}
                   <p className="hint">
                     Toute modification de géométrie, d’actions ou de résistance
-                    efface les références précédentes pour imposer leur
+                    annule les confirmations précédentes pour permettre leur
                     réexamen.
                   </p>
                   <Label className="switch-field">
@@ -656,7 +644,7 @@ export function RetainingPage({ project }: { project?: Project }) {
                     {number(
                       "loads",
                       "variable",
-                      "Surcharge variable q",
+                      "Surcharge d’exploitation q",
                       "kPa",
                       0,
                       1e5,
@@ -746,11 +734,12 @@ export function RetainingPage({ project }: { project?: Project }) {
           setResults(v);
           if (!v) studyAction("results:close");
         }}
+        className="rc-results-sheet"
         title="Résultats · mur de soutènement BA"
         desktopSide="right"
         description="Vérification géotechnique avant le dimensionnement des sections BA."
       >
-        <div className="wall-results-body">
+        <div className="rc-result-body">
           {result ? (
             <RetainingResults result={result} loadCase={selectedCase} />
           ) : (
@@ -785,150 +774,5 @@ export function RetainingPage({ project }: { project?: Project }) {
         </EditorFooter>
       </EditorSheet>
     </div>
-  );
-}
-function RetainingResults({
-  result: r,
-  loadCase,
-}: {
-  result: RCResult;
-  loadCase: string;
-}) {
-  const checks = (rows: any[]) => (
-    <ul className="retaining-checks">
-      {rows.map((c, i) => (
-        <li key={i} className={c.ok ? "pass" : "fail"}>
-          <strong>{c.ok ? "Vérifié" : "Non vérifié"}</strong>
-          <span>
-            {c.element ? `${c.element} · ` : ""}
-            {c.name}
-          </span>
-          <span className="retaining-comparison">
-            {fmt(c.value, 3)} {c.relation ?? "≤"} {fmt(c.limit, 3)} {c.unit}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <>
-      <section>
-        <h3>Vérification géotechnique</h3>
-        <Notice danger={!r.geo.ok}>
-          {r.geo.ok
-            ? "Contrôles calculés vérifiés ; justifications externes déclarées."
-            : "Vérification géotechnique incomplète ou défavorable. Le calcul BA est suspendu."}
-        </Notice>
-        {r.geo.pending.map((p: string) => (
-          <p key={p}>{p}</p>
-        ))}
-        <details>
-          <summary>Actions et combinaisons ({r.geo.rows.length})</summary>
-          {r.geo.rows.map((row: any) => (
-            <p key={row.label}>
-              {row.label} · V {fmt(row.V)} kN/m · H {fmt(row.H)} kN/m · e{" "}
-              {fmt(row.e, 3)} m
-            </p>
-          ))}
-        </details>
-        <details>
-          <summary>Inégalités et verdicts géotechniques</summary>
-          {checks(r.geo.checks)}
-        </details>
-        <details>
-          <summary>Besoin d’une bêche</summary>
-          <p>
-            {r.geo.key.case} · {fmt(r.geo.key.demand, 3)}{" "}
-            {r.geo.key.sliding_ok ? "≤" : ">"} {fmt(r.geo.key.resistance, 3)}{" "}
-            kN/m · {r.geo.key.sliding_ok ? "Vérifié" : "Non vérifié"}
-          </p>
-          <p>
-            Résistance complémentaire requise : {fmt(r.geo.key.additional, 3)}{" "}
-            kN/m.
-          </p>
-          <p>{r.geo.key.conclusion}</p>
-          <p className="hint">
-            Le plan de rupture incliné et la butée mobilisable d’une bêche
-            nécessitent une justification géotechnique spécifique.
-          </p>
-        </details>
-        <details>
-          <summary>Charges et résultantes · {loadCase}</summary>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Repère et action</th>
-                  <th>V · kN/m</th>
-                  <th>H · kN/m</th>
-                  <th>x · m</th>
-                  <th>z · m</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mechanicalForces(r, loadCase).map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      {a.id} · {a.name}
-                    </td>
-                    <td>{fmt(a.V, 3)}</td>
-                    <td>{fmt(a.H, 3)}</td>
-                    <td>{fmt(a.x, 3)}</td>
-                    <td>{fmt(a.z, 3)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-        {r.geo.settlement && (
-          <p>Tassement final : {fmt(r.geo.settlement.total)} mm.</p>
-        )}
-      </section>
-      <section>
-        <h3>Dimensionnement Béton Armé</h3>
-        {!r.geo.ok ? (
-          <p>Complétez d’abord les contrôles et justifications du sol.</p>
-        ) : (
-          r.reinforcement.sections.map((s: any) => (
-            <details key={s.label}>
-              <summary>
-                {s.label} · {s.ok ? "Vérifié" : "Non vérifié"}
-              </summary>
-              <p>
-                {s.face} · MEd = {fmt(s.M)} kN·m{s.width === 1 ? "/m" : ""}
-              </p>
-              <p>
-                Armatures principales : {s.main.count} HA{s.main.phi}
-                {s.width === 1 ? "/m" : ""} · {fmt(s.main.area_mm2 / 100)} cm²
-                {s.width === 1 ? "/m" : ""} · espacement{" "}
-                {fmt(s.main.spacing / 10)} cm.
-              </p>
-              <p>
-                Face opposée : {s.opposite.count} HA{s.opposite.phi} ·
-                répartition : {s.secondary.count} HA{s.secondary.phi}.
-              </p>
-              <p>
-                Ancrage requis lbd = {fmt(s.anchorage / 1000, 3)} m · place
-                disponible et formes à justifier.
-              </p>
-              {checks(s.checks)}
-            </details>
-          ))
-        )}
-      </section>
-      <section>
-        <h3>Justifications complémentaires</h3>
-        {r.limits.map((p: string) => (
-          <p className="hint" key={p}>
-            {p}
-          </p>
-        ))}
-        <p className="hint">
-          Les résultats sont un dimensionnement dans le domaine déclaré, pas une
-          validation complète d’exécution.
-        </p>
-      </section>
-    </>
   );
 }

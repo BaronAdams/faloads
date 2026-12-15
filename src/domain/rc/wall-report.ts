@@ -72,7 +72,7 @@ export function buildWallReport(
   const full = (id: string) => selection[id] === "full";
   add("model", [
     text(
-      "Base normative : EN 1992-1-1:2004/2005, chapitres 5/6/9/12. Source pédagogique : Chapitre 4 — Les murs en béton, 2013. Aucune justification globale du bâtiment, du séisme, du feu ou des ELS n’est impliquée.",
+      "Base normative : EN 1992-1-1:2004/2005, chapitres 5/6/9/12. Aucune justification globale du bâtiment, du séisme, du feu ou des ELS n’est impliquée.",
     ),
     table(
       ["Paramètre", "Valeur", "Unité"],
@@ -149,7 +149,7 @@ export function buildWallReport(
         {
           kind: "calculation",
           title: "Contraintes et bandes",
-          reference: "EC2 §§5.8, 12.6.5 ; cours pp.240–247",
+          reference: "EC2 §§5.8 et 12.6.5",
           explanation:
             "Intégration de la contrainte linéaire sur chaque bande ; second ordre dans l’épaisseur, deux nappes symétriques. La somme des efforts des bandes conserve l’effort normal du voile.",
           formula: String.raw`n(y)=\frac{N_{Ed}}{L}+\frac{12M_{Ed,\parallel}}{L^3}y,\quad N_i=\int_{y_i^-}^{y_i^+}n(y)\,dy`,
@@ -320,7 +320,8 @@ export function buildWallReport(
             {
               kind: "calculation" as const,
               title: "Dimensionnement en traction",
-              reference: "EC2 §9.10 ; figures 4.40–4.41 du cours",
+              reference:
+                "EC2 §9.10 ; dispositions constructives complémentaires",
               explanation:
                 "Le minimum dépend du rôle ; les minima par mètre sont multipliés par la largeur d’influence. Le choix réel respecte les espacements et l’enrobage. γS=1,15 conservé, y compris pour le tirant en situation accidentelle.",
               formula: String.raw`A_{s,req}=\max\left(A_{s,constructif};\frac{N_{Ed}}{f_{yd}}\right),\quad f_{yd}=\frac{f_{yk}}{1.15}`,
@@ -371,7 +372,14 @@ export function buildWallReport(
         ["Contrôle calculé", "Résultat"],
         r.checks.map((c) => [c.name, c.ok ? "Satisfait" : "À corriger"]),
       ),
-      ...r.notes.map(text),
+      ...r.notes.map((note: string) =>
+        text(
+          note.replace(
+            "Les minima des figures 4.40–4.41 sont des dispositions constructives, pas les forces générales de robustesse du §9.10.",
+            "Les minima constructifs retenus ne remplacent pas le calcul des forces générales de robustesse selon l’EC2 §9.10.",
+          ),
+        ),
+      ),
       ...r.limits.map(text),
     ],
   });

@@ -88,7 +88,7 @@ test("wall designs offline, confirms edits, invalidates old results, and persist
     .getByRole("button", { name: "Appliquer les paramètres", exact: true })
     .click();
   await compute(page);
-  await expect(page.getByRole("dialog")).toContainText("Section réelle");
+  await expect(page.getByRole("dialog")).toContainText("Armatures réelles");
   await capture(page, `${info.project.name}-voile-resultats`);
   if (info.project.name === "desktop") await exportNote(page, "voile-ba");
   await page

@@ -10,11 +10,12 @@ import type { RetainingModel } from "./model";
 import { retainingTypes } from "./model";
 import { foundationSoilSvg } from "../foundation-drawing";
 import { soilIntervals } from "../foundation-soil";
-import { formatReport, reportNumber } from "../report-format";
+import { formatReport, reportNumber, reportParameters } from "../report-format";
 import {
   numericVerification,
   verificationTable,
 } from "../foundation-verification";
+import { retainingSvg } from "./drawing";
 import { retainingReinforcementPlan } from "./plan";
 import { retainingSteelBlocks } from "./steel-report";
 import { retainingMechanicalSvg, mechanicalForces } from "./mechanical";
@@ -102,20 +103,13 @@ export function buildRetainingReport(
     ),
     compact: true,
   });
-  const parameters = (entries: (string | number)[][]): ReportBlock => {
-    const split = Math.ceil(entries.length / 2);
-    return table(
-      ["Paramètre", "Valeur", "Unité", "Paramètre", "Valeur", "Unité"],
-      entries
-        .slice(0, split)
-        .map((entry, i) => [...entry, ...(entries[i + split] ?? ["", "", ""])]),
-    );
-  };
+  const parameters = reportParameters;
   add("model", [
     txt(
       "Référentiel : NF P94-281, NF EN 1997-1 et NF EN 1992-1-1, normes de première génération. Situations durables et transitoires, vérification géotechnique en approche 2. Calcul par mètre de mur, sauf section d’un contrefort.",
     ),
     txt(retainingTypes[g.type]),
+    { kind: "svg", svg: retainingSvg(m, undefined, false, 1.6, true) },
     parameters([
       ["Hauteur H", g.height, "m"],
       ["Voile en pied", g.stem, "m"],

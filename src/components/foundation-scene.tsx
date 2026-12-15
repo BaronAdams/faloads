@@ -281,7 +281,11 @@ export function FoundationScene({
           textAnchor="middle"
           fill={loadInk}
         >
-          N = {num([f.ultimate, f.service, f.sustained][combination])}{" "}
+          N ={" "}
+          {num(
+            calculation?.geo.rows[combination]?.N ??
+              [f.ultimate, f.service, f.sustained][combination],
+          )}{" "}
           {strip ? "kN/m" : "kN"}
         </text>
       )}

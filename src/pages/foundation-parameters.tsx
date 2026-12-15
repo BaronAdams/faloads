@@ -1,6 +1,12 @@
-import { Numeric, Choice, FormGrid } from "@/components/common";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Numeric, Choice, FormGrid, Disclosure } from "@/components/common";
+import { Button } from "@/components/ui/button";
+import { GeometryChoice } from "@/components/geometry-choice";
+import { GeotechnicalConfirmation } from "@/components/geotechnical-confirmation";
+import { FoundationEccentricity } from "@/components/foundation-eccentricity";
+import {
+  defaultFoundationActions,
+  resolveFoundationActions,
+} from "@/domain/foundation-actions";
 import { FoundationSoilEditor } from "./foundation-soil-editor";
 import { concreteClasses } from "@/domain/engineering";
 import type { PredimModel } from "@/domain/predim";
@@ -18,6 +24,7 @@ export type FoundationTab = keyof typeof foundationTabs;
 export function editFoundation(f: Foundation, change: Partial<Foundation>) {
   // External conclusions apply to the documented geometry and actions.
   const affected = [
+    "actions",
     "B",
     "L",
     "b",
@@ -31,6 +38,8 @@ export function editFoundation(f: Foundation, change: Partial<Foundation>) {
     "ms",
     "mq",
     "H",
+    "favorable",
+    "delta",
     "q0",
     "net",
     "equivalent",
@@ -43,12 +52,14 @@ export function editFoundation(f: Foundation, change: Partial<Foundation>) {
   ].some(
     (key) =>
       key in change &&
-      change[key as keyof Foundation] !== f[key as keyof Foundation],
+      JSON.stringify(change[key as keyof Foundation]) !==
+        JSON.stringify(f[key as keyof Foundation]),
   );
   return {
     ...f,
     ...(affected
       ? {
+          soilReference: "",
           settlementReference: "",
           stabilityReference: "",
           differentialReference: "",
@@ -72,7 +83,9 @@ export function FoundationFields({
   const unit = strip ? "kN/m" : "kN";
   const moment = strip ? "kN·m/m" : "kN·m";
   function edit(change: Partial<Foundation>) {
-    patch({ foundation: editFoundation(f, change) });
+    patch({
+      foundation: resolveFoundationActions(editFoundation(f, change), strip),
+    });
   }
   function reference(
     key:
@@ -83,20 +96,17 @@ export function FoundationFields({
     label: string,
   ) {
     return (
-      <div className="field">
-        <Label htmlFor={"footing-" + key}>{label}</Label>
-        <Input
-          id={"footing-" + key}
-          value={f[key]}
-          maxLength={400}
-          onChange={(event) => edit({ [key]: event.target.value })}
-        />
-      </div>
+      <GeotechnicalConfirmation
+        label={label}
+        value={f[key]}
+        onChange={(v) => edit({ [key]: v })}
+      />
     );
   }
+
   function field(
     key: {
-      [K in keyof Foundation]: Foundation[K] extends number ? K : never;
+      [K in keyof Foundation]-?: Foundation[K] extends number ? K : never;
     }[keyof Foundation],
     label: string,
     u: string,
@@ -119,13 +129,13 @@ export function FoundationFields({
     return (
       <section className="rc-form-group">
         <h3>Semelle et support</h3>
-        <Choice
+        <GeometryChoice
           label="Type de fondation"
           value={model.footing}
-          options={[
-            { value: "isolee", label: "Isolée sous poteau" },
-            { value: "filante", label: "Filante sous mur · par mètre" },
-          ]}
+          options={{
+            isolee: "Isolée sous poteau",
+            filante: "Filante sous mur · par mètre",
+          }}
           onChange={(v) => {
             if (v !== model.footing)
               patch({
@@ -135,6 +145,15 @@ export function FoundationFields({
                   settlementReference: "",
                   stabilityReference: "",
                   differentialReference: "",
+                  ...(f.actions
+                    ? {
+                        actions: {
+                          ...defaultFoundationActions(),
+                          permanent: 0,
+                          variable: 0,
+                        },
+                      }
+                    : {}),
                   ultimate: 0,
                   service: 0,
                   sustained: 0,
@@ -165,42 +184,128 @@ export function FoundationFields({
         </FormGrid>
       </section>
     );
-  if (tab === "loads")
+  if (tab === "loads") {
+    const actions = f.actions;
+    function action(
+      key: keyof NonNullable<Foundation["actions"]>,
+      label: string,
+      u: string,
+      min = 0,
+      max = 1e7,
+    ) {
+      return (
+        actions && (
+          <Numeric
+            label={label}
+            value={actions[key]}
+            unit={u}
+            min={min}
+            max={max}
+            onChange={(value) =>
+              edit({ actions: { ...actions, [key]: value } })
+            }
+          />
+        )
+      );
+    }
     return (
       <section className="rc-form-group">
-        <h3>Actions du porteur</h3>
-
-        <p className="text-sm">
-          Efforts combinés hors semelle et remblai. Le calcul ajoute le poids
-          propre de 25 kN/m³ et le remblai uniforme, avec un facteur de 1,35 à
-          l’ELU.
-        </p>
-        <FormGrid>
-          {field("ultimate", "N ELU fondamental", unit)}
-          {field("service", "N ELS caractéristique", unit)}
-          {field("sustained", "N ELS quasi-permanent", unit)}
-          {field("fill", "Remblai permanent", "kPa")}
-        </FormGrid>
-        <details open={!!(f.mu || f.ms || f.mq || f.H) || undefined}>
-          <summary className="cursor-pointer py-2 font-medium">
-            Moments et glissement · géotechnique seule
-          </summary>
+        <h3>Actions caractéristiques du porteur</h3>
+        {actions ? (
+          <>
+            <p className="text-sm">
+              Efforts hors semelle et remblai. Les combinaisons ELU et ELS sont
+              calculées automatiquement, avec et sans charge d’exploitation.
+            </p>
+            <FormGrid>
+              {action("permanent", "Charge permanente G", unit)}
+              {action("variable", "Charge d’exploitation Q", unit)}
+              {action("psi2", "Coefficient quasi-permanent ψ₂", "", 0, 1)}
+              {field("fill", "Remblai permanent", "kPa")}
+            </FormGrid>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">
+              Cette étude conserve ses efforts déjà combinés. Passez à G/Q pour
+              générer automatiquement les combinaisons ; les anciens efforts
+              seront remplacés après application.
+            </p>
+            <FormGrid>
+              {field("ultimate", "N ELU fondamental", unit)}
+              {field("service", "N ELS caractéristique", unit)}
+              {field("sustained", "N ELS quasi-permanent", unit)}
+              {field("fill", "Remblai permanent", "kPa")}
+            </FormGrid>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                edit({
+                  actions: {
+                    ...defaultFoundationActions(),
+                    permanent: 0,
+                    variable: 0,
+                  },
+                })
+              }
+            >
+              Passer à la saisie G / Q
+            </Button>
+          </>
+        )}
+        <Disclosure
+          title="Moments et efforts horizontaux · géotechnique seule"
+          defaultOpen={
+            !!(
+              f.mu ||
+              f.ms ||
+              f.mq ||
+              f.H ||
+              actions?.momentG ||
+              actions?.momentQ
+            )
+          }
+        >
           <p className="text-sm">
-            Moments signés à la base, transfert de H inclus. Un moment positif
-            déplace la résultante vers +B sur le plan. Pour le glissement
-            drainé, saisir V total favorable concomitant à H.
+            Moments signés à la base, transfert des efforts horizontaux inclus.
+            Un moment positif déplace la résultante vers +B.
           </p>
+          <FoundationEccentricity foundation={f} strip={strip} />
           <FormGrid>
-            {field("mu", "M ELU", moment, -1e7)}
-            {field("ms", "M ELS caractéristique", moment, -1e7)}
-            {field("mq", "M ELS quasi-permanent", moment, -1e7)}
-            {field("H", "H ELU", unit)}
-            {field("favorable", "V favorable ELU", unit)}
+            {actions ? (
+              <>
+                {action("momentG", "Moment permanent MG", moment, -1e7)}
+                {action("momentQ", "Moment d’exploitation MQ", moment, -1e7)}
+                {action("horizontalG", "Effort horizontal permanent HG", unit)}
+                {action(
+                  "horizontalQ",
+                  "Effort horizontal d’exploitation HQ",
+                  unit,
+                )}
+              </>
+            ) : (
+              <>
+                {field("mu", "M ELU", moment, -1e7)}
+                {field("ms", "M ELS caractéristique", moment, -1e7)}
+                {field("mq", "M ELS quasi-permanent", moment, -1e7)}
+                {field("H", "H ELU", unit)}
+                {field("favorable", "V favorable ELU", unit)}
+              </>
+            )}
             {field("delta", "Frottement δ", "°", 0, 55)}
           </FormGrid>
-        </details>
+          {actions && (
+            <p className="hint">
+              Le glissement utilise une enveloppe conservative : effort
+              horizontal maximal et effort vertical permanent minimal, poids
+              propres inclus.
+            </p>
+          )}
+        </Disclosure>
       </section>
     );
+  }
   if (tab === "soil")
     return (
       <section className="rc-form-group">
@@ -266,7 +371,10 @@ export function FoundationFields({
           depth={f.embedment}
           onChange={(soilLayers) => edit({ soilLayers })}
         />
-        {reference("soilReference", "Référence des paramètres du sol")}
+        {reference(
+          "soilReference",
+          "Paramètres du sol confirmés par l’étude géotechnique",
+        )}
         <Choice
           label="Tassement à l’ELS quasi-permanent"
           value={f.settlement ? "yes" : "no"}
@@ -295,22 +403,21 @@ export function FoundationFields({
         {!f.settlement &&
           reference(
             "settlementReference",
-            "Justification externe du tassement total",
+            "Tassement total justifié séparément",
           )}
         <h4 className="font-semibold">Contrôles complémentaires du site</h4>
         <p className="text-sm">
-          Indiquer le rapport, les pages et la conclusion favorable ou la raison
-          de non-applicabilité pour les données saisies. Après modification de
-          la géométrie, des charges ou de la résistance du sol, confirmer ces
-          justifications.
+          Confirmez uniquement les justifications externes disponibles pour ce
+          site. Ces déclarations ne sont pas des calculs effectués par le
+          logiciel ; elles sont à reconfirmer après modification des données.
         </p>
         {reference(
           "stabilityReference",
-          "Justification de la stabilité et des autres états limites",
+          "Stabilité générale et autres états limites justifiés",
         )}
         {reference(
           "differentialReference",
-          "Justification des tassements différentiels et des rotations",
+          "Tassements différentiels et rotations justifiés",
         )}
       </section>
     );

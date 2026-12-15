@@ -77,8 +77,11 @@ export function foundationGeometrySvg(
   const sectionWidth = f.B * sectionScale,
     thickness = f.h * sectionScale;
   const stem = Math.min(f.b, f.B) * sectionScale;
-  const controlling = geo.rows.reduce((a, b) =>
-    Math.abs(b.signedE ?? 0) > Math.abs(a.signedE ?? 0) ? b : a,
+  const controlling = geo.allRows.reduce((a, b) =>
+    Math.abs(b.signedE ?? 0) > Math.abs(a.signedE ?? 0) ||
+    (Math.abs(b.signedE ?? 0) === Math.abs(a.signedE ?? 0) && b.V > a.V)
+      ? b
+      : a,
   );
   const e = controlling.signedE;
   const offset =
@@ -86,8 +89,14 @@ export function foundationGeometrySvg(
   const loadX = cx + offset;
   const effectiveWidth =
     e === null ? 0 : Math.max(0, width - 2 * Math.abs(e) * scale);
-  const text = (x: number, y: number, value: string, anchor = "middle") =>
-    `<text x="${x}" y="${y}" font-size="11" text-anchor="${anchor}" fill="#111827">${value}</text>`;
+  const text = (
+    x: number,
+    y: number,
+    value: string,
+    anchor = "middle",
+    size = 11,
+  ) =>
+    `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="#111827">${value}</text>`;
   const line = (
     x1: number,
     y1: number,
@@ -104,7 +113,8 @@ export function foundationGeometrySvg(
     sx2 = sx + sectionWidth / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="218" viewBox="0 0 480 218">
     <rect width="480" height="218" fill="#fff"/>
-    ${text(110, 16, "Vue en plan · " + controlling.label)}
+    ${text(110, 16, "Vue en plan · " + controlling.label.split(" · ")[0])}
+    ${controlling.label.includes(" · ") ? text(110, 28, controlling.label.split(" · ").slice(1).join(" · "), "middle", 8) : ""}
     ${rect(left, top, width, depth, "#f1f5f9")}
     ${effectiveWidth > 0 && effectiveWidth < width ? `<rect x="${loadX - effectiveWidth / 2}" y="${top}" width="${effectiveWidth}" height="${depth}" fill="#dbeafe" stroke="#2563eb" stroke-dasharray="4 3"/>` : ""}
     ${rect(cx - supportWidth / 2, cy - supportDepth / 2, supportWidth, supportDepth, "none")}

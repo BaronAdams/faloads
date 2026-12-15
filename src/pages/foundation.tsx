@@ -1,15 +1,20 @@
 import { useRef, useState } from "react";
 import {
   CircleCheck,
-  CircleX,
   FileChartColumn,
   Layers,
   PanelRightOpen,
   Play,
   Settings,
 } from "lucide-react";
+import { ResultStatus, ResultTable } from "@/components/rc/result-parts";
 import { CalculationStatus } from "@/components/calculation-state";
-import { IconButton, Notice, ProjectHeader } from "@/components/common";
+import {
+  IconButton,
+  Notice,
+  ProjectHeader,
+  Disclosure,
+} from "@/components/common";
 import { EditorFooter, EditorSheet } from "@/components/editor-sheet";
 import { RCParameterEditor } from "@/components/rc/parameter-editor";
 import {
@@ -20,6 +25,7 @@ import { Playground } from "@/components/playground";
 import { RibbonGroup } from "@/components/project-ribbon";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { Button } from "@/components/ui/button";
+import { resolveFoundationActions } from "@/domain/foundation-actions";
 import { foundationRows, num, scope } from "@/domain/foundation";
 import { predimSchema, type PredimModel } from "@/domain/predim";
 import { useDesktopCommands } from "@/lib/desktop-commands";
@@ -48,43 +54,14 @@ const views: Record<FoundationView, string> = {
 };
 const resultTabs = {
   soil: "Géotechnique",
-  steel: "Armatures",
-  checks: "Vérifications",
+  steel: "Ferraillage BA",
+  checks: "Contrôles Béton Armé",
 } as const;
 type ResultTab = keyof typeof resultTabs;
 type Result = ReturnType<typeof foundationRows>;
 
-function Rows({
-  rows,
-  checks = false,
-}: {
-  rows: string[][];
-  checks?: boolean;
-}) {
-  return (
-    <dl className="footing-result-list">
-      {rows.map(([label, value, state], i) => (
-        <div key={i}>
-          <dt>{label}</dt>
-          <dd>
-            <span className="mono">{value}</span>
-            {checks && state && (
-              <span
-                className={`footing-verdict ${state === "Vérifié" ? "pass" : "fail"}`}
-              >
-                {state === "Vérifié" ? (
-                  <CircleCheck size={14} />
-                ) : (
-                  <CircleX size={14} />
-                )}
-                {state}
-              </span>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
+function Rows({ rows }: { rows: string[][] }) {
+  return <ResultTable headers={["Paramètre", "Valeur"]} rows={rows} />;
 }
 
 export function FoundationStudy({
@@ -351,8 +328,15 @@ export function FoundationStudy({
               e.preventDefault();
               const next = predimSchema.safeParse(editor);
               if (!next.success) return;
-              if (JSON.stringify(next.data) !== JSON.stringify(model))
-                setModel(next.data);
+              const data = {
+                ...next.data,
+                foundation: resolveFoundationActions(
+                  next.data.foundation!,
+                  next.data.footing === "filante",
+                ),
+              };
+              if (JSON.stringify(data) !== JSON.stringify(model))
+                setModel(data);
               close();
             }}
           >
@@ -432,6 +416,8 @@ export function FoundationStudy({
                 tab={resultTab}
                 width={f.B}
                 support={f.b}
+                phi={f.phi}
+                strip={strip}
                 onAdopt={(B) => open("geometry", B)}
               />
             </>
@@ -466,12 +452,16 @@ function FoundationResults({
   tab,
   width,
   support,
+  phi,
+  strip,
   onAdopt,
 }: {
   r: Result;
   tab: ResultTab;
   width: number;
   support: number;
+  phi: number;
+  strip: boolean;
   onAdopt: (B: number) => void;
 }) {
   const c = r.calculation;
@@ -493,15 +483,29 @@ function FoundationResults({
               <strong>Passage au BA autorisé pour les données étudiées.</strong>
             </div>
           )}
-          <Rows rows={r.ground} />
+          <ResultTable
+            headers={["État limite", "Sollicitation ≤ résistance", "État"]}
+            rows={c.geo.rows.map((row) => [
+              row.label,
+              `${num(row.V)} ≤ ${num(row.capacity)} ${strip ? "kN/m" : "kN"}`,
+              <ResultStatus ok={row.ok} />,
+            ])}
+          />
+          {c.settlement && (
+            <Rows rows={r.ground.filter((row) => row[0] === "Total / seuil")} />
+          )}
+          <Disclosure title="Détail des vérifications géotechniques">
+            <Rows rows={r.ground} />
+          </Disclosure>
           {candidate !== null &&
             candidate !== width &&
             candidate > support &&
             candidate <= 50 && (
               <>
                 <p className="text-sm">
-                  Après modification de B, confirmez les paramètres du sol pour
-                  la nouvelle géométrie.
+                  Proposition en portance seule, à longueur fixée. Après
+                  modification de B, confirmez les paramètres du sol pour la
+                  nouvelle géométrie.
                 </p>
                 <Button
                   className="justify-self-start"
@@ -531,10 +535,40 @@ function FoundationResults({
             </Notice>
           )}
           {r.bars.length ? (
-            <Rows
-              rows={tab === "steel" ? r.bars : r.checks}
-              checks={tab === "checks"}
-            />
+            tab === "steel" ? (
+              <>
+                <ResultTable
+                  headers={["Sens", "Disposition", "Section réelle"]}
+                  rows={c.rc!.axes.map((axis) => [
+                    axis.label,
+                    `${axis.count} HA${phi}${strip ? "/m" : ""} · ${num(axis.spacing * 100)} cm`,
+                    `${num(axis.provided)} ${strip ? "cm²/m" : "cm²"}`,
+                  ])}
+                />
+                {c.rc!.axes.map((axis) => (
+                  <Disclosure
+                    key={axis.label}
+                    title={"Détail des armatures · sens " + axis.label}
+                  >
+                    <Rows
+                      rows={r.bars.slice(
+                        r.bars.findIndex((row) =>
+                          row[0].startsWith("Sens " + axis.label),
+                        ),
+                        r.bars.findIndex((row) =>
+                          row[0].startsWith("Sens " + axis.label),
+                        ) + 8,
+                      )}
+                    />
+                  </Disclosure>
+                ))}
+              </>
+            ) : (
+              <ResultTable
+                headers={["Critère", "Valeur / référence", "État"]}
+                rows={r.checks}
+              />
+            )
           ) : (
             <p>
               Calcul BA suspendu. Consultez la géotechnique et les hypothèses de
@@ -543,7 +577,9 @@ function FoundationResults({
           )}
         </section>
       )}
-      <Notice>{scope}</Notice>
+      <Disclosure title="Domaine et vérifications complémentaires">
+        <p className="hint">{scope}</p>
+      </Disclosure>
     </div>
   );
 }

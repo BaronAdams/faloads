@@ -1,5 +1,7 @@
+import { professionalReportText } from "@/domain/report-language";
 import type { RCModel } from "@/domain/rc/model";
 import type { RCResult } from "@/lib/rc-engine";
+import { ResultTable as Table, ResultStatus } from "./result-parts";
 import { Metric, Disclosure } from "@/components/common";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmt } from "@/lib/utils";
@@ -43,36 +45,6 @@ export const rcValue = (v: unknown): string =>
       : v == null
         ? "—"
         : String(v);
-function Table({
-  headers,
-  rows,
-}: {
-  headers: string[];
-  rows: (string | number)[][];
-}) {
-  return (
-    <div className="rc-table-wrap">
-      <table className="rc-table">
-        <thead>
-          <tr>
-            {headers.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((v, j) => (
-                <td key={j}>{typeof v === "number" ? fmt(v, 2) : v}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function Section({
   title,
   children,
@@ -465,7 +437,7 @@ export function RCResults({
               {r.reinforcement.lap && (
                 <p className="hint">
                   {r.reinforcement.lap.basis ??
-                    "Recouvrement des barres comprimées suivant le skill fourni."}
+                    "Recouvrement des barres comprimées selon NF EN 1992-1-1."}
                 </p>
               )}
             </Section>
@@ -928,13 +900,8 @@ export function RCResults({
               .map(visibleCheck)
               .map((c, i) => (
                 <li key={i} className={c.ok ? "" : "failed"}>
-                  {c.ok ? (
-                    <CircleCheck size={15} />
-                  ) : (
-                    <TriangleAlert size={15} />
-                  )}
                   <div>
-                    {c.name}
+                    {c.name} <ResultStatus ok={c.ok} />
                     {c.value != null && (
                       <small>
                         {rcValue(c.value)} {c.unit ?? ""}
@@ -952,7 +919,7 @@ export function RCResults({
           <Section title="Points d’attention" category="checks">
             <ul className="rc-warning-list">
               {r.warnings.map((s: string, i: number) => (
-                <li key={i}>{s}</li>
+                <li key={i}>{professionalReportText(s)}</li>
               ))}
             </ul>
           </Section>
@@ -963,15 +930,15 @@ export function RCResults({
         >
           <ul className="rc-warning-list">
             {r.limits.map((s: string, i: number) => (
-              <li key={i}>{s}</li>
+              <li key={i}>{professionalReportText(s)}</li>
             ))}
           </ul>
         </Section>
         <Category category="checks">
-          <Disclosure title="Hypothèses et détails du moteur">
+          <Disclosure title="Hypothèses et détails de calcul">
             <ul className="rc-warning-list">
               {r.notes.map((s: string, i: number) => (
-                <li key={i}>{s}</li>
+                <li key={i}>{professionalReportText(s)}</li>
               ))}
             </ul>
           </Disclosure>

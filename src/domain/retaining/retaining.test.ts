@@ -67,6 +67,19 @@ describe("Retaining project and report contract", () => {
       "2026-12-13T12:00:00Z",
     );
     const blocks = report.sections.flatMap((s) => s.blocks);
+    const geometry = report.sections
+      .find((s) => s.id === "model")!
+      .blocks.find((b) => b.kind === "svg");
+    expect(geometry?.kind).toBe("svg");
+    if (geometry?.kind === "svg")
+      expect(geometry.svg).not.toContain("Modèle mécanique");
+    expect(
+      report.sections
+        .find((s) => s.id === "actions")!
+        .blocks.some(
+          (b) => b.kind === "svg" && b.svg.includes("Modèle mécanique"),
+        ),
+    ).toBe(true);
     for (const b of blocks)
       if (b.kind === "formula") expect(() => latexSvg(b.latex)).not.toThrow();
       else if (b.kind === "calculation")

@@ -220,3 +220,7 @@ The torsion view uses the existing position-reading interaction. Its title, crit
 - **Don't** hide horizontal force entry inside the column's end-moment inputs.
 
 The last guardrail is specific to the current RC extension. Existing unrelated decorative captions and legacy dense text are outside this documentation pass; they are not promoted into reusable rules. Review captures show a browser-simulated Tauri runtime, not physical Windows or Android testing.
+
+## Résultats BA et géométries
+
+Les résultats de Poutre BA servent de référence aux autres sheets BA : catégories en tête, tableaux communs et Disclosure pour les détails. Le composant ResultStatus associe libellé et icône, en vert ou rouge dans les deux thèmes. Les géométries de mur et de fondation sont choisies par figures radio accessibles au clavier. Le [contrat de cette surface](.impeccable/ba-results-and-foundations.md) conserve les règles de saisie et de décision géotechnique.

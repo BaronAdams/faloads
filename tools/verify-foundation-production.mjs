@@ -144,7 +144,11 @@ try {
       for (const label of labels)
         await settings
           .getByLabel(label, { exact: true })
-          .fill(String(fixture.inputs[label]));
+          .fill(
+            String(
+              { ...fixture.inputs, ...fixture.characteristicActions }[label],
+            ),
+          );
     };
     await open("Géométrie");
     await fill([
@@ -156,9 +160,9 @@ try {
     ]);
     await tab("Actions");
     await fill([
-      "N ELU fondamental",
-      "N ELS caractéristique",
-      "N ELS quasi-permanent",
+      "Charge permanente G",
+      "Charge d’exploitation Q",
+      "Coefficient quasi-permanent ψ₂",
       "Remblai permanent",
     ]);
     await tab("Armatures");
@@ -219,8 +223,33 @@ try {
         exact: true,
       })
       .click();
-    for (const [label, value] of Object.entries(fixture.references))
-      await page.getByLabel(label, { exact: true }).fill(value);
+    const referenceLabels = {
+      "Référence des paramètres du sol":
+        "Paramètres du sol confirmés par l’étude géotechnique",
+      "Justification de la stabilité et des autres états limites":
+        "Stabilité générale et autres états limites justifiés",
+      "Justification des tassements différentiels et des rotations":
+        "Tassements différentiels et rotations justifiés",
+    };
+    for (const oldLabel of Object.keys(fixture.references)) {
+      const checkbox = page.getByLabel(referenceLabels[oldLabel], {
+        exact: true,
+      });
+      await checkbox.check();
+      const group = page.locator(".geo-confirmation").filter({ has: checkbox });
+      await group
+        .getByRole("button", {
+          name: "Référence du justificatif (facultative)",
+          exact: true,
+        })
+        .click();
+      await group
+        .locator("input:not([type=checkbox])")
+        .fill(
+          "Cas fictif S2 · justification favorable supposée pour la démonstration",
+        );
+      await group.locator("input:not([type=checkbox])").press("Tab");
+    }
 
     await page.screenshot({
       animations: "disabled",
@@ -232,8 +261,15 @@ try {
       results.getByText("Passage au BA autorisé pour les données étudiées."),
     ).toBeVisible();
     await results
-      .getByRole("button", { name: "Armatures", exact: true })
+      .getByRole("button", { name: "Ferraillage BA", exact: true })
       .click();
+    for (const sense of ["B", "L"])
+      await results
+        .getByRole("button", {
+          name: "Détail des armatures · sens " + sense,
+          exact: true,
+        })
+        .click();
     await expect(results.getByText("As proposé", { exact: true })).toHaveCount(
       2,
     );

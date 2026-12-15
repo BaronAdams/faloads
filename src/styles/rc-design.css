@@ -204,8 +204,9 @@
 .rc-check-list .failed {
   color: var(--destructive);
 }
-.rc-verdict.passed > svg {
-  color: #3f997a;
+.rc-verdict.passed > svg,
+.rc-verdict.passed strong {
+  color: var(--rc-success);
 }
 .rc-table-wrap {
   overflow-x: auto;
@@ -271,7 +272,7 @@
 .rc-check-list li svg {
   flex: none;
   margin-top: 2px;
-  color: #3f997a;
+  color: inherit;
 }
 .rc-check-list li.failed svg {
   color: var(--destructive);
@@ -633,4 +634,143 @@ html[data-runtime="desktop"] .project-workbench-shell .rc-workspace {
   font-size: 13px;
   line-height: 1.6;
   margin: 0;
+}
+
+/* Common result vocabulary for every reinforced-concrete study. */
+:root {
+  --rc-success: #17613f;
+}
+.dark {
+  --rc-success: #73d5aa;
+}
+.rc-result-status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: normal;
+}
+.rc-result-status svg {
+  flex: none;
+}
+.rc-result-status.pass {
+  color: var(--rc-success);
+}
+.rc-result-status.fail {
+  color: var(--destructive);
+}
+.rc-table td:has(.rc-result-status) {
+  white-space: normal;
+}
+.rc-results .rc-detail-body {
+  min-width: 0;
+}
+.geometry-choices {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.geometry-choices legend {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.geometry-choices [role="radiogroup"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.geometry-choices [role="radio"] {
+  position: relative;
+  min-height: 120px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 24px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  text-align: center;
+}
+.geometry-choices [role="radio"] svg:not(.geometry-selected) {
+  width: 136px;
+  height: 78px;
+  max-width: 100%;
+}
+.geometry-choices [role="radio"][aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.geometry-choices [role="radio"]:hover {
+  border-color: var(--primary);
+}
+.geometry-choices [role="radio"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.geometry-selected {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  color: var(--primary);
+}
+.geo-confirmation {
+  display: grid;
+  gap: 5px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.geo-confirmation > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.geo-confirmation input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+}
+.geo-confirmation .hint {
+  padding-left: 28px;
+}
+.geo-reference-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--muted);
+  font-size: 13px;
+}
+.foundation-eccentricity {
+  margin: 12px 0;
+}
+.foundation-eccentricity svg {
+  font-family: var(--font-mono);
+  width: 100%;
+  max-height: 180px;
+  color: var(--foreground);
+}
+.foundation-eccentricity figcaption {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.rc-result-case {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.rc-values-table td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

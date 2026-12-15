@@ -1,4 +1,8 @@
 import { foundationSchema, foundationDefaults } from "./foundation";
+import {
+  defaultFoundationActions,
+  resolveFoundationActions,
+} from "./foundation-actions";
 import { z } from "zod";
 import { sectionTypesSchema, sectionCatalogue } from "./section-types";
 import type { ProjectType } from "./projects";
@@ -44,7 +48,14 @@ export function predimDefaults(
 ): PredimModel {
   return {
     sectionTypes: sectionCatalogue(),
-    ...(type === "footing" ? { foundation: foundationDefaults() } : {}),
+    ...(type === "footing"
+      ? {
+          foundation: resolveFoundationActions({
+            ...foundationDefaults(),
+            actions: defaultFoundationActions(),
+          }),
+        }
+      : {}),
     n: type === "column" ? 800 : 500,
     length:
       type === "wall"

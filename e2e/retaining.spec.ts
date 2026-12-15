@@ -2,10 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 import { createStudy } from "./helpers";
 import { mkdirSync } from "node:fs";
 const refs = [
-  "Référence de qnet corrigé pour les combinaisons et le site",
-  "Stabilité générale · référence de la justification en approche 3",
-  "Rotations et déplacements différentiels · justification",
-  "Tassement total · référence de la justification",
+  "Résistance qnet corrigée confirmée pour ce site",
+  "Stabilité générale justifiée en approche 3",
+  "Rotations et déplacements différentiels justifiés",
+  "Tassement total justifié séparément",
 ];
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -50,10 +50,7 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
     })
     .fill("600");
   await editor.getByLabel("Pente arrière β", { exact: true }).fill("7");
-  for (const ref of refs)
-    await editor
-      .getByLabel(ref, { exact: true })
-      .fill("Exemple synthétique · justification supposée, aucun site réel");
+  for (const ref of refs) await editor.getByLabel(ref, { exact: true }).check();
   mkdirSync(".impeccable/review/retaining", { recursive: true });
   await page.screenshot({
     path: `.impeccable/review/retaining/${info.project.name}-parameters.png`,
@@ -64,12 +61,26 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
     .getByRole("button", { name: "Appliquer les paramètres" })
     .click();
   let results = await run(page);
-  await expect(results).toContainText("Contrôles calculés vérifiés");
+  await expect(results).toContainText("Sections calculées vérifiées");
   await expect(
-    results.getByText("Voile · z = 0 m · Vérifié", { exact: true }),
-  ).toBeVisible();
-  await results.getByText("Voile · z = 0 m · Vérifié", { exact: true }).click();
+    results.getByRole("button", { name: "Synthèse", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await results
+    .getByRole("button", { name: "Géotechnique", exact: true })
+    .click();
+  await expect(results).toContainText("Contrôles géotechniques déterminants");
+  await expect(results.locator(".rc-result-status.pass").first()).toBeVisible();
+  await page.screenshot({
+    path: `.impeccable/review/retaining/${info.project.name}-geo-v2.png`,
+    animations: "disabled",
+  });
+  await results
+    .getByRole("button", { name: "Ferraillage BA", exact: true })
+    .click();
   await expect(results).toContainText("Armatures principales");
+  await expect(
+    results.getByRole("heading", { name: "Voile · z = 0 m", exact: true }),
+  ).toBeVisible();
   await page.screenshot({
     path: `.impeccable/review/retaining/${info.project.name}-results.png`,
     animations: "disabled",
@@ -124,7 +135,7 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
     .getByLabel("Hauteur retenue H · au-dessus de la semelle", { exact: true })
     .fill("3.4");
   await editor.getByRole("button", { name: "Terrain", exact: true }).click();
-  await expect(editor.getByLabel(refs[0], { exact: true })).toHaveValue("");
+  await expect(editor.getByLabel(refs[0], { exact: true })).not.toBeChecked();
   await editor
     .getByRole("button", { name: "Appliquer les paramètres" })
     .click();
@@ -132,7 +143,7 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
     "Calcul non actualisé",
   );
   results = await run(page);
-  await expect(results).toContainText("Le calcul BA est suspendu");
+  await expect(results).toContainText("Suspendu : compléter la géotechnique");
   await expect(results).not.toContainText("Armatures principales");
   await results.getByRole("button", { name: "Fermer les résultats" }).click();
   await page.reload();
@@ -145,21 +156,22 @@ test("géotechnique préalable, calcul BA, annulation, péremption et persistanc
 });
 test("quatre types et validation de la pente", async ({ page }) => {
   const editor = await open(page);
-  await editor.getByLabel("Type de mur", { exact: true }).click();
-  await page.getByRole("option", { name: "Mur en L", exact: true }).click();
+  await editor.getByRole("radio", { name: "Mur en L", exact: true }).click();
+  await page.screenshot({
+    path: ".impeccable/review/retaining/geometry-choices.png",
+    animations: "disabled",
+  });
   await expect(
     editor.getByLabel("Patin · côté aval", { exact: true }),
   ).toHaveCount(0);
-  await editor.getByLabel("Type de mur", { exact: true }).click();
-  await page
-    .getByRole("option", { name: "Mur avec contreforts", exact: true })
+  await editor
+    .getByRole("radio", { name: "Mur avec contreforts", exact: true })
     .click();
   await expect(
     editor.getByLabel("Entraxe des contreforts", { exact: true }),
   ).toBeVisible();
-  await editor.getByLabel("Type de mur", { exact: true }).click();
-  await page
-    .getByRole("option", { name: "Mur poids en BA", exact: true })
+  await editor
+    .getByRole("radio", { name: "Mur poids en BA", exact: true })
     .click();
   await expect(
     editor.getByLabel("Épaisseur du voile en tête", { exact: true }),

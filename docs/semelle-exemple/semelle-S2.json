@@ -1,13 +1,22 @@
 {
-  "id": "bb734b61-44cd-4268-8c89-8d398de2911c",
+  "id": "7ba64fed-2e6c-4c4e-a707-154a3695cd0f",
   "name": "Semelle S2 – atelier sur sables et limons",
   "type": "footing",
-  "updatedAt": "2026-12-13T12:54:00.610Z",
+  "updatedAt": "2026-12-15T03:06:37.886Z",
   "data": {
     "foundation": {
+      "actions": {
+        "permanent": 400,
+        "variable": 360,
+        "psi2": 0.5,
+        "momentG": 0,
+        "momentQ": 0,
+        "horizontalG": 0,
+        "horizontalQ": 0
+      },
       "casting": "blinding",
       "settlement": true,
-      "soilReference": "Sondage pressiométrique fictif PM-S2. p*le, De et kp sont des valeurs représentatives retenues pour ce cas pédagogique. Les modules équivalents et la contrainte initiale proviennent de la même interprétation.",
+      "soilReference": "Justification externe favorable déclarée · Cas fictif S2 · justification favorable supposée pour la démonstration",
       "soilLayers": [
         {
           "name": "Remblai graveleux compacté",
@@ -47,8 +56,8 @@
         }
       ],
       "settlementReference": "",
-      "stabilityReference": "Hypothèses du cas fictif S2. Site horizontal étendu, sans talus ni fouille adjacente, hors nappe. Les vérifications de site sont réputées favorables pour la démonstration.",
-      "differentialReference": "Hypothèses du cas fictif S2. Appui isolé sous charge verticale centrée, couches continues et horizontales, sans voisinage d’influence.",
+      "stabilityReference": "Justification externe favorable déclarée · Cas fictif S2 · justification favorable supposée pour la démonstration",
+      "differentialReference": "Justification externe favorable déclarée · Cas fictif S2 · justification favorable supposée pour la démonstration",
       "Ec": 12.7,
       "Ed": 17.8,
       "alpha": 0.5,
@@ -75,7 +84,7 @@
       "ms": 0,
       "mq": 0,
       "H": 0,
-      "favorable": 0,
+      "favorable": 503.275,
       "delta": 0,
       "cover": 55,
       "phi": 16,

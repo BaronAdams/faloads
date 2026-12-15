@@ -1,7 +1,8 @@
 /** Test the actual bundle with the Tauri CSP, including local WASM and PDFs. */
 import { createServer } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, extname } from "node:path";
+import { execFileSync } from "node:child_process";
 import { chromium, expect } from "@playwright/test";
 import { seedTestArial } from "./test-arial.mjs";
 const root = resolve("dist"),
@@ -41,6 +42,8 @@ const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   args: ["--no-sandbox"],
 });
+const out = resolve(process.env.RC_AUDIT_OUTPUT || "work/audit/rc");
+mkdirSync(out, { recursive: true });
 try {
   const page = await browser.newPage();
   const errors = [];
@@ -51,7 +54,9 @@ try {
   await page.goto(url);
   await seedTestArial(page);
   await page.getByRole("button", { name: "Passer la présentation" }).click();
-  for (const type of ["column", "beam-size", "wall", "tie"]) {
+  for (const type of (
+    process.env.RC_AUDIT_TYPES || "column,beam-size,wall,tie"
+  ).split(",")) {
     await page.goto(`${url}/#/new/${type}`);
     await page
       .getByLabel("Nom du projet", { exact: true })
@@ -94,8 +99,8 @@ try {
       page.locator(wallStudy ? ".wall-study-status" : ".rc-workspace-status"),
     ).toContainText("Calcul actualisé", { timeout: 120000 });
     if (wallStudy) {
-      await expect(page.locator(".wall-results-body")).toContainText(
-        "Section réelle",
+      await expect(page.locator(".rc-result-body")).toContainText(
+        "Armatures réelles",
       );
       await page
         .getByRole("button", { name: "Fermer les résultats", exact: true })
@@ -114,12 +119,22 @@ try {
     await page
       .getByRole("button", { name: "Préparer la note de calcul", exact: true })
       .click();
-    const download = page.waitForEvent("download");
+    const download = page.waitForEvent("download", { timeout: 180000 });
     await page
       .getByRole("button", { name: "Générer le PDF", exact: true })
       .click();
-    const pdf = await download;
+    const pdf = await download.catch(async (error) => {
+      console.error("PDF errors", errors);
+      console.error("Alerts", await page.getByRole("alert").allTextContents());
+      throw error;
+    });
     expect(await pdf.failure()).toBeNull();
+    const path = resolve(out, `note-${type}.pdf`);
+    await pdf.saveAs(path);
+    const prose = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
+    expect(prose).not.toMatch(
+      /\b(skill|moteur|adaptateur|Jean Roux|implémentation)\b|Source pédagogique|cours pp|du cours/i,
+    );
     await expect(page.getByRole("dialog")).toHaveCount(0);
     console.log("PASS packaged CSP, offline WASM and PDF:", type);
   }
