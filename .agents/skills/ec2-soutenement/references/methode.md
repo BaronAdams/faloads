@@ -10,7 +10,7 @@ Pour les contreforts, une enveloppe complémentaire de bande de voile horizontal
 
 ## Flexion commune avec CaliSigma
 
-Lire `ec2-flexion-simple/references/formulas.md`. Le code appelle les fonctions existantes, sans remplacer la flexion par As=M/(0,9dfyd). d=min(0,9h, h−cnom−φ/2) et d′=cnom+φ/2, aciers en une nappe par face. Le d réel est utilisé aux ELS. µ=M/(bd²fcd), µlim vient du moteur existant, α=(1−√(1−2µ))/0,8 et le bras de levier est celui de l’adaptateur commun. Les aciers comprimés sont conservés quand µ dépasse µlim. fcd=fck/1,5, fyd=500/1,15, diagramme sans écrouissage.
+Lire `ec2-flexion-simple/references/formulas.md`. Le code appelle les fonctions existantes, sans remplacer la flexion par As=M/(0,9dfyd). d=min(0,9h, h−cnom−φmaintien−φ/2) et d′=cnom+φmaintien+φ/2, avec φmaintien=0 si non requis, aciers en une nappe par face. Le d réel est utilisé aux ELS. µ=M/(bd²fcd), µlim vient du moteur existant, α=(1−√(1−2µ))/0,8 et le bras de levier est celui de l’adaptateur commun. Les aciers comprimés sont conservés quand µ dépasse µlim. fcd=fck/1,5, fyd=500/1,15, diagramme sans écrouissage.
 
 La nomenclature retient un diamètre saisi et un nombre entier de barres par mètre. L’entraxe est au plus min(250 mm,2h), convention conservatrice. La distance libre est au moins max(φ,20 mm,dg+5 mm). Les aciers de face opposée et de répartition ont au moins max(0,2As,0,001bh). Cette convention de minima ne clôt pas la justification de retrait et thermique. Les deux nappes restent sous 4 % de la section brute.
 
@@ -23,3 +23,7 @@ Les fonctions du moteur poutre calculent VRd,c et VRd,max. Le présent module co
 Bonne adhérence, fbd=2,25fctd et lb,rqd=φσs/(4fbd). lbd=max(lb,rqd,10φ,100 mm), coefficients α tous à 1. σs est déduit du moment et des aciers réellement proposés. La longueur est un besoin à reporter dans un détail de nœud. Les formes, mandrins, retours, attentes et recouvrements sont à justifier. Le moteur ne dessine pas de crochets décoratifs déclarés vérifiés.
 
 Le moteur source est `scripts/retaining_rc.py`. Son adaptateur `public/ec2-engine/retaining_design.py` importe la copie versionnée du script et le moteur de flexion existant. Les unités internes sont mm/MPa/kN, les résultats utilisateurs en cm²/m, m, kN/m et kN·m/m.
+
+## Détails de maintien
+
+Même contrat constructif que le skill Voile : si As1+As2>0,02bh ou absence de dispense φ≤16 et cnom>2φ, réserver φmaintien≥max(6;φ/4), réévaluer la section et reporter son axe réel. Les propositions de maillage de la planche MS-02 ne valident ni les ancrages, ni les régions de discontinuité des contreforts. Aucun cadre n’est dimensionné pour reprendre un VEd>VRdc dans ce module.

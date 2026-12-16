@@ -7,6 +7,8 @@ Deux exemples fictifs calculés dans CaliSigma Structural : voile principal de 4
 
 La planche BA-VE réunit le contour du béton et les nappes de toutes les parties. Les points rouges montrent les barres verticales coupées ; les traits bleus projettent les barres horizontales. L’axe du voile, les cotes, les repères et les diamètres/espacements par parement sont indiqués. Les plans locaux complètent cette vue commune.
 
-Les rives, jonctions J, ligatures, ancrages et recouvrements non dimensionnés restent explicitement à justifier. Les PDF ne constituent pas une validation d’exécution. Les extraits conservent la pagination de la note d’origine.
+Les plans ajoutent les U de rive, les ligatures d’assemblage et les épingles/cadres lorsque leurs critères s’appliquent. La planche BA-VD détaille ces dispositions ; les jonctions VJ, ancrages et recouvrements restent explicitement à justifier. Les PDF ne constituent pas une validation d’exécution. Les extraits conservent la pagination de la note d’origine.
+
+Les notes complètes comprennent aussi la géométrie cotée en premier : [note du voile en T](note-voile-T.pdf), [note du voile en U](note-voile-U.pdf).
 
 Dans l’application : après calcul, ouvrir **Plan de ferraillage**, puis sélectionner **BA-VE**. Dans la note, l’étape **Plans de ferraillage** joint la vue d’ensemble avant les planches locales.

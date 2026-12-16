@@ -1,3 +1,10 @@
+import { resolvePreliminary } from "./preliminary-models";
+import { staircase, hussonSlab } from "./preliminary";
+import {
+  recommendColumn,
+  recommendWall,
+  buildingPreliminaryRows,
+} from "./preliminary-recommendations";
 import { reportParameters } from "./report-format";
 import { resolveFoundationActions } from "./foundation-actions";
 import { isRetainingModel } from "./retaining/model";
@@ -226,6 +233,11 @@ export function reportSteps(type: ProjectType, data?: unknown): ReportStep[] {
       ],
       ["slabs", "Charges des planchers", "Surfaces, G et Q des panneaux"],
       [
+        "section",
+        "Sections de départ",
+        "Recommandations EC2, hypothèses et vérifications restantes",
+      ],
+      [
         "beams",
         "Transmission par les poutres",
         "Aires d’influence, poids propres et réactions",
@@ -418,6 +430,14 @@ export function buildCalculationReport(
   author = "",
   generatedAt = new Date().toISOString(),
 ): CalculationReport {
+  if (["stairs", "slab"].includes(project.type)) {
+    const proposed = resolvePreliminary(
+      predimSchema.parse(project.data),
+      project.type,
+    );
+    if (proposed.error) throw Error(proposed.error);
+    project = { ...project, data: proposed.model };
+  }
   if (project.type === "ground-slab")
     return buildGroundSlabReport(project, selection, author, generatedAt);
   if (
@@ -1205,17 +1225,26 @@ export function buildCalculationReport(
             r.label,
             r.nElu,
             wall
-              ? wallPredim(r.nElu, r.wallLength, m.concrete, m.code).e
-              : columnPredim(r.nElu, m.concrete, m.code).side,
+              ? (recommendWall(
+                  r.nElu,
+                  r.wallLength,
+                  m.concrete,
+                  m.code,
+                  r.height,
+                ) ?? "Étude spécifique")
+              : (recommendColumn(r.nElu, m.concrete, m.code, r.height) ??
+                "Étude spécifique"),
           ]),
         ),
       ],
       [
         eq(
-          String.raw`A_{c,min}=\frac{N_{ELU}}{\sigma_{eq}},\quad \sigma_{eq}=${n(coeff(m.concrete, m.code))}\;\mathrm{kN/cm^2}`,
+          m.code === "ec2"
+            ? String.raw`A_c\geq\frac{N_{Ed}}{1000(f_{cd}+0.01\sigma_s)},\quad \lambda=\frac{l_0}{i}\leq\frac{20ABC}{\sqrt{N_{Ed}/(1000A_cf_{cd})}}`
+            : String.raw`A_{c,min}=\frac{N_{ELU}}{\sigma_{eq}},\quad \sigma_{eq}=${n(coeff(m.concrete, m.code))}\;\mathrm{kN/cm^2}`,
         ),
         txt(
-          "Estimation initiale arrondie par pas de 5 cm. Le flambement, la flexion composée, le ferraillage et les vérifications réglementaires BA détaillées restent à effectuer.",
+          "Proposition initiale : l₀ égal à la hauteur du niveau, deux extrémités maintenues, 1 % d’acier supposé ; σs=min(fyd ; 400 MPa), A=0,7, B=1,1 et C=0,7. Le critère d’élancement participe à la proposition ; la flexion composée, les imperfections et le ferraillage restent à vérifier. Les sections saisies pour les poids propres ne sont pas modifiées.",
         ),
       ],
     );
@@ -1459,6 +1488,51 @@ export function buildCalculationReport(
               .filter((o) => o.kind === "column")
               .map((o) => [r.name, o.label, o.g, o.q, o.elu]),
           ),
+        ),
+      ],
+    );
+    step(
+      content,
+      "section",
+      [
+        txt(
+          `Sections initiales selon EC2, béton ${m.preliminaryConcrete ?? "C25/30"}. Poteaux : compression centrée avec 1 % d’acier supposé et l₀ égal à la hauteur de chaque niveau. Poutres et dalles : hypothèse isostatique de départ. Les sections saisies et les poids propres de la descente ne sont pas modifiés.`,
+        ),
+        table(
+          ["Niveau", "Élément", "Section proposée", "Hypothèse"],
+          rows.flatMap((r) => {
+            const floor = m.floors.find((f) => f.id === r.id)!;
+            return [
+              ...r.results.columns.map((c) => {
+                const side = recommendColumn(
+                  c.nElu,
+                  m.preliminaryConcrete ?? "C25/30",
+                  "ec2",
+                  floor.height,
+                );
+                return [
+                  r.name,
+                  c.label,
+                  side ? `${side} × ${side} cm` : "Étude spécifique",
+                  "Compression · l₀ = H",
+                ];
+              }),
+              ...buildingPreliminaryRows(m, floor, r.results.edges).map((v) => [
+                r.name,
+                v.label,
+                v.value,
+                v.method,
+              ]),
+            ];
+          }),
+        ),
+      ],
+      [
+        eq(
+          String.raw`A_c\geq\frac{N_{Ed}}{1000(f_{cd}+0.01\sigma_s)},\quad\lambda\leq\frac{20ABC}{\sqrt{n}}`,
+        ),
+        txt(
+          "Les moments, imperfections, effets du second ordre et vérifications de résistance restent à étudier dans les projets Béton Armé.",
         ),
       ],
     );
@@ -1797,10 +1871,14 @@ export function buildCalculationReport(
           ],
     );
   } else {
-    const m = predimSchema.parse(project.data),
+    const proposed = resolvePreliminary(
+      predimSchema.parse(project.data),
+      project.type,
+    );
+    if (proposed.error) throw Error(proposed.error);
+    const m = proposed.model,
       code = m.code === "ec2" ? "EC2" : "BAEL 91";
-    method =
-      "Estimation initiale des dimensions · méthodes simplifiées de l’application";
+    method = "Pré-étude géométrique · hypothèses et dimensions initiales";
     const inputs: Record<string, string | number> = {};
     const add = (name: string, value: string | number) => {
       inputs[name] = value;
@@ -1847,7 +1925,7 @@ export function buildCalculationReport(
       [
         txt(method),
         txt(
-          "Les dimensions présentées ne constituent pas un ferraillage ou une vérification complète de résistance et de service. Les données et expressions ci-dessous correspondent aux fonctions actuellement exécutées par l’application.",
+          "Les dimensions présentées ne constituent pas un ferraillage ou une vérification complète de résistance et de service. Les expressions et hypothèses de cette pré-étude sont détaillées ci-dessous.",
         ),
       ],
     );
@@ -1943,7 +2021,10 @@ export function buildCalculationReport(
         ],
       );
     } else if (project.type === "stairs") {
-      const r = stairsPredim(m.height, m.length);
+      const r = {
+        ...stairsPredim(m.height, m.length),
+        ...(m.thickness_cm === undefined ? {} : { e: m.thickness_cm }),
+      };
       step(
         content,
         "steps",
@@ -1982,37 +2063,99 @@ export function buildCalculationReport(
           ),
         ],
       );
+      const stairAuto = m.preliminary?.enabled;
+      const stair = stairAuto
+        ? staircase({
+            height: m.height,
+            run: m.length,
+            g: m.g,
+            q: m.q,
+            fck: fckOf(m.concrete),
+            cover: 30,
+            phi: 12,
+          })
+        : undefined;
       step(
         content,
         "thickness",
-        [table(["Paillasse indicative · cm"], [[r.e]])],
-        [
-          eq(
-            String.raw`\ell_i=\sqrt{H^2+L^2}=${n(Math.hypot(m.height, m.length))}\;\mathrm{m}`,
-          ),
-          eq(
-            String.raw`e_0=\frac{100\ell_i}{25}=${n((100 * Math.hypot(m.height, m.length)) / 25)}\;\mathrm{cm}`,
-          ),
-          txt("Épaisseur minimale 12 cm, arrondie au pas de 2 cm."),
-        ],
+        [table(["Épaisseur de paillasse retenue · cm"], [[r.e]])],
+        stair
+          ? [
+              eq(
+                String.raw`\cos\theta=\frac{${n(m.length)}}{\sqrt{${n(m.length)}^2+${n(m.height)}^2}}=${n(stair.cos)}`,
+              ),
+              eq(
+                String.raw`p_{Ed}=1.35\frac{g+25e}{\cos\theta}+1.5q=1.35\frac{${n(m.g)}+25\times${n(r.e / 100)}}{${n(stair.cos)}}+1.5\times${n(m.q)}=${n(stair.pressure)}\;\mathrm{kN/m^2}`,
+              ),
+              eq(
+                String.raw`M_{Ed}=\frac{p_{Ed}l^2}{8}=\frac{${n(stair.pressure)}\times${n(m.length)}^2}{8}=${n(stair.moment)}\;\mathrm{kN\,m/m}`,
+              ),
+              eq(
+                String.raw`d\geq\frac{l}{R}=\frac{${n(m.length)}}{${n(stair.ratio)}}=${n(m.length / stair.ratio)}\;\mathrm{m}`,
+              ),
+              txt(
+                "Pré-étude isostatique, EC2 §7.4.2 : ρ=0,005 ; ρ′=0 ; σs=310 MPa ; HA12 et enrobage 30 mm supposés. L’épaisseur satisfait également la flexion de départ avec ce taux d’acier. g comprend marches et finitions suivant pente, hors poids propre de paillasse ajouté automatiquement ; q s’applique par m² horizontal. Hypothèses et ferraillage complet à confirmer.",
+              ),
+            ]
+          : m.thickness_cm !== undefined
+            ? [
+                txt(
+                  "Épaisseur retenue en saisie manuelle. Les dimensions des marches sont indépendantes de la justification de la paillasse.",
+                ),
+              ]
+            : [
+                eq(
+                  String.raw`\ell_i=\sqrt{H^2+L^2}=${n(Math.hypot(m.height, m.length))}\;\mathrm{m}`,
+                ),
+                eq(
+                  String.raw`e_0=\frac{100\ell_i}{25}=${n((100 * Math.hypot(m.height, m.length)) / 25)}\;\mathrm{cm}`,
+                ),
+                txt(
+                  "Ancienne estimation indicative conservée pour cette étude ; ne constitue pas un dimensionnement EC2.",
+                ),
+              ],
       );
       limits +=
         " Les charges, appuis des volées et paliers doivent être analysés pour le dimensionnement BA.";
     } else if (project.type === "slab") {
-      const r = slabPredim(m.length, m.full);
+      const r = {
+        ...slabPredim(m.length, m.full),
+        ...(m.thickness_cm === undefined
+          ? {}
+          : {
+              e: m.thickness_cm,
+              label: m.full ? "Dalle pleine retenue" : "Plancher retenu",
+            }),
+      };
       step(
         content,
         "thickness",
         [table(["Plancher proposé", "Épaisseur · cm"], [[r.label, r.e]])],
         m.full
-          ? [
-              eq(
-                String.raw`e_0=\frac{100L}{25}=${n((100 * m.length) / 25)}\;\mathrm{cm}`,
-              ),
-              txt(
-                "Épaisseur minimale 12 cm, arrondie au pas supérieur de 2 cm.",
-              ),
-            ]
+          ? m.thickness_cm !== undefined
+            ? m.preliminary?.enabled
+              ? [
+                  eq(
+                    String.raw`L_x<k e,\quad ${n(m.length)}<${hussonSlab(m.length, m.preliminary.position ?? "isolated", m.preliminary.directions ?? 1).divisor}\times${n(r.e / 100)}\;\mathrm{m}`,
+                  ),
+                  txt(
+                    `Pré-étude de dalle pleine, ${m.preliminary.directions ?? 1} direction(s), travée ${{ isolated: "isolée", edge: "de rive", interior: "intermédiaire" }[m.preliminary.position ?? "isolated"]}. Épaisseur totale arrondie au centimètre supérieur en respectant l’inégalité stricte ; résistance, déformation et poinçonnement restent à vérifier.`,
+                  ),
+                ]
+              : [
+                  eq(String.raw`e_{\mathrm{retenue}}=${n(r.e)}\;\mathrm{cm}`),
+                  txt(
+                    "Épaisseur totale retenue en saisie manuelle ; résistance, déformation et poinçonnement à vérifier.",
+                  ),
+                ]
+            : [
+                eq(
+                  String.raw`e_0=\frac{100L}{25}=${n((100 * m.length) / 25)}\;\mathrm{cm}`,
+                ),
+                txt(
+                  "Ancienne estimation indicative conservée pour cette étude.",
+                ),
+              ]
           : [
               eq(
                 String.raw`e=\begin{cases}20\;\mathrm{cm}&L<4.5\;\mathrm{m}\\24\;\mathrm{cm}&4.5\leq L<6\;\mathrm{m}\\29\;\mathrm{cm}&L\geq6\;\mathrm{m}\end{cases}`,

@@ -1,3 +1,4 @@
+import { BuildingPreliminary } from "@/components/building-preliminary";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { RoofEditor, RoofResults } from "@/components/roof-editor";
 import { BuildingViewMenu } from "@/components/building-view-menu";
@@ -1797,7 +1798,23 @@ export function BuildingPage({ project }: { project?: Project }) {
                   </table>
                 </div>
               </Panel>
-              <ColumnDescentTable rows={calculation.result} />
+              <ColumnDescentTable
+                rows={calculation.result}
+                floors={model.floors}
+                concrete={model.preliminaryConcrete ?? "C25/30"}
+              />
+              <BuildingPreliminary
+                floor={floor}
+                model={model}
+                edges={current?.results.edges ?? []}
+                onChange={(preliminaryConcrete) =>
+                  commit({
+                    ...model,
+                    preliminaryConcrete:
+                      preliminaryConcrete as BuildingModel["preliminaryConcrete"],
+                  })
+                }
+              />
               <Panel title={`Poutres et voiles · ${floor.name}`}>
                 <div className="table-wrap">
                   <table>

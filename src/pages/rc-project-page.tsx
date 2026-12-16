@@ -1,3 +1,4 @@
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import {
   ProjectToolIcon,
   type ProjectTool,
@@ -80,7 +81,7 @@ export function RCProjectPage({
   const [model, setModel] = useState<RCModel>(() => {
     const p = rcModelSchema.safeParse(drafts.get(key) ?? project?.data);
     return p.success
-      ? p.data
+      ? resolvePreliminary(p.data).model
       : type === "column"
         ? rcColumnDefaults()
         : rcBeamDefaults();
@@ -108,6 +109,7 @@ export function RCProjectPage({
     drafts.set(key, model);
   }, [model, key, drafts]);
   const commit = (next: RCModel) => {
+    next = resolvePreliminary(next).model;
     if (JSON.stringify(next) === JSON.stringify(model)) return;
     setHistory((h) => [...h.slice(-39), model]);
     setFuture([]);
@@ -143,7 +145,9 @@ export function RCProjectPage({
       toast.error(p.error.issues[0].message);
       return;
     }
-    commit(p.data);
+    const proposed = resolvePreliminary(p.data);
+    if (proposed.error) return toast.error(proposed.error);
+    commit(proposed.model);
     closeEditor();
   };
   const showResults = (v: boolean) => {

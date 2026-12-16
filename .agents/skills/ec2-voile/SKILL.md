@@ -1,7 +1,7 @@
 ---
 name: ec2-voile
 metadata:
-  version: 2.0.2
+  version: 2.1.0
 description: Dimensionner un voile plein avec raidisseurs transversaux participants par bandes selon EC2, vérifier compression et second ordre local, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
 ---
 
@@ -60,3 +60,7 @@ L’exemple de la p.266 inspire l’organisation de la coupe horizontale : deux 
 Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. L’application dimensionne des nappes de barres HA ; leur diamètre et espacement sont issus du résultat actualisé. Les renforts de rive, ligatures/épingles, ancrages, recouvrements et jonctions non dimensionnés restent identifiés comme détails à justifier, sans diamètre ou longueur de façonnage fictifs. Les plans de raidisseurs représentent leur longueur participante ; la géométrie physique complète des jonctions reste à détailler. Un plan ne certifie pas une exécution ni une conformité globale.
 
 Avec des raidisseurs, joindre en premier une grande coupe horizontale d’ensemble sur une planche propre : contour uni du béton, nappes de toutes les parties, axe du voile, repères et dimensions. Un raidisseur centré à l’extrémité forme une section en T dont les demi-longueurs doivent être lisibles. Deux retours du même côté aux deux extrémités forment une section en U ; indiquer les dimensions intérieures libres. Les jonctions restent identifiées comme détails à justifier, sans transformer la répartition des nappes en dimensionnement automatique des nœuds. Les planches locales complètent cette vue, elles ne la remplacent pas.
+
+## Armatures de maintien et géométrie
+
+Les plans ajoutent U aux rives libres, épingles selon §9.6.4, cadres dans les zones Asv>0,02Ac, ligatures d’assemblage et repères VJ aux jonctions. BA-VD décrit les diamètres, maillages et formes. Les crochets et jonctions restent à justifier ; aucun crédit de cisaillement n’est ajouté. Lorsque des épingles/cadres sont requis, leur diamètre est réservé devant la nappe verticale et les capacités sont recalculées avec cet axe. La note commence par une géométrie orthogonale cotée (plan/élévation) et son tableau de raidisseurs.

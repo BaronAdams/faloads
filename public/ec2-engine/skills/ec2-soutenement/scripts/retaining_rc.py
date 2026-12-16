@@ -12,11 +12,11 @@ def integrate(function, a, b, count=240):
     return sum(function(a+(i+.5)*step)*step for i in range(count))
 
 
-def section_design(label, thickness, M, Ms, V, m, face, width=1, symmetric=False):
+def section_design(label, thickness, M, Ms, V, m, face, width=1, symmetric=False, link_offset=0):
     det = m['detailing']
-    phi, cover = det['phi'], det['cover']
+    phi, cover = det['phi'], det['cover'] + link_offset
     h, bw = thickness*1000, width*1000
-    if h <= 2*cover + 2*phi:
+    if h - 2*cover - 4*phi < max(20,phi,det['aggregate']+5):
         raise ValueError(label + ' : épaisseur insuffisante pour les deux nappes.')
     d_real = h-cover-phi/2
     d = min(.9*h, d_real)
@@ -36,6 +36,11 @@ def section_design(label, thickness, M, Ms, V, m, face, width=1, symmetric=False
     # Opposite face carries at least the wall secondary horizontal minimum.
     a1 = bars(trace['As1_req_mm2'])
     a2 = bars(max(trace['As2_req_mm2'], a1['area_mm2'] if symmetric else .2*a1['area_mm2'], .001*bw*h))
+    dense = a1['area_mm2'] + a2['area_mm2'] > .02*bw*h
+    pins = not (phi <= 16 and det['cover'] > 2*phi)
+    link_phi = min(x for x in (6,8,10,12,14,16) if x >= max(6,phi/4))
+    if (dense or pins) and not link_offset:
+        return section_design(label,thickness,M,Ms,V,m,face,width,symmetric,link_phi)
     sls = service(sec,mat,a1,a2,Ms,d_real,dp)
     raw_shear = shear(bw,d,mat,V,V,a1['area_mm2'],cover=cover,phi_l=phi)
     shear_result = {key: raw_shear[key] for key in ['VRdc_kN','VRdc1_kN','VRdc2_kN','k','rho_l']}
@@ -59,6 +64,7 @@ def section_design(label, thickness, M, Ms, V, m, face, width=1, symmetric=False
     secondary = bars(distribution)
     return dict(label=label,face=face,thickness=thickness,width=width,M=abs(M),Ms=abs(Ms),V=abs(V),
                 trace=trace,symmetric=symmetric,main=a1,opposite=a2,secondary=secondary,service=sls,shear=shear_result,
+                links=dict(required=dense or pins,dense=dense,phi_mm=link_phi,offset_mm=link_offset),
                 anchorage=anchorage,checks=checks,ok=all(c['ok'] for c in checks))
 
 
@@ -125,4 +131,7 @@ def run(m, geo, reaction):
         sections.append(section_design('Contrefort · section à la base',heel,stem_root['M']*g['spacing'],
                         stem_root['Ms']*g['spacing'],stem_root['V']*g['spacing'],m,'Arête arrière du contrefort',g['rib']))
         pending.append('Contreforts : enveloppe de poutres en console et bandes horizontales. Compléter le modèle de bielles-tirants, les nœuds et la flexion locale du talon. Aucun partage favorable entre plaques n’est crédité.')
+    head_offset=max(section['links']['offset_mm'] for section in sections)
+    if top*1000 - 2*(m['detailing']['cover']+head_offset) - 4*m['detailing']['phi'] < max(20,m['detailing']['phi'],m['detailing']['aggregate']+5):
+        raise ValueError('Épaisseur en tête insuffisante pour les deux nappes, leurs maintiens et le passage du granulat.')
     return dict(sections=sections,checks=[check for section in sections for check in section['checks']],pending=pending)

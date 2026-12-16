@@ -52,6 +52,12 @@ class Walls(unittest.TestCase):
         m=model();m['detailing']['diameters_mm']=[16]
         r=W.run(m);self.assertTrue(r['reinforcement']['linksRequired']);self.assertFalse(r['all_ok'])
         self.assertTrue(any('4 armatures transversales' in c['name'] for c in r['checks']))
+        # Link diameter is physically outside the vertical bar, under cnom.
+        self.assertEqual(r['reinforcement']['linkOffset_mm'],6)
+        for strip in r['strips']:
+            self.assertAlmostEqual(strip['dp_m'],(.030+.006+.016/2))
+            self.assertAlmostEqual(strip['d_m']+strip['dp_m'],strip['thickness_m'])
+            self.assertGreaterEqual(strip['capacity']['MRd_kNm'],strip['MEd_kNm']-1e-6)
     def test_portable_skill_rejects_nonphysical_details(self):
         m=model();m['detailing']['horizontalPhi_mm']=-8
         with self.assertRaises(ValueError):W.run(m)

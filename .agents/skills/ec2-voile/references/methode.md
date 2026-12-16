@@ -18,7 +18,7 @@ fcd,pl=0,8fck/γC ; NRd1=b t fcd,pl (1−2e/t) ; Φ=min[1,14(1−2etot/t)−0,02
 
 ## 3. Dimensionnement armé
 
-N/M : compatibilité des déformations, béton parabole-rectangle et acier élastoplastique ; déduire le moment de résistance autour du centre de gravité, pas autour de la nappe basse. Deux nappes symétriques, axe = cnom+φv/2, verticales au plus près de la face et horizontales derrière. Une bande en traction est calculée en acier seul de manière conservative.
+N/M : compatibilité des déformations, béton parabole-rectangle et acier élastoplastique ; déduire le moment de résistance autour du centre de gravité, pas autour de la nappe basse. Deux nappes symétriques, axe = cnom+φmaintien+φv/2 lorsque des maintiens sont requis, sinon cnom+φv/2, verticales au plus près de la face et horizontales derrière. Une bande en traction est calculée en acier seul de manière conservative.
 
 Courbure nominale : EC2 §5.8.8, coefficient c=8 conservateur sans profil de moment longitudinal imposé (le c=10 sinusoïdal n’est pas présumé) ; rigidité nominale : §5.8.7, c0=8. Toujours utiliser l’inertie réelle b t³/12. Kc inclut le fluage. NB≤NEd invalide le candidat en rigidité : ne pas valider un moment artificiellement plafonné. Chaque nomenclature est réévaluée avec son propre Is et son axe réel. Le choix minimise la section d’acier parmi les φ autorisés et espacements de 5 à 40cm par pas de 1cm, sous contraintes ; ce n’est pas un optimum de coût de chantier global.
 
@@ -35,3 +35,9 @@ Minima pour fyk500 : CH/CV 1,20cm² ; RH 0,80 ; RV 0,68 ; RH1 1,88 dans les 0,50
 Chaînage périphérique continu à chaque plancher/toiture à ≤1,20m du bord. Intérieurs continus dans les deux directions et ancrés aux périphériques. Chaînages verticaux des constructions préfabriquées ≥5 niveaux à justifier pour la situation accidentelle appropriée. Recouvrements ordinaires dans joints préfabriqués étroits à éviter ; assemblages mécaniques si nécessaire. Les aciers existants peuvent contribuer ; ne pas doubler automatiquement leur section.
 
 Le projet calcule la traction avec fyd=fyk/1,15 : choix conservateur explicite pour une situation accidentelle dont γs peut être différent. Ancrage droit indicatif en bonnes conditions, α1…α5=1. Le mandrin minimal est un renseignement, pas la validation d’un coude dans un nœud réel.
+
+## 5. Détails graphiques de maintien
+
+φmaintien≥max(6mm;φv/4;φliaison saisi), série HA normalisée. Le moteur réserve cette épaisseur sous l’enrobage avant sélection des nappes si le taux dépasse2% ou si la dispense de §9.6.4 ne s’applique pas. La disposition proposée conserve un maillage ≤0,50m dans chaque direction (≥4/m²) aux intersections des nappes. En zone dense, chaque verticale est maintenue et le pas vertical est ≤0,6min(20φv;t;400mm), conservé sur toute la hauteur par prudence. Les épingles peuvent avoir leur propre pas lorsque le pas des horizontales est plus grand. Les ancrages restent ouverts et les contrôles correspondants ne sont pas transformés artificiellement en validations.
+
+U de rive au diamètre des horizontales : retour indicatif calculé sans réduction favorable, mandrin minimal et encombrement affichés ; les longueurs de recouvrement et nœuds restent à détailler. VJ désigne une forme de principe de liaison, sans diamètre/force attribués faute d’efforts du nœud. Les fils de ligature sont dessinés sans résistance structurelle créditée.

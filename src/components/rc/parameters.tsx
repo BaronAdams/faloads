@@ -1,3 +1,5 @@
+import { PreliminaryControl } from "@/components/preliminary-control";
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import { TorsionParameters } from "./torsion-parameters";
 import { HorizontalLoads } from "./horizontal-loads";
 import { RCDocumentationFields } from "./documentation-fields";
@@ -67,7 +69,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const diameters = [8, 10, 12, 14, 16, 20, 25, 32];
 export function RCParameters({
   model: m,
-  onChange,
+  onChange: change,
   tab,
   compressionRequired = false,
 }: {
@@ -76,6 +78,7 @@ export function RCParameters({
   tab: RCTab;
   compressionRequired?: boolean;
 }) {
+  const onChange = (next: RCModel) => change(resolvePreliminary(next).model);
   if (tab === "torsion")
     return m.kind === "rc-beam" ? (
       <TorsionParameters model={m} onChange={onChange} />
@@ -156,6 +159,15 @@ export function RCParameters({
   ) => (
     <Numeric
       key={path}
+      readOnly={
+        !!m.preliminary?.enabled &&
+        [
+          "section.b_cm",
+          "section.h_cm",
+          "section.a_cm",
+          "section.bw_cm",
+        ].includes(path)
+      }
       label={label}
       value={get(path)}
       unit={unit}
@@ -378,6 +390,7 @@ export function RCParameters({
   if (tab === "geometry")
     return (
       <div className="form-stack">
+        <PreliminaryControl model={m} onChange={onChange} />
         {m.kind === "rc-column" ? (
           <>
             <Group title="Section du poteau">

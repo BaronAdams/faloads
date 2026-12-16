@@ -1,4 +1,8 @@
 import {
+  recommendColumn,
+  recommendWall,
+} from "@/domain/preliminary-recommendations";
+import {
   WindFields,
   WindResults,
   guardWindChanges,
@@ -45,8 +49,6 @@ import {
   newLevel,
   descent,
   columnPosition,
-  columnPredim,
-  wallPredim,
   concreteClasses,
   levelG,
   coatingG,
@@ -570,7 +572,7 @@ export function DescentPage({
               ) : (
                 <Metric
                   label="Section de base recommandée"
-                  value={`${columnPredim(base.nElu, model.concrete, model.code).side} × ${columnPredim(base.nElu, model.concrete, model.code).side}`}
+                  value={`${recommendColumn(base.nElu, model.concrete, model.code, base.height) ?? "—"} × ${recommendColumn(base.nElu, model.concrete, model.code, base.height) ?? "—"}`}
                   unit="cm"
                 />
               )}
@@ -640,14 +642,19 @@ export function DescentPage({
                         ))}
                         <td>
                           {wall
-                            ? wallPredim(
+                            ? (recommendWall(
                                 r.nElu,
                                 r.wallLength || model.wallLength,
                                 model.concrete,
                                 model.code,
-                              ).e
-                            : columnPredim(r.nElu, model.concrete, model.code)
-                                .side}
+                                r.height,
+                              ) ?? "Étude spécifique")
+                            : (recommendColumn(
+                                r.nElu,
+                                model.concrete,
+                                model.code,
+                                r.height,
+                              ) ?? "Étude spécifique")}
                         </td>
                         {wall && <td>{fmt(r.windElu)}</td>}
                       </tr>
@@ -678,9 +685,12 @@ export function DescentPage({
                 </Notice>
               ))}
             <Notice>
-              Les sections affichées sont des estimations initiales. Les poids
-              propres sont inclus. Les vérifications de flambement, flexion
-              composée et ferraillage restent à effectuer.
+              Les sections EC2 sont des propositions de départ en compression
+              centrée, avec 1 % d’acier supposé et l₀ égal à la hauteur du
+              niveau (deux extrémités maintenues). Les moments et la stabilité
+              complète restent à vérifier. Les poids propres sont inclus. Les
+              vérifications de flambement, flexion composée et ferraillage
+              restent à effectuer.
             </Notice>
           </>
         )}

@@ -1,3 +1,4 @@
+import { wallPlanAuxiliary } from "./wall-plans";
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import { drawing, scaleFor, type PlanMetadata } from "./plans";
@@ -48,6 +49,7 @@ export function wallTopPlan(
     const at = p(point);
     d.circle(at[0], at[1], 0.5, "STEEL");
   }
+  wallPlanAuxiliary(d, m, r, rects, p, ratio);
   const axis0 = p([0, 0]),
     axis1 = p([g.length_m, 0]);
   d.line(
@@ -170,6 +172,6 @@ export function wallTopPlan(
   }
   d.text(204, 151, "J · jonctions et renforts à justifier", 2.4);
   d.text(204, 158, "Ancrages et recouvrements à détailler.", 2.2);
-  d.text(204, 164, "Rives et ligatures restent à justifier.", 2.2);
+  d.text(204, 164, "U/E/C/L : détails sur BA-VD ; VJ à justifier.", 2.2);
   return d.plan;
 }

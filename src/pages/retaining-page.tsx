@@ -1,3 +1,5 @@
+import { PreliminaryControl } from "@/components/preliminary-control";
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import { useEffect, useState } from "react";
 import { Settings, Play, PanelRightOpen } from "lucide-react";
 import {
@@ -59,7 +61,7 @@ export function RetainingPage({ project }: { project?: Project }) {
     key = project?.id ?? "retaining";
   const [model, setModel] = useState<RetainingModel>(() => {
     const p = retainingSchema.safeParse(drafts.get(key) ?? project?.data);
-    return p.success ? p.data : retainingDefaults();
+    return p.success ? resolvePreliminary(p.data).model : retainingDefaults();
   });
   const [name, setName] = useState(project?.name ?? "Mur de soutènement BA"),
     [tab, setTab] = useState<Tab>("geometry"),
@@ -122,7 +124,7 @@ export function RetainingPage({ project }: { project?: Project }) {
         };
       if (section === "geometry" && next.geometry.type !== "gravity")
         next.geometry.top = next.geometry.stem;
-      return next;
+      return resolvePreliminary(next).model;
     });
   }
   const e = edit;
@@ -137,6 +139,11 @@ export function RetainingPage({ project }: { project?: Project }) {
     e && (
       <Numeric
         key={k}
+        readOnly={
+          !!e.preliminary?.enabled &&
+          section === "geometry" &&
+          ["stem", "top", "toe", "heel", "base"].includes(k)
+        }
         label={label}
         unit={unit}
         value={Number((e[section] as Record<string, unknown>)[k])}
@@ -314,7 +321,12 @@ export function RetainingPage({ project }: { project?: Project }) {
                 );
                 return;
               }
-              setModel(p.data);
+              const proposed = resolvePreliminary(p.data);
+              if (proposed.error) {
+                setError(proposed.error);
+                return;
+              }
+              setModel(proposed.model);
               close();
             }}
           >
@@ -338,6 +350,7 @@ export function RetainingPage({ project }: { project?: Project }) {
               {tab === "geometry" && (
                 <>
                   <h3>Section transversale et longueur</h3>
+                  <PreliminaryControl model={e} onChange={setEdit} />
                   <GeometryChoice
                     label="Type de mur"
                     value={e.geometry.type}

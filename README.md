@@ -17,7 +17,9 @@ Les méthodes et leurs limites sont précisées dans l’interface et dans [la d
 
 ## Reprise dans Codex et skills
 
-Les [15 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+Les [16 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+
+Le [prédimensionnement EC2](docs/predimensionnement-ec2.md) propose les dimensions initiales dans les projets concernés et les descentes de charges. L’option automatique conserve des champs calculés en lecture seule ; décocher permet leur ajustement manuel. Les plans des voiles et du soutènement comportent les détails de maintien et les limites de leurs jonctions.
 
 ## Développement
 

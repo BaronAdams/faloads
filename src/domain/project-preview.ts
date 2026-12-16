@@ -306,7 +306,7 @@ export function projectDrawing(
       } else {
         const e =
           project.type === "slab"
-            ? slabPredim(m.length, m.full).e
+            ? (m.thickness_cm ?? slabPredim(m.length, m.full).e)
             : balconyPredim(m.length, m.g, m.q).e;
         drawing =
           rect(70, 150, 340, Math.max(8, e)) +

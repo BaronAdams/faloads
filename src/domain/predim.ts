@@ -1,3 +1,4 @@
+import { preliminarySchema } from "./preliminary";
 import { foundationSchema, foundationDefaults } from "./foundation";
 import {
   defaultFoundationActions,
@@ -10,6 +11,8 @@ import type { Code } from "./engineering";
 export const predimSchema = z
   .object({
     foundation: foundationSchema.optional(),
+    preliminary: preliminarySchema.optional(),
+    thickness_cm: z.number().finite().min(5).max(300).optional(),
     sectionTypes: sectionTypesSchema,
     n: z.number().nonnegative().max(1e8),
     length: z.number().positive().max(1000),
@@ -71,7 +74,10 @@ export function predimDefaults(
     concrete: concrete as PredimModel["concrete"],
     code: type === "footing" ? "ec2" : code,
     support: "isostatique",
-    full: false,
+    full: type === "slab",
+    ...(["slab", "stairs"].includes(type)
+      ? { preliminary: { enabled: false }, thickness_cm: 18 }
+      : {}),
     soil: 200,
     supportCm: 30,
     footing: "isolee",

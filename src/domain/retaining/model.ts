@@ -1,3 +1,4 @@
+import { preliminarySchema } from "../preliminary";
 import { z } from "zod";
 import { soilLayerSchema } from "../foundation-soil";
 
@@ -13,6 +14,7 @@ const reference = z.string().trim().max(1000);
 export const retainingSchema = z
   .object({
     kind: z.literal("rc-retaining"),
+    preliminary: preliminarySchema.optional(),
     geometry: z.object({
       type: z.enum(["gravity", "t", "l", "counterfort"]),
       height: size,

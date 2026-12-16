@@ -7,6 +7,7 @@ import {
   wallPlanRectangles,
   wallPlanBoundary,
   wallBarPositions,
+  wallTiePositions,
 } from "./wall-plans";
 import { buildWallReport } from "./wall-report";
 const meta = {
@@ -36,8 +37,9 @@ it("uses calculated bars on both directions and a separate titled sheet for ever
     "BA-V02",
     "BA-V03",
     "BA-V04",
+    "BA-VD",
   ]);
-  for (const p of plans) {
+  for (const p of plans.filter((p) => p.number !== "BA-VD")) {
     expect(p.width).toBe(297);
     expect(p.height).toBe(210);
     const text = p.items
@@ -118,7 +120,7 @@ it("includes selectable real plan sheets in full and plan-only reports, leaving 
   const plans = report.sections
     .flatMap((s) => s.blocks)
     .filter((b) => b.kind === "plan");
-  expect(plans).toHaveLength(1);
+  expect(plans).toHaveLength(2);
   expect(report.sections.at(-1)!.id).toBe("reinforcement-plan");
   expect(
     report.sections.flatMap((s) => s.blocks).some((b) => b.kind === "svg"),
@@ -148,7 +150,7 @@ for (const [file, n] of [
     const rects = wallPlanRectangles(m),
       r = compute(m),
       plans = wallPlans(m, r, meta);
-    expect(plans).toHaveLength(n + 2);
+    expect(plans).toHaveLength(n + 3);
     expect(plans[0].number).toBe("BA-VE");
     if (n === 1) {
       expect(rects[1].y).toBe(-0.8);
@@ -178,3 +180,13 @@ for (const [file, n] of [
       plan.items.filter((v) => v.kind === "line" && v.layer === "COMPRESSION"),
     ).toHaveLength((n + 1) * 2);
   });
+
+it("places transverse ties on real vertical bars while respecting their maximum pitch", () => {
+  const bars = wallBarPositions(3.73, 0.039, 0.2),
+    ties = wallTiePositions(3.73, 0.039, 0.2, 0.5);
+  for (const x of ties) expect(bars).toContain(x);
+  for (let i = 1; i < ties.length; i++)
+    expect(ties[i] - ties[i - 1]).toBeLessThanOrEqual(0.5);
+  expect(ties[0]).toBe(bars[0]);
+  expect(ties.at(-1)).toBe(bars.at(-1));
+});

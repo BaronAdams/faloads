@@ -1,3 +1,11 @@
+import {
+  drawU,
+  drawPin,
+  drawTieWire,
+  transverseRules,
+  transversePlan,
+  type TransverseDetail,
+} from "../rc/transverse-details";
 import type { RetainingModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { drawing } from "../rc/plans";
@@ -88,7 +96,11 @@ export function retainingReinforcementPlan(
     x = (v: number) => 22 + v * sc,
     y = (v: number) => 140 - v * sc,
     back = g.toe + g.stem,
-    c = m.detailing.cover / 1000;
+    c =
+      (m.detailing.cover +
+        Math.max(...sections.map((s) => s.links?.offset_mm ?? 0)) +
+        m.detailing.phi / 2) /
+      1000;
   line([
     [x(0), y(0)],
     [x(B), y(0)],
@@ -126,6 +138,28 @@ export function retainingReinforcementPlan(
     p.circle(x(back - c), y(z), 0.45, "STEEL");
     p.circle(x(back - thick + c), y(z), 0.45, "COMPRESSION");
   }
+  const detail = retainingTransverseDetail(m, r),
+    links = transverseRules(detail);
+  drawU(
+    p,
+    x(back - g.top / 2),
+    y(g.base + g.height - c),
+    Math.max(0.01, g.top - 2 * c) * sc,
+    Math.min(links.returnLength, g.height - 2 * c) * sc,
+    Math.PI / 2,
+  );
+  if (detail.required)
+    for (let z = g.base + c; z < g.base + g.height - c; z += links.sy) {
+      const thick =
+        g.top + ((g.stem - g.top) * (g.height - (z - g.base))) / g.height;
+      drawPin(
+        p,
+        x(back - thick / 2),
+        y(z),
+        Math.max(0.01, thick - 2 * c) * sc,
+        Math.PI / 2,
+      );
+    }
   if (toe && g.toe > 2 * c)
     line(
       [
@@ -163,6 +197,18 @@ export function retainingReinforcementPlan(
     p.circle(x(xx), y(g.base - c), 0.35, "STEEL");
     p.circle(x(xx), y(c), 0.35, "STEEL");
   }
+  for (const [xx, sign] of [
+    [c, 1],
+    [B - c, -1],
+  ] as const)
+    drawU(
+      p,
+      x(xx),
+      y(g.base / 2),
+      Math.max(0.01, g.base - 2 * c) * sc,
+      Math.min(links.returnLength, B - 2 * c) * sc,
+      sign > 0 ? 0 : Math.PI,
+    );
   if (g.type === "counterfort")
     line(
       [
@@ -209,6 +255,31 @@ export function retainingReinforcementPlan(
         ],
         "COMPRESSION",
       );
+    if (detail.required)
+      for (
+        let xp = xx + c * faceScale;
+        xp < xx + W - c * faceScale;
+        xp += links.sx * faceScale
+      )
+        for (
+          let yp = yy + c * faceScale;
+          yp < yy + H - c * faceScale;
+          yp += links.sy * faceScale
+        )
+          p.circle(xp, yp, 0.6, "STIRRUPS");
+    for (
+      let xp = xx + c * faceScale;
+      xp < xx + W - c * faceScale;
+      xp += Math.max(1, Math.floor(0.5 / (main.spacing / 1000))) * vstep
+    )
+      for (
+        let yp = yy + c * faceScale;
+        yp < yy + H - c * faceScale;
+        yp +=
+          Math.max(1, Math.floor(0.5 / (horizontal.secondary.spacing / 1000))) *
+          hstep
+      )
+        drawTieWire(p, xp, yp);
     p.dim(xx, xx + W, yy + H + 7, `Module ${f(module)} m`);
     const mainX =
       xx +
@@ -333,6 +404,48 @@ export function retainingReinforcementPlan(
       2.05,
     ),
   );
+  text(
+    123,
+    176,
+    "U : rives / tête · E : épingles · L : ligatures ; voir MS-02 pour les détails.",
+    2.1,
+  );
   // Perimeter frame/cartouche is shared with the other BA study sheets.
   return p.plan;
+}
+
+export function retainingTransverseDetail(
+  m: RetainingModel,
+  r: RCResult,
+): TransverseDetail {
+  const sections = (r.reinforcement.sections as any[]).filter((s) =>
+    s.label.startsWith("Voile ·"),
+  );
+  return {
+    phi: Math.max(...sections.map((s) => s.links?.phi_mm ?? 6)),
+    verticalPhi: m.detailing.phi,
+    horizontalPhi: m.detailing.phi,
+    required: sections.some((s) => s.links?.required),
+    dense: sections.some((s) => s.links?.dense),
+    thickness: m.geometry.top,
+    cover: m.detailing.cover,
+    verticalSpacing: Math.min(...sections.map((s) => s.main.spacing)) / 1000,
+    horizontalSpacing:
+      Math.min(...sections.map((s) => s.secondary.spacing)) / 1000,
+    fck: m.materials.fck,
+    fyk: m.materials.fyk,
+  };
+}
+export function retainingDetailPlan(
+  m: RetainingModel,
+  r: RCResult,
+  project: string,
+  author: string,
+  date: string,
+) {
+  return transversePlan(
+    retainingTransverseDetail(m, r),
+    { project, author, date: new Date(date).toLocaleDateString("fr-FR") },
+    "MS-02",
+  );
 }

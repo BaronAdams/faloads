@@ -4,7 +4,13 @@
 
 Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’application active est en React/Vite + TypeScript, shadcn/ui et Tauri 2 pour desktop/mobile. Le code Flutter reste archivé. Les données de projet sont locales.
 
-La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 15 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 16 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+
+## Prédimensionnement et maintien des nappes
+
+Le [prédimensionnement EC2](predimensionnement-ec2.md) ajoute le skill `ec2-predimensionnement` 1.0.0. Poteau, Poutre, Voile, Semelle, Mur en T, Escalier et Plancher possèdent une option automatique réactive et persistée. Les champs dérivés sont en lecture seule, avec cadenas et accent visuel ; décocher conserve les dimensions. Les recommandations des descentes isolées/bâtiment utilisent le même calcul de départ sans changer les sections servant aux poids propres. Les limites des proportions de guide restent explicites, notamment le T seul pour le soutènement et les dalles pleines pour les tableaux Husson.
+
+Voile 2.1.0 et Soutènement 1.1.0 réservent l’épaisseur des maintiens requis sous l’enrobage, puis recalculent les capacités. BA-VD et MS-02 détaillent U/E/C/L et VJ, sans crédit fictif de cisaillement ni validation des jonctions. La note du voile commence par une géométrie orthogonale cotée. Les exemples T/U et MS-01 sont mis à jour. Le manifeste comprend 16 skills et 195 fichiers. Le statut final des tests et les limites sont à vérifier dans la PR de cette évolution ; ne pas annoncer un installateur avant constat du workflow concerné.
 
 ## Résultats BA, géométries et actions G/Q
 

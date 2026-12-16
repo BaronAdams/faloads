@@ -95,6 +95,9 @@ export const floorSchema = z
 export const buildingSchema = z
   .object({
     kind: z.literal("building"),
+    preliminaryConcrete: z
+      .enum(["C20/25", "C25/30", "C30/37", "C35/45"])
+      .optional(),
     reduction: reductionSchema.default("none"),
     sectionTypes: sectionTypesSchema,
     floors: z.array(floorSchema).min(1).max(60),

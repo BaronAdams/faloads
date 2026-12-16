@@ -1,3 +1,6 @@
+import { toast } from "sonner";
+import { PreliminaryControl } from "@/components/preliminary-control";
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import { WallStudyResults } from "@/components/wall-study-results";
 import { WallStiffenersEditor } from "@/components/wall-stiffeners-editor";
 import { GeometryChoice } from "@/components/geometry-choice";
@@ -60,7 +63,9 @@ export function WallStudyPage({
   const [model, setModel] = useState<WallStudyModel>(() => {
     const p = wallStudySchema.safeParse(drafts.get(key) ?? project?.data);
     return p.success
-      ? p.data
+      ? p.data.kind === "rc-wall"
+        ? resolvePreliminary(p.data).model
+        : p.data
       : type === "wall"
         ? rcWallDefaults()
         : rcTieDefaults();
@@ -123,7 +128,8 @@ export function WallStudyPage({
   ) {
     setEdit((old) =>
       old
-        ? ({
+        ? ((next) =>
+            next.kind === "rc-wall" ? resolvePreliminary(next).model : next)({
             ...old,
             [section]: { ...old[section], ...p },
             ...(old.kind === "rc-wall" &&
@@ -359,7 +365,12 @@ export function WallStudyPage({
               ev.preventDefault();
               const p = wallStudySchema.safeParse(e);
               if (!p.success) return;
-              setModel(p.data);
+              const proposed =
+                p.data.kind === "rc-wall"
+                  ? resolvePreliminary(p.data)
+                  : { model: p.data, error: undefined };
+              if (proposed.error) return toast.error(proposed.error);
+              setModel(proposed.model);
               setMigration(false);
               close();
             }}
@@ -390,6 +401,7 @@ export function WallStudyPage({
                           ? "Voile principal et raidisseurs"
                           : "Voile plein rectangulaire"}
                       </h3>
+                      <PreliminaryControl model={e} onChange={setEdit} />
                       <WallStiffenersEditor
                         geometry={e.geometry}
                         onChange={(p) => patch("geometry", p)}
@@ -405,6 +417,7 @@ export function WallStudyPage({
                           }
                         />
                         <Numeric
+                          readOnly={!!e.preliminary?.enabled}
                           label="Épaisseur t"
                           unit="m"
                           value={e.geometry.thickness_m}
