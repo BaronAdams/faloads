@@ -26,4 +26,4 @@ Le moteur source est `scripts/retaining_rc.py`. Son adaptateur `public/ec2-engin
 
 ## Détails de maintien
 
-Même contrat constructif que le skill Voile : si As1+As2>0,02bh ou absence de dispense φ≤16 et cnom>2φ, réserver φmaintien≥max(6;φ/4), réévaluer la section et reporter son axe réel. Les propositions de maillage de la planche MS-02 ne valident ni les ancrages, ni les régions de discontinuité des contreforts. Aucun cadre n’est dimensionné pour reprendre un VEd>VRdc dans ce module.
+Même contrat constructif que le skill Voile : si As1+As2>0,02bh ou absence de dispense φ≤16 et cnom>2φ, réserver φmaintien≥max(6;φ/4), réévaluer la section et reporter son axe réel. Les propositions de maillage intégrées aux trois vues de la planche complète MS-01 ne valident ni les ancrages, ni les régions de discontinuité des contreforts. Aucun cadre n’est dimensionné pour reprendre un VEd>VRdc dans ce module.

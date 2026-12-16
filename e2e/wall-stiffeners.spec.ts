@@ -149,11 +149,11 @@ for (const count of [1, 3])
       name: "Planche de ferraillage",
       exact: true,
     });
-    await expect(sheets.locator("option")).toHaveCount(count + 3);
-    await sheets.selectOption(String(count + 1));
+    await expect(sheets.locator("option")).toHaveCount(1);
+    await sheets.selectOption("0");
     await expect(
       page.getByRole("img", {
-        name: `Plan de ferraillage BA-V${String(count + 1).padStart(2, "0")}`,
+        name: "Plan de ferraillage BA-VE",
         exact: true,
       }),
     ).toBeVisible();

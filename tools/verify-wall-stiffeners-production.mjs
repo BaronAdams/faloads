@@ -222,12 +222,12 @@ try {
           name: "Planche de ferraillage",
           exact: true,
         });
-        await expect(select.locator("option")).toHaveCount(count + 3);
+        await expect(select.locator("option")).toHaveCount(1);
         await page.screenshot({
           path: resolve(out, `plan-${count}-${width}-${theme}.png`),
           animations: "disabled",
         });
-        await select.selectOption(String(count + 2));
+        await select.selectOption("0");
         await page.screenshot({
           path: resolve(out, `plan-last-${count}-${width}-${theme}.png`),
           animations: "disabled",
@@ -276,9 +276,7 @@ try {
       ["-f", "1", "-l", "100", "-box", path],
       { encoding: "utf8" },
     );
-    expect((info.match(/size:\s+841\.89 x 595\.28/g) || []).length).toBe(
-      count + 3,
-    );
+    expect((info.match(/size:\s+841\.89 x 595\.28/g) || []).length).toBe(1);
     const prose = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
     expect(prose).not.toMatch(
       /\b(skill|moteur|adaptateur|Jean Roux|implémentation)\b|Source pédagogique|cours pp|du cours/i,

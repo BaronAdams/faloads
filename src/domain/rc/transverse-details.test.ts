@@ -1,9 +1,5 @@
 import { it, expect } from "vitest";
-import {
-  transverseRules,
-  transversePlan,
-  type TransverseDetail,
-} from "./transverse-details";
+import { transverseRules, type TransverseDetail } from "./transverse-details";
 import { wallGeometrySvg } from "./wall-geometry";
 import { rcWallDefaults } from "./wall-model";
 const spec: TransverseDetail = {
@@ -36,31 +32,6 @@ it("provides at least four pins per square metre and reduces dense-zone pitch", 
     transverseRules({ ...spec, thickness: 0.15, cover: 50, horizontalPhi: 16 })
       .fitting,
   ).toBe(false);
-});
-it("distinguishes assembly wire, conditional ties and unverified joint V bars", () => {
-  const p = transversePlan(spec, {
-    project: "Voile de vérification",
-    author: "Agence",
-    date: "2026-12-15",
-  });
-  const text = p.items
-    .filter((i) => i.kind === "text")
-    .map((i) => i.text)
-    .join(" ");
-  expect(text).toContain("U · CAVALIERS");
-  expect(text).toContain("ÉPINGLES");
-  expect(text).toContain("CADRES");
-  expect(text).toContain("LIGATURES");
-  expect(text).toContain("diamètre et ancrages du nœud à justifier");
-  expect(text).toContain("aucune résistance structurelle créditée");
-  for (const item of p.items)
-    if (item.kind === "line")
-      for (const [x, y] of item.points) {
-        expect(x).toBeGreaterThanOrEqual(5);
-        expect(x).toBeLessThanOrEqual(p.width - 5);
-        expect(y).toBeGreaterThanOrEqual(5);
-        expect(y).toBeLessThanOrEqual(p.height - 5);
-      }
 });
 it("includes dimensioned plan/elevation and identifies all stiffeners without steel", () => {
   const m = rcWallDefaults();

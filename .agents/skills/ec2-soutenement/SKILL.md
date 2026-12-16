@@ -1,7 +1,7 @@
 ---
 name: ec2-soutenement
 metadata:
-  version: 1.1.0
+  version: 1.1.1
 description: Dimensionner les bandes du voile, du patin, du talon et les éléments de murs poids, en T, en L ou à contreforts avec le moteur de flexion EC2 de CaliSigma, après validation géotechnique.
 ---
 
@@ -24,8 +24,8 @@ Le contrefort est un élément à hauteur variable, souvent une région de disco
 
 ## Restitution professionnelle
 
-La note utilisateur conserve les références normatives, les hypothèses et limites. La provenance des ouvrages et des skills reste dans la documentation de développement. Pour chaque section : As,calc, As,min puis As,req = max(As,calc ; As,min), avec application numérique, ainsi que les minima de face opposée et de répartition. Le plan de principe emploie les HA calculés, deux vues de faces et un plan de semelle avec repères coordonnés ; l’enveloppe verticale est prolongée sur toute la hauteur sans arrêts non justifiés. Les longueurs d’ancrage restent des besoins, pas une validation automatique du nœud.
+La note utilisateur conserve les références normatives, les hypothèses et limites. La provenance des ouvrages et des skills reste dans la documentation de développement. Pour chaque section : As,calc, As,min puis As,req = max(As,calc ; As,min), avec application numérique, ainsi que les minima de face opposée et de répartition. Le plan de principe emploie les HA calculés, une vue en plan, un profil de long et un profil de large de l’ouvrage entier avec repères coordonnés ; l’enveloppe verticale est prolongée sur toute la hauteur sans arrêts non justifiés. Les longueurs d’ancrage restent des besoins, pas une validation automatique du nœud.
 
 ## Maintien des nappes
 
-La planche MS-02 complète MS-01 : U de rive/tête, épingles conditionnelles, cadres des zones denses, ligatures et VJ de jonctions. Si une section nécessite des maintiens (§9.6.4), le calcul réserve leur diamètre ≥max(6;φ/4) sous l’enrobage puis reprend sa flexion/ELS/cisaillement avec la hauteur utile réelle. Aucune résistance au cisaillement ou du nœud n’est créditée par ce dessin. Les ancrages restent à justifier. Pour les dimensions de départ en T, utiliser `ec2-predimensionnement` et la figure5.46 ; ne pas confondre cette proposition géométrique avec une vérification géotechnique.
+La planche complète MS-01 intègre dans ses trois vues coordonnées, issues des mêmes barres physiques : U de rive/tête, épingles conditionnelles, cadres des zones denses, ligatures et VJ de jonctions. Aucune planche séparée de formes de maintien n’est ajoutée. La vue en plan représente le voile coupé à mi-hauteur (altitude cotée) et la semelle projetée ; les autres lits restent visibles dans les deux profils. Cette convention évite de superposer tous les niveaux d’un parement incliné. Les deux nappes de semelle, les inversions de flexion et tous les contreforts sont représentés sur la longueur entière ; les espacements de répartition proviennent du calcul. Si une section nécessite des maintiens (§9.6.4), le calcul réserve leur diamètre ≥max(6;φ/4) sous l’enrobage puis reprend sa flexion/ELS/cisaillement avec la hauteur utile réelle. Aucune résistance au cisaillement ou du nœud n’est créditée par ce dessin. Les ancrages restent à justifier. Pour les dimensions de départ en T, utiliser `ec2-predimensionnement` et la figure5.46 ; ne pas confondre cette proposition géométrique avec une vérification géotechnique.

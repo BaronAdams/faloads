@@ -1,0 +1,232 @@
+import { it, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  wallPlans,
+  wallReinforcementModel,
+  wallTransverseDetail,
+  wallPlanRectangles,
+} from "./wall-plans";
+import {
+  retainingReinforcementPlan,
+  retainingReinforcementModel,
+} from "../retaining/plan";
+import {
+  orthoViews,
+  projectPoint,
+  pathsForView,
+  type OrthographicModel,
+} from "./orthographic-plan";
+import { transverseRules } from "./transverse-details";
+import type { RCPlan } from "./plans";
+import type { RCWallModel } from "./wall-model";
+import type { RetainingModel } from "../retaining/model";
+const meta = {
+  project: "Plan coordonné",
+  author: "CaliSigma",
+  date: "16/12/2026",
+};
+const calculate = (m: unknown) =>
+  JSON.parse(
+    execFileSync("python3", ["public/ec2-engine/bridge.py"], {
+      input: JSON.stringify(m),
+      encoding: "utf8",
+    }),
+  );
+const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+function check(cage: OrthographicModel, plan: RCPlan) {
+  const labels = plan.items
+    .filter((i) => i.kind === "text")
+    .map((i) => i.text)
+    .join(" ");
+  for (const view of ["VUE EN PLAN", "PROFIL DE LONG", "PROFIL DE LARGE"])
+    expect(labels).toContain(view);
+  expect(labels).not.toMatch(/BA-VD|MS-02|Module /);
+  expect(labels).toContain(
+    "L = " +
+      Number(cage.bounds.length.toFixed(3)).toLocaleString("fr-FR") +
+      " m",
+  );
+  for (const path of cage.steel)
+    for (const [x, y, z] of path.points) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(cage.bounds.length);
+      expect(y).toBeGreaterThanOrEqual(cage.bounds.ymin);
+      expect(y).toBeLessThanOrEqual(cage.bounds.ymax);
+      expect(z).toBeGreaterThanOrEqual(0);
+      expect(z).toBeLessThanOrEqual(cage.bounds.height);
+    }
+  for (const mark of [
+    "U",
+    "L",
+    ...(cage.steel.some((p) => p.mark === "E") ? ["E"] : []),
+    ...(cage.steel.some((p) => p.mark === "C") ? ["C"] : []),
+  ]) {
+    const bars = cage.steel.filter((p) => p.mark === mark);
+    expect(bars.length).toBeGreaterThan(0);
+    for (const view of orthoViews)
+      expect(
+        bars.some((p) => {
+          const points = p.points.map((q) => projectPoint(q, view));
+          return points.some(
+            (q) => Math.hypot(q[0] - points[0][0], q[1] - points[0][1]) > 1e-6,
+          );
+        }),
+      ).toBe(true);
+  }
+  for (const item of plan.items)
+    for (const [x, y] of item.kind === "text" || item.kind === "circle"
+      ? [[item.x, item.y]]
+      : item.points) {
+      expect(x).toBeGreaterThanOrEqual(5);
+      expect(x).toBeLessThanOrEqual(292);
+      expect(y).toBeGreaterThanOrEqual(5);
+      expect(y).toBeLessThanOrEqual(205);
+    }
+}
+function evidence(name: string, plan: RCPlan) {
+  const dir = process.env.PLAN_EVIDENCE_OUTPUT;
+  if (dir) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, name + ".json"), JSON.stringify(plan));
+  }
+}
+for (const name of ["VT-01", "VU-01"])
+  it(`${name}: the complete cage is projected with all stiffeners`, () => {
+    const m = json(`docs/voiles-T-et-U/${name}.json`) as RCWallModel,
+      r = calculate(m);
+    const cage = wallReinforcementModel(m, r),
+      plans = wallPlans(m, r, meta);
+    expect(plans).toHaveLength(1);
+    check(cage, plans[0]);
+    wallPlanRectangles(m)
+      .slice(1)
+      .forEach((q, i) => {
+        const bars = cage.steel.filter((p) => p.mark === `R${i + 1}V`);
+        expect(bars.length).toBeGreaterThan(2);
+        expect(
+          Math.max(...bars.flatMap((p) => p.points.map((q) => q[2]))),
+        ).toBeLessThan(m.geometry.height_m);
+        expect(
+          Math.max(...bars.flatMap((p) => p.points.map((p) => p[1]))),
+        ).toBeGreaterThan(q.y + q.h - 0.1);
+      });
+    evidence(name, plans[0]);
+  });
+it("dense wall: keeps conditional pins/frames physically in all views without validating open checks", () => {
+  const m = json("tools/fixtures/wall-dense-plan.json") as RCWallModel,
+    r = calculate(m),
+    spec = wallTransverseDetail(m, r),
+    rule = transverseRules(spec);
+  expect(spec.required && spec.dense).toBe(true);
+  expect(r.checks.some((c: any) => !c.ok && c.name.includes("Épingles"))).toBe(
+    true,
+  );
+  const cage = wallReinforcementModel(m, r),
+    plan = wallPlans(m, r, meta)[0];
+  check(cage, plan);
+  const frames = cage.steel
+    .filter((p) => p.mark === "C")
+    .map((p) => p.points[0][2])
+    .sort((a, b) => a - b);
+  for (let i = 1; i < frames.length; i++)
+    expect(frames[i] - frames[i - 1]).toBeLessThanOrEqual(rule.sy + 1e-9);
+  const verticals = cage.steel.filter((p) => p.mark === "V");
+  for (const pin of cage.steel.filter((p) => p.mark === "E"))
+    expect(
+      verticals.some((p) => Math.abs(p.points[0][0] - pin.points[1][0]) < 1e-9),
+    ).toBe(true);
+  evidence("wall-dense", plan);
+});
+for (const type of ["t", "l", "gravity", "counterfort"] as const)
+  it(`${type}: full-length retaining wall, two footing layers and complete ribs`, () => {
+    const m = json("tools/fixtures/retaining-example.json")
+      .data as RetainingModel;
+    m.geometry.type = type;
+    if (type === "l") Object.assign(m.geometry, { toe: 0, heel: 3.1 });
+    if (type === "gravity")
+      Object.assign(m.geometry, { stem: 1.3, top: 0.5, toe: 0.5, heel: 0.8 });
+    const r = calculate(m);
+    expect(r.geo.ok).toBe(true);
+    const cage = retainingReinforcementModel(m, r),
+      plan = retainingReinforcementPlan(
+        m,
+        r,
+        meta.project,
+        meta.author,
+        "2026-12-16T12:00:00Z",
+      );
+    check(cage, plan);
+    expect(cage.steel.some((p) => p.mark === "4")).toBe(true);
+    expect(cage.steel.some((p) => p.mark === "4a")).toBe(true);
+    if (type === "counterfort") {
+      const ribBars = cage.steel.filter((p) => p.mark === "R");
+      expect(ribBars.length).toBeGreaterThan(4);
+      expect(ribBars.every((p) => p.dash)).toBe(true);
+      expect(
+        Math.max(...ribBars.flatMap((p) => p.points.map((q) => q[0]))),
+      ).toBeGreaterThan(m.geometry.length - m.geometry.spacing);
+    }
+    evidence(`retaining-${type}`, plan);
+  });
+it("retaining wall with required pins: no detached symbol page", () => {
+  const m = json("tools/fixtures/retaining-example.json")
+    .data as RetainingModel;
+  m.detailing.phi = 32;
+  const r = calculate(m),
+    cage = retainingReinforcementModel(m, r),
+    plan = retainingReinforcementPlan(
+      m,
+      r,
+      meta.project,
+      meta.author,
+      "2026-12-16T12:00:00Z",
+    );
+  expect(cage.steel.some((p) => p.mark === "E")).toBe(true);
+  check(cage, plan);
+  evidence("retaining-pins", plan);
+});
+
+it("gravity plan cuts the inclined stem at a declared level and retains both foundation cages", () => {
+  const m = json("tools/fixtures/retaining-example.json")
+    .data as RetainingModel;
+  Object.assign(m.geometry, {
+    type: "gravity",
+    stem: 1.3,
+    top: 0.5,
+    toe: 0.5,
+    heel: 0.8,
+  });
+  const r = calculate(m),
+    cage = retainingReinforcementModel(m, r),
+    visible = pathsForView(cage, "plan");
+  const horizontal = visible.filter((p) => p.mark === "H");
+  expect(horizontal).toHaveLength(2);
+  expect(cage.steel.filter((p) => p.mark === "H").length).toBeGreaterThan(
+    horizontal.length,
+  );
+  for (const bar of visible.filter((p) => p.mark === "1" || p.mark === "2")) {
+    expect(bar.points).toHaveLength(1);
+    expect(bar.points[0][2]).toBe(cage.planCut!.z);
+  }
+  for (const mark of ["3", "3a", "4", "4a", "3H", "4H"]) {
+    expect(visible.filter((p) => p.mark === mark)).toEqual(
+      cage.steel.filter((p) => p.mark === mark),
+    );
+  }
+  const plan = retainingReinforcementPlan(
+    m,
+    r,
+    meta.project,
+    meta.author,
+    "2026-12-16T12:00:00Z",
+  );
+  for (const mark of ["3H", "4H"])
+    expect(
+      plan.items.filter((i) => i.kind === "text" && i.text === mark),
+    ).toHaveLength(3);
+  for (const item of plan.items)
+    if (item.kind === "text" && item.x === 207 && item.y >= 121)
+      expect(item.y + item.size / 2).toBeLessThan(174);
+});

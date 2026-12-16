@@ -16,7 +16,7 @@ import {
   verificationTable,
 } from "../foundation-verification";
 import { retainingSvg } from "./drawing";
-import { retainingReinforcementPlan, retainingDetailPlan } from "./plan";
+import { retainingReinforcementPlan } from "./plan";
 import { retainingSteelBlocks } from "./steel-report";
 import { retainingMechanicalSvg, mechanicalForces } from "./mechanical";
 const f = (v: number) => reportNumber(v),
@@ -460,10 +460,6 @@ export function buildRetainingReport(
               author,
               generatedAt,
             ),
-          },
-          {
-            kind: "plan",
-            plan: retainingDetailPlan(m, r, project.name, author, generatedAt),
           },
         ]
       : [

@@ -389,11 +389,11 @@
         "ec1-calcul-au-vent",
         "ec2-poutre-complet"
       ],
-      "content_sha256": "7942ee07a548c15c4b0b390812a97dac8b2b1924f14441ad4b2bd97e9d5ce53e",
+      "content_sha256": "cf678f115d9543d1249967e9a2c5b1e11efa349a2282c1366795805ac49cf3cc",
       "files": {
         "SKILL.md": {
-          "sha256": "3b0ed5f4da3dfe4efbb773e00e05f27353e320883e4a75689d431e053a43eb3e",
-          "bytes": 11264
+          "sha256": "35c34600bc6802501d2d1d168d27e2b3a7c225e103668ec712c5449b8722c06e",
+          "bytes": 10568
         },
         "examples/chainage-CH.json": {
           "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",
@@ -412,8 +412,8 @@
           "bytes": 2286
         },
         "references/methode.md": {
-          "sha256": "032d089a6481f6d3d0456633000b453bbdb7e71e1904858f3ace26a0f3037808",
-          "bytes": 6758
+          "sha256": "ab58c9b6b766a2e3213d1a7ee60410febb290911590b2548feaae198b273994e",
+          "bytes": 7099
         },
         "references/source.md": {
           "sha256": "f427dad232665d9516cc833700dbd6d187ef87a983710ad8ed2e7aad078c5cd7",
@@ -435,7 +435,8 @@
           "sha256": "a8dbeb8e812dfc35978e46d54772a15a9b4a6b6c1cd73326b65e0b72d944bab4",
           "bytes": 1536
         }
-      }
+      },
+      "version": "2.1.1"
     },
     "impeccable": {
       "description": "UI/UX et revue de finition",
@@ -922,7 +923,7 @@
     "ec2-soutenement": {
       "description": "Bandes et éléments de murs de soutènement BA",
       "origin": "project-authored-from-user-documents",
-      "version": "1.0.1",
+      "version": "1.1.1",
       "dependencies": [
         "ec7-soutenement",
         "ec2-flexion-simple",
@@ -938,19 +939,19 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "ff0676af356e6706ce790769560b4ae774eb3f06b6d29ef49d7837fb658bde68",
+      "content_sha256": "7ac0fc61ada4ef801301d525e26a8db9daa9369ca58c768c3c32d58aacc042c3",
       "files": {
         "SKILL.md": {
-          "sha256": "69cfc0505225bbb1fe7d6bb380bfc12b1cecdfaaba9f10bf4e62aa3b3431d92c",
-          "bytes": 4273
+          "sha256": "f6f2ba621c11170b2b015fbfb4ee8b4aeb03206fe885d4ab74aa9e91590b2e32",
+          "bytes": 4865
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
           "bytes": 1503
         },
         "references/methode.md": {
-          "sha256": "b1284f0927734d4570b2246d9880129b0f0ffeead0fe8d53dba932a88fbbefb1",
-          "bytes": 4299
+          "sha256": "74f00f0680c2ae494cc55260cc653b0abcdf40f07f7346c67f3679501961d081",
+          "bytes": 4336
         },
         "scripts/retaining_rc.py": {
           "sha256": "236f8a4b44306e42ea6f1e640ebb641816b8b82f896829c032babac03772fdbd",

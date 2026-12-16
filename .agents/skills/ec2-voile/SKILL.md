@@ -1,7 +1,7 @@
 ---
 name: ec2-voile
 metadata:
-  version: 2.1.0
+  version: 2.1.1
 description: Dimensionner un voile plein avec raidisseurs transversaux participants par bandes selon EC2, vérifier compression et second ordre local, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
 ---
 
@@ -55,12 +55,10 @@ Script : [chainage_ec2.py](scripts/chainage_ec2.py). Pour les minima en cm²/m, 
 
 ## Plans de ferraillage
 
-L’exemple de la p.266 inspire l’organisation de la coupe horizontale : deux nappes, repères, rives et jonctions. Les plans CaliSigma doivent présenter l’élévation, la coupe horizontale complète (rectangulaire, en T ou avec plusieurs raidisseurs), une coupe agrandie des couches V/H et la nomenclature réelle par parement, avec cotes, échelles et cartouche. Une planche propre à chaque raidisseur rend ses nappes lisibles. Les symboles répétés peuvent être échantillonnés sur un schéma dense ; les espacements inscrits restent ceux du calcul. Les intersections ne créent pas de face de béton fictive.
+L’exemple de la p.266 inspire la lecture des nappes, repères, rives et jonctions. Une seule planche complète BA-VE (avec raidisseurs) ou BA-V01 (rectangulaire) porte la vue en plan X–Y, le profil de long X–Z et le profil de large Y–Z de l’ouvrage entier, à une échelle commune, avec cartouche. Ces vues projettent le même modèle physique de barres : nappes verticales/horizontales, U, épingles, cadres et ligatures à leurs emplacements réels. Aucune page séparée ne doit servir de catalogue de formes. La géométrie cotée en début de note conserve les cotes du T centré et de l’espace intérieur du U.
 
-Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. L’application dimensionne des nappes de barres HA ; leur diamètre et espacement sont issus du résultat actualisé. Les renforts de rive, ligatures/épingles, ancrages, recouvrements et jonctions non dimensionnés restent identifiés comme détails à justifier, sans diamètre ou longueur de façonnage fictifs. Les plans de raidisseurs représentent leur longueur participante ; la géométrie physique complète des jonctions reste à détailler. Un plan ne certifie pas une exécution ni une conformité globale.
-
-Avec des raidisseurs, joindre en premier une grande coupe horizontale d’ensemble sur une planche propre : contour uni du béton, nappes de toutes les parties, axe du voile, repères et dimensions. Un raidisseur centré à l’extrémité forme une section en T dont les demi-longueurs doivent être lisibles. Deux retours du même côté aux deux extrémités forment une section en U ; indiquer les dimensions intérieures libres. Les jonctions restent identifiées comme détails à justifier, sans transformer la répartition des nappes en dimensionnement automatique des nœuds. Les planches locales complètent cette vue, elles ne la remplacent pas.
+Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. Diamètres et espacements proviennent du calcul actualisé. Le contour du béton est l’union des parties, sans face interne fictive. Chaque raidisseur conserve ses deux nappes et son repère dans l’ensemble. Les jonctions VJ sont en pointillé et restent à justifier, sans force, diamètre ni résistance fictifs. Les ancrages, recouvrements et nœuds ouverts ne sont pas transformés en validations par le dessin.
 
 ## Armatures de maintien et géométrie
 
-Les plans ajoutent U aux rives libres, épingles selon §9.6.4, cadres dans les zones Asv>0,02Ac, ligatures d’assemblage et repères VJ aux jonctions. BA-VD décrit les diamètres, maillages et formes. Les crochets et jonctions restent à justifier ; aucun crédit de cisaillement n’est ajouté. Lorsque des épingles/cadres sont requis, leur diamètre est réservé devant la nappe verticale et les capacités sont recalculées avec cet axe. La note commence par une géométrie orthogonale cotée (plan/élévation) et son tableau de raidisseurs.
+Les plans ajoutent U aux rives libres, épingles selon §9.6.4, cadres dans les zones Asv>0,02Ac, ligatures d’assemblage et repères VJ aux jonctions. Leurs diamètres, maillages et repères sont indiqués sur la même planche complète dans les trois vues. Les crochets et jonctions restent à justifier ; aucun crédit de cisaillement n’est ajouté. Lorsque des épingles/cadres sont requis, leur diamètre est réservé devant la nappe verticale et les capacités sont recalculées avec cet axe. La note commence par une géométrie orthogonale cotée (plan/élévation) et son tableau de raidisseurs.
