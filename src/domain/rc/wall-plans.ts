@@ -1,10 +1,22 @@
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import type { PlanMetadata, RCPlan } from "./plans";
-import { transverseRules, type TransverseDetail } from "./transverse-details";
+import {
+  transverseRules,
+  drawU,
+  drawPin,
+  drawTieWire,
+  type TransverseDetail,
+} from "./transverse-details";
+import {
+  barDistribution,
+  distributionPlate,
+  planNumber as f,
+  schematicSheet,
+  type Pen,
+} from "./distribution-plan";
 import {
   addPath,
-  orthographicPlan,
   pinPoints,
   tieWire,
   uPoints,
@@ -345,6 +357,158 @@ export function wallReinforcementModel(
   });
   return model;
 }
+export function wallDistributionGroups(m: RCWallModel, r: RCResult) {
+  const s = r.reinforcement,
+    c = (m.detailing.cnom_mm + (s.linkOffset_mm ?? 0)) / 1000;
+  const make = (
+    length: number,
+    thickness: number,
+    height: number,
+    joint?: number,
+  ) => ({
+    length,
+    thickness,
+    height,
+    joint,
+    vertical: barDistribution(length, c + s.phi_mm / 2000, s.spacing_cm / 100),
+    horizontal: barDistribution(
+      height,
+      c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000,
+      s.horizontalSpacing_cm / 100,
+    ),
+  });
+  const groups: { ids: number[]; part: ReturnType<typeof make> }[] = [];
+  const keys = new Map<string, number>();
+  for (const [i, st] of (m.geometry.stiffeners ?? []).entries()) {
+    const joint =
+      st.side === "both"
+        ? st.length_m / 2
+        : st.side === "A"
+          ? m.geometry.thickness_m / 2
+          : st.length_m - m.geometry.thickness_m / 2;
+    const part = make(st.length_m, st.thickness_m, st.height_m, joint),
+      key = JSON.stringify(part);
+    const index = keys.get(key);
+    if (index === undefined) {
+      keys.set(key, groups.length);
+      groups.push({ ids: [i + 1], part });
+    } else groups[index].ids.push(i + 1);
+  }
+  return {
+    main: make(
+      m.geometry.length_m,
+      m.geometry.thickness_m,
+      m.geometry.height_m,
+    ),
+    groups,
+  };
+}
+function wallLocationPlan(d: Pen, m: RCWallModel, r: RCResult) {
+  const rects = wallPlanRectangles(m),
+    L = m.geometry.length_m,
+    minY = Math.min(...rects.map((q) => q.y)),
+    maxY = Math.max(...rects.map((q) => q.y + q.h));
+  const cuts = [
+    ...new Set([0, L, ...rects.slice(1).flatMap((q) => [q.x, q.x + q.w])]),
+  ].sort((a, b) => a - b);
+  const weights = cuts.slice(1).map((v, i) => Math.sqrt(v - cuts[i]));
+  const total = weights.reduce((a, b) => a + b, 0),
+    widths = weights.map((w) => 2 + ((160 - 2 * weights.length) * w) / total);
+  const xx = (v: number) => {
+    let at = 25;
+    for (let i = 0; i < widths.length; i++) {
+      if (v <= cuts[i + 1] + 1e-9)
+        return at + (widths[i] * (v - cuts[i])) / (cuts[i + 1] - cuts[i]);
+      at += widths[i];
+    }
+    return 185;
+  };
+  const p = ([x, y]: number[]): [number, number] => [
+    xx(x),
+    128 + ((y - minY) / (maxY - minY)) * 34,
+  ];
+  d.text(18, 118, "COUPE HORIZONTALE · repérage des nappes et jonctions", 3);
+  for (const edge of wallPlanBoundary(rects)) d.line(edge.map(p));
+  const steel = wallPlanReinforcement(rects, r, m.detailing.cnom_mm / 1000, 8);
+  for (const xy of steel.vertical) {
+    const q = p(xy);
+    d.circle(q[0], q[1], 0.35, "STEEL");
+  }
+  for (const line of steel.horizontal) d.line(line.map(p), "COMPRESSION");
+  const spec = wallTransverseDetail(m, r),
+    rule = transverseRules(spec),
+    s = r.reinforcement,
+    c = (m.detailing.cnom_mm + (s.linkOffset_mm ?? 0)) / 1000;
+  rects.forEach((q, i) => {
+    const along = i === 0,
+      len = along ? q.w : q.h,
+      thick = along ? q.h : q.w;
+    const at = (u: number, v: number) =>
+      p(along ? [q.x + u, q.y + v] : [q.x + v, q.y + u]);
+    const ah = c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000;
+    for (const end of [false, true]) {
+      const a = c + s.horizontalPhi_mm / 2000,
+        center = at(end ? len - a : a, thick / 2),
+        to = at(end ? len - a - 0.05 : a + 0.05, thick / 2),
+        v1 = at(end ? len - a : a, ah),
+        v2 = at(end ? len - a : a, thick - ah);
+      const run = Math.min(rule.returnLength, Math.max(0.01, len - 2 * c)),
+        tail = at(end ? len - a - run : a + run, thick / 2);
+      drawU(
+        d,
+        center[0],
+        center[1],
+        Math.hypot(v2[0] - v1[0], v2[1] - v1[1]),
+        Math.hypot(tail[0] - center[0], tail[1] - center[1]),
+        Math.atan2(to[1] - center[1], to[0] - center[0]),
+        !rule.fitting || run < rule.returnLength,
+      );
+    }
+    for (const u of [len * 0.25, len * 0.75]) {
+      const a = at(u, ah),
+        b = at(u, thick - ah);
+      if (spec.required)
+        drawPin(
+          d,
+          (a[0] + b[0]) / 2,
+          (a[1] + b[1]) / 2,
+          Math.hypot(a[0] - b[0], a[1] - b[1]),
+          along ? 0 : Math.PI / 2,
+        );
+      drawTieWire(d, a[0], a[1]);
+    }
+    if (spec.dense)
+      d.line(
+        [
+          at(c, c),
+          at(len - c, c),
+          at(len - c, thick - c),
+          at(c, thick - c),
+          at(c, c),
+        ],
+        "STIRRUPS",
+      );
+    if (i > 0) {
+      const v = p([q.x + q.w / 2, 0]);
+      d.text(v[0], i % 2 ? 126 : 123, `R${i}`, 2.6, undefined, "center");
+      d.line(
+        [
+          [v[0] - 1, v[1] - 1],
+          [v[0], v[1] + 1],
+          [v[0] + 1, v[1] - 1],
+        ],
+        "STIRRUPS",
+        true,
+      );
+    }
+  });
+  d.text(
+    18,
+    170,
+    `L = ${f(L)} m · axes X schématiques · symboles de répétition ; effectifs dans les flèches.`,
+    2.5,
+  );
+}
 export function wallPlans(
   m: RCWallModel,
   r: RCResult,
@@ -354,42 +518,102 @@ export function wallPlans(
     throw Error("Calcul de voile actualisé nécessaire pour établir le plan.");
   const s = r.reinforcement,
     spec = wallTransverseDetail(m, r),
-    rule = transverseRules(spec);
-  const f = (n: number) => Number(n.toFixed(2)).toLocaleString("fr-FR");
-  const stiffeners = m.geometry.stiffeners ?? [];
-  return [
-    orthographicPlan(
-      wallReinforcementModel(m, r),
-      "Voile et raidisseurs · ferraillage complet",
-      stiffeners.length ? "BA-VE" : "BA-V01",
-      meta,
-      [
-        `V · verticales HA${s.phi_mm} / ${f(s.spacing_cm)} cm`,
-        `H · horizontales HA${s.horizontalPhi_mm} / ${f(s.horizontalSpacing_cm)} cm`,
-        ...(stiffeners.length
-          ? [`R1…R${stiffeners.length} · mêmes nappes V et H`]
-          : []),
-        `U · rives HA${s.horizontalPhi_mm}, à chaque lit H`,
-        `Retour U ≥ ${f(rule.returnLength)} m`,
-        spec.required
-          ? `E · HA${rule.phi}, x ≤ ${f(rule.sx * 100)} cm`
-          : "E · épingles courantes dispensées",
-        ...(spec.required
-          ? [`E · z ≤ ${f(rule.sy * 100)} cm (${f(rule.density)}/m²)`]
-          : []),
-        spec.dense
-          ? `C · HA${rule.phi}, z ≤ ${f(rule.sy * 100)} cm`
-          : "C · cadres non requis hors zones denses",
-        "L · fil de ligature aux croisements",
-        ...(stiffeners.length
-          ? ["VJ · jonctions en pointillé à justifier"]
-          : []),
-        `Enrobage extérieur : ${f(m.detailing.cnom_mm)} mm`,
-        rule.fitting
-          ? "Mandrins compatibles transversalement"
-          : "Pointillés : encombrement à reprendre",
-        "Ancrages / nœuds : justification requise",
-      ],
-    ),
+    rule = transverseRules(spec),
+    data = wallDistributionGroups(m, r),
+    hasGroups = data.groups.length > 0;
+  const names = (ids: number[]) =>
+    ids.length > 4
+      ? `Groupe R${ids[0]} (×${ids.length})`
+      : ids.map((i) => `R${i}`).join(", ");
+  const paint = (
+    d: Pen,
+    part: typeof data.main,
+    title: string,
+    x: number,
+    width: number,
+  ) =>
+    distributionPlate(d, {
+      title,
+      length: part.length,
+      height: part.height,
+      x,
+      y: 44,
+      width,
+      heightOnPaper: 50,
+      joint: part.joint,
+      rows: [0, 0.5, 1].map((t) => ({
+        z: t * part.height,
+        upper: `V · ${2 * part.vertical.count} HA${s.phi_mm} au total (${part.vertical.count}/face)`,
+        lower: `e = ${f(part.vertical.pitch * 100)} cm par face`,
+      })),
+      horizontal: `H · ${part.horizontal.count} lits HA${s.horizontalPhi_mm}/face · e = ${f(part.horizontal.pitch * 100)} cm`,
+      pins: spec.required,
+      dense: spec.dense,
+    });
+  const d = schematicSheet(
+    "Voile et raidisseurs · répartition des armatures",
+    hasGroups ? "BA-VE" : "BA-V01",
+    meta,
+  );
+  paint(d, data.main, "VOILE PRINCIPAL", 35, 150);
+  if (hasGroups)
+    paint(
+      d,
+      data.groups[0].part,
+      names(data.groups[0].ids) + " · PAR RAIDISSEUR",
+      220,
+      64,
+    );
+  d.text(
+    18,
+    106,
+    "z depuis le pied · mêmes filants aux altitudes repérées ; quantités non cumulatives.",
+    2.5,
+  );
+  wallLocationPlan(d, m, r);
+  const legend = [
+    "V / H · quantités par élément indiqué",
+    "H · lits filants, par face",
+    `U · rives HA${s.horizontalPhi_mm} · retours ≥ ${f(rule.returnLength)} m`,
+    spec.required
+      ? `E · HA${rule.phi} · x ≤ ${f(rule.sx * 100)} cm`
+      : "E · épingles courantes dispensées",
+    ...(spec.required ? [`E · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    ...(spec.dense ? [`C · HA${rule.phi} · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    "L · ligatures aux croisements",
+    "VJ · jonctions en pointillé à justifier",
+    `Enrobage extérieur : ${f(m.detailing.cnom_mm)} mm`,
+    "Débit / recouvrements à détailler",
+    ...data.groups
+      .slice(0, 1)
+      .map(
+        (g) =>
+          `${g.ids.map((i) => `R${i}`).join(", ")} · ${g.ids.length} élément(s) identique(s)`,
+      ),
+    ...(!rule.fitting ? ["Encombrement transversal à reprendre"] : []),
   ];
+  legend.forEach((text, i) => d.text(207, 121 + i * 3.7, text, 2.5));
+  const result = [d.plan];
+  for (let index = 1; index < data.groups.length; index++) {
+    const group = data.groups[index],
+      name = names(group.ids);
+    const sheet = schematicSheet(
+      `Raidisseurs ${name} · répartition des armatures`,
+      `BA-VR${String(index + 1).padStart(2, "0")}`,
+      meta,
+    );
+    paint(sheet, group.part, `${name} · QUANTITÉS PAR RAIDISSEUR`, 35, 150);
+    sheet.text(
+      18,
+      106,
+      `${group.ids.length} élément(s) identique(s) · les repères répétés désignent les mêmes filants.`,
+      2.5,
+    );
+    wallLocationPlan(sheet, m, r);
+    legend
+      .slice(0, -1)
+      .forEach((text, i) => sheet.text(207, 121 + i * 3.7, text, 2.5));
+    result.push(sheet.plan);
+  }
+  return result;
 }

@@ -389,11 +389,11 @@
         "ec1-calcul-au-vent",
         "ec2-poutre-complet"
       ],
-      "content_sha256": "cf678f115d9543d1249967e9a2c5b1e11efa349a2282c1366795805ac49cf3cc",
+      "content_sha256": "5f92b0f85d6bcf4a0d223ab955ffaf1339eded77b1a9c5bf455e95430defffd6",
       "files": {
         "SKILL.md": {
-          "sha256": "35c34600bc6802501d2d1d168d27e2b3a7c225e103668ec712c5449b8722c06e",
-          "bytes": 10568
+          "sha256": "6224900cd1915237aea53a7c8c1d71194dfb4897fbf85748dae30b22261b61da",
+          "bytes": 11157
         },
         "examples/chainage-CH.json": {
           "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",
@@ -436,7 +436,7 @@
           "bytes": 1536
         }
       },
-      "version": "2.1.1"
+      "version": "2.2.0"
     },
     "impeccable": {
       "description": "UI/UX et revue de finition",
@@ -923,7 +923,7 @@
     "ec2-soutenement": {
       "description": "Bandes et éléments de murs de soutènement BA",
       "origin": "project-authored-from-user-documents",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "dependencies": [
         "ec7-soutenement",
         "ec2-flexion-simple",
@@ -939,19 +939,19 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "7ac0fc61ada4ef801301d525e26a8db9daa9369ca58c768c3c32d58aacc042c3",
+      "content_sha256": "efd3ae88d6da836ad6f2cb9eb4aac2a247f3f90f5377050e1abd4ba73a8c971a",
       "files": {
         "SKILL.md": {
-          "sha256": "f6f2ba621c11170b2b015fbfb4ee8b4aeb03206fe885d4ab74aa9e91590b2e32",
-          "bytes": 4865
+          "sha256": "e3a7423504021e81f63588cc8c305365a79ffb13048d7447bf07c7cf7a35ba34",
+          "bytes": 5649
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
           "bytes": 1503
         },
         "references/methode.md": {
-          "sha256": "74f00f0680c2ae494cc55260cc653b0abcdf40f07f7346c67f3679501961d081",
-          "bytes": 4336
+          "sha256": "6c8970171fe5d64c553a740fc24182feece6f9ccd65a200cefbcc17d934fc07e",
+          "bytes": 4381
         },
         "scripts/retaining_rc.py": {
           "sha256": "236f8a4b44306e42ea6f1e640ebb641816b8b82f896829c032babac03772fdbd",
@@ -990,5 +990,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-16"
+  "snapshot_date": "2026-12-17"
 }

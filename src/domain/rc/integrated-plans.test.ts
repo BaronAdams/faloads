@@ -7,10 +7,12 @@ import {
   wallReinforcementModel,
   wallTransverseDetail,
   wallPlanRectangles,
+  wallDistributionGroups,
 } from "./wall-plans";
 import {
   retainingReinforcementPlan,
   retainingReinforcementModel,
+  retainingDistributionData,
 } from "../retaining/plan";
 import {
   orthoViews,
@@ -18,6 +20,7 @@ import {
   pathsForView,
   type OrthographicModel,
 } from "./orthographic-plan";
+import { barDistribution, planNumber } from "./distribution-plan";
 import { transverseRules } from "./transverse-details";
 import type { RCPlan } from "./plans";
 import type { RCWallModel } from "./wall-model";
@@ -40,8 +43,15 @@ function check(cage: OrthographicModel, plan: RCPlan) {
     .filter((i) => i.kind === "text")
     .map((i) => i.text)
     .join(" ");
-  for (const view of ["VUE EN PLAN", "PROFIL DE LONG", "PROFIL DE LARGE"])
-    expect(labels).toContain(view);
+  expect(labels).toContain("schématique");
+  expect(labels).toContain("HA");
+  if (plan.number === "MS-01") {
+    expect(labels).toContain("PROFIL TRANSVERSAL");
+    expect(labels).toContain("SEMELLE · ACIERS INFÉRIEURS");
+    expect(labels).toContain("SEMELLE · ACIERS SUPÉRIEURS");
+    expect(labels).toContain("Attentes A1 / A2");
+    expect(labels).not.toMatch(/VUE EN PLAN|voile coupé/);
+  } else expect(labels).toContain("COUPE HORIZONTALE");
   expect(labels).not.toMatch(/BA-VD|MS-02|Module /);
   expect(labels).toContain(
     "L = " +
@@ -222,11 +232,91 @@ it("gravity plan cuts the inclined stem at a declared level and retains both fou
     meta.author,
     "2026-12-16T12:00:00Z",
   );
-  for (const mark of ["3H", "4H"])
+  for (const mark of ["3H filants", "4H filants"])
     expect(
-      plan.items.filter((i) => i.kind === "text" && i.text === mark),
-    ).toHaveLength(3);
+      plan.items.filter((i) => i.kind === "text" && i.text.startsWith(mark)),
+    ).toHaveLength(2);
   for (const item of plan.items)
     if (item.kind === "text" && item.x === 207 && item.y >= 121)
       expect(item.y + item.size / 2).toBeLessThan(174);
+});
+
+it("distribution counts respect the physical endpoints and maximum pitch", () => {
+  const d = barDistribution(5.042, 0.039, 0.2);
+  expect(d.count).toBe(26);
+  expect(d.pitch).toBeCloseTo(0.19856);
+  expect((d.count - 1) * d.pitch + 2 * d.start).toBeCloseTo(5.042);
+  expect(barDistribution(0.05, 0.056, 0.2).count).toBe(1);
+});
+it("1000 m retaining wall has bounded drawings and exact per-face/zone counts", () => {
+  const m = json("tools/fixtures/retaining-example.json")
+    .data as RetainingModel;
+  const short = retainingReinforcementPlan(
+    m,
+    calculate(m),
+    meta.project,
+    meta.author,
+    "2026-12-16",
+  );
+  m.geometry.length = 1000;
+  const r = calculate(m),
+    data = retainingDistributionData(m, r),
+    p = retainingReinforcementPlan(
+      m,
+      r,
+      meta.project,
+      meta.author,
+      "2026-12-16",
+    );
+  expect(data.primary.count).toBe(Math.ceil((1000 - 2 * data.axis) / 0.2) + 1);
+  expect(p.items.length).toBeLessThan(short.items.length + 10);
+  const labels = p.items
+    .filter((i) => i.kind === "text")
+    .map((i) => i.text)
+    .join(" ");
+  expect(labels).toContain(`${data.primary.count} HA${data.primary.phi}`);
+  for (const z of data.zones) {
+    expect(labels).toContain(`${z.lower.count} HA${z.lower.phi}`);
+    expect(labels).toContain(`${z.upper.count} HA${z.upper.phi}`);
+  }
+  evidence("retaining-1000m", p);
+});
+it("identical stiffeners share one plate; different local arrangements get their own plate", () => {
+  const m = json(
+      ".agents/skills/ec2-voile/examples/voile-raidisseurs.json",
+    ) as RCWallModel,
+    r = calculate(m),
+    g = wallDistributionGroups(m, r),
+    p = wallPlans(m, r, meta);
+  expect(g.groups.map((g) => g.ids)).toEqual([[1, 2], [3]]);
+  expect(p).toHaveLength(2);
+  evidence("wall-stiffeners-shared", p[0]);
+  evidence("wall-stiffener-distinct", p[1]);
+  const u = json("docs/voiles-T-et-U/VU-01.json") as RCWallModel;
+  expect(
+    wallDistributionGroups(u, calculate(u)).groups.map((g) => g.ids),
+  ).toEqual([[1, 2]]);
+});
+
+it("junction markers leave the spacing annotations unobstructed", () => {
+  const m = json("docs/voiles-T-et-U/VU-01.json") as RCWallModel;
+  const p = wallPlans(m, calculate(m), meta)[0];
+  const annotations = p.items.filter(
+    (i) => i.kind === "text" && i.text.startsWith("e ="),
+  );
+  const junctions = p.items.filter(
+    (i) => i.kind === "line" && i.dash && i.points.length === 3,
+  );
+  expect(junctions.length).toBeGreaterThan(0);
+  for (const line of junctions)
+    if (line.kind === "line")
+      for (const point of line.points)
+        for (const text of annotations)
+          if (text.kind === "text")
+            expect(Math.abs(point[1] - text.y)).toBeGreaterThan(text.size);
+});
+
+it("PDF numbers retain French grouping with TeX-compatible spaces", () => {
+  expect(planNumber(1000)).toBe("1 000");
+  expect(planNumber(25.75)).toBe("25,75");
 });

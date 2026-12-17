@@ -121,9 +121,9 @@ describe("Retaining project and report contract", () => {
         .filter((i) => i.kind === "text")
         .map((i) => i.text)
         .join(" ");
-      expect(labels).toContain("PROFIL DE LARGE");
-      expect(labels).toContain("PROFIL DE LONG");
-      expect(labels).toContain("VUE EN PLAN");
+      expect(labels).toContain("PROFIL TRANSVERSAL");
+      expect(labels).toContain("RÉPARTITION LONGITUDINALE");
+      expect(labels).toContain("SEMELLE · ACIERS INFÉRIEURS");
     }
     const forces = mechanicalForces(result, "ELU 16"),
       row = mechanicalCase(result, "ELU 16");

@@ -333,7 +333,7 @@ export function buildWallReport(
           ],
         ),
         text(
-          `Les axes des barres principales tiennent compte de ${f(s.linkOffset_mm ?? 0)} mm supplémentaires lorsqu’un maintien transversal est nécessaire. Les armatures de maintien figurent dans les trois vues du plan de ferraillage complet, avec leurs limites de mise en place.`,
+          `Les axes des barres principales tiennent compte de ${f(s.linkOffset_mm ?? 0)} mm supplémentaires lorsqu’un maintien transversal est nécessaire. Les armatures de maintien figurent dans les plaques de répartition et la coupe horizontale de repérage, avec leurs limites de mise en place.`,
         ),
       );
     if (full("reinforcement")) {

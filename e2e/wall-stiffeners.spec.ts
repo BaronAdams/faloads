@@ -72,7 +72,7 @@ for (const count of [1, 3])
         .getByLabel(`R${i} · Longueur participante perpendiculaire`, {
           exact: true,
         })
-        .fill("0.8");
+        .fill(i === 3 ? "0.9" : "0.8");
       await editor
         .getByLabel(`Longueur participante et solidarité de R${i} justifiées`, {
           exact: true,
@@ -149,7 +149,7 @@ for (const count of [1, 3])
       name: "Planche de ferraillage",
       exact: true,
     });
-    await expect(sheets.locator("option")).toHaveCount(1);
+    await expect(sheets.locator("option")).toHaveCount(count === 3 ? 2 : 1);
     await sheets.selectOption("0");
     await expect(
       page.getByRole("img", {
@@ -157,6 +157,16 @@ for (const count of [1, 3])
         exact: true,
       }),
     ).toBeVisible();
+    if (count === 3) {
+      await sheets.selectOption("1");
+      await expect(
+        page.getByRole("img", {
+          name: "Plan de ferraillage BA-VR02",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await sheets.selectOption("0");
+    }
     await page.screenshot({
       path: `.impeccable/review/stiffeners/${info.project.name}-${count}-plan.png`,
       animations: "disabled",

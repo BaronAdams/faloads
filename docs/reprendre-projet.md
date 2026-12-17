@@ -1,5 +1,9 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Révision courante des plans de répartition
+
+Les voiles et raidisseurs sont représentés par des plaques longitudinales schématiques avec doubles flèches, effectifs et pas réels. Les dispositions identiques partagent une plaque, les autres ont leur plan propre. Le soutènement présente cette plaque, son profil transversal et les deux nappes de toute la semelle, avec bande d’attentes ; il ne présente plus de plan global du voile. Les quantités utilisent les longueurs réelles, même pour 1000 m ; les repères répétés désignent les mêmes filants. Voir `.impeccable/distribution-plans.md`. Cette convention remplace celle des trois projections d’ensemble décrite dans l’historique ci-dessous.
+
 ## Point de départ
 
 Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’application active est en React/Vite + TypeScript, shadcn/ui et Tauri 2 pour desktop/mobile. Le code Flutter reste archivé. Les données de projet sont locales.
@@ -10,7 +14,7 @@ La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de con
 
 Le [prédimensionnement EC2](predimensionnement-ec2.md) ajoute le skill `ec2-predimensionnement` 1.0.0. Poteau, Poutre, Voile, Semelle, Mur en T, Escalier et Plancher possèdent une option automatique réactive et persistée. Les champs dérivés sont en lecture seule, avec cadenas et accent visuel ; décocher conserve les dimensions. Les recommandations des descentes isolées/bâtiment utilisent le même calcul de départ sans changer les sections servant aux poids propres. Les limites des proportions de guide restent explicites, notamment le T seul pour le soutènement et les dalles pleines pour les tableaux Husson.
 
-Voile 2.1.1 et Soutènement 1.1.1 réservent l’épaisseur des maintiens requis sous l’enrobage, puis recalculent les capacités. Les plans complets BA-VE / BA-V01 et MS-01 intègrent U/E/C/L et VJ dans les trois vues de l’ouvrage entier (plan, profil de long, profil de large), sans crédit fictif de cisaillement ni validation des jonctions. La note du voile commence par une géométrie orthogonale cotée. Les exemples T/U et MS-01 sont mis à jour. Le manifeste comprend 16 skills et 195 fichiers. Le statut final des tests et les limites sont à vérifier dans la PR de cette évolution ; ne pas annoncer un installateur avant constat du workflow concerné.
+Voile 2.2.0 et Soutènement 1.2.0 réservent l’épaisseur des maintiens requis sous l’enrobage, puis recalculent les capacités. Les plans complets BA-VE / BA-V01 et MS-01 intègrent U/E/C/L et VJ dans les plaques de répartition, les coupes de repérage et les nappes de semelle, sans crédit fictif de cisaillement ni validation des jonctions. La note du voile commence par une géométrie orthogonale cotée. Les exemples T/U et MS-01 sont mis à jour. Le manifeste comprend 16 skills et 195 fichiers. Le statut final des tests et les limites sont à vérifier dans la PR de cette évolution ; ne pas annoncer un installateur avant constat du workflow concerné.
 
 ## Résultats BA, géométries et actions G/Q
 

@@ -8,14 +8,23 @@ import { wallBarPositions, wallTiePositions } from "../rc/wall-plans";
 import {
   addPath,
   boxEdges,
-  orthographicPlan,
   pinPoints,
   tieWire,
   uPoints,
   type OrthographicModel,
   type Point3,
 } from "../rc/orthographic-plan";
-import { reportNumber as f } from "../report-format";
+import {
+  barDistribution,
+  distributionPlate,
+  doubleArrow,
+  planNumber as f,
+  quantity,
+  schematicSheet,
+  transverseProfile,
+  type Pen,
+} from "../rc/distribution-plan";
+import { drawTieWire } from "../rc/transverse-details";
 
 function schedules(r: RCResult) {
   const sections = r.reinforcement.sections as any[];
@@ -425,6 +434,190 @@ export function retainingReinforcementModel(
   }
   return model;
 }
+export function retainingDistributionData(m: RetainingModel, r: RCResult) {
+  const g = m.geometry,
+    { sections, primary, opposite, horizontal, face } = schedules(r);
+  const axis =
+    (m.detailing.cover +
+      Math.max(...sections.map((s) => s.links?.offset_mm ?? 0)) +
+      m.detailing.phi / 2) /
+    1000;
+  const along = (bars: any, length = g.length) => ({
+    ...barDistribution(length, axis, bars.spacing / 1000),
+    phi: bars.phi,
+  });
+  const zones = (
+    [
+      ["Patin", 0, g.toe, "3", "3a"],
+      ["Talon", g.toe + g.stem, r.geo.width, "4a", "4"],
+    ] as const
+  ).flatMap(([name, start, end, lowerMark, upperMark]) => {
+    const section = sections.find((s) => s.label === name);
+    if (!section) return [];
+    return [
+      {
+        name,
+        start,
+        end,
+        lowerMark,
+        upperMark,
+        lower: along(face(name, false)),
+        upper: along(face(name, true)),
+        secondary: along(section.secondary, end - start),
+        anchorage: section.anchorage / 1000,
+      },
+    ];
+  });
+  return {
+    axis,
+    primary: along(primary.main),
+    opposite: along(opposite.opposite),
+    horizontal: along(horizontal.secondary, g.height),
+    zones,
+  };
+}
+function foundationDistributionPlan(
+  d: Pen,
+  m: RetainingModel,
+  r: RCResult,
+  x: number,
+  y: number,
+  W: number,
+  H: number,
+  upper: boolean,
+) {
+  const g = m.geometry,
+    B = r.geo.width,
+    data = retainingDistributionData(m, r);
+  const lengths = [g.toe, g.stem, g.heel],
+    minimum: number[] = lengths.map((v, i) => (v > 0 ? (i === 1 ? 6 : 10) : 0)),
+    spare = H - minimum.reduce((a, b) => a + b, 0),
+    heights = lengths.map((v, i) => minimum[i] + (spare * v) / B);
+  const yy = (v: number) => {
+    let real = 0,
+      paper = y;
+    for (let i = 0; i < 3; i++) {
+      if (lengths[i] && v <= real + lengths[i] + 1e-9)
+        return paper + ((v - real) / lengths[i]) * heights[i];
+      real += lengths[i];
+      paper += heights[i];
+    }
+    return y + H;
+  };
+  d.text(
+    x,
+    y - 6,
+    upper ? "SEMELLE · ACIERS SUPÉRIEURS" : "SEMELLE · ACIERS INFÉRIEURS",
+    3,
+  );
+  d.rect(x, y, W, H);
+  const bandA = yy(g.toe),
+    bandB = yy(g.toe + g.stem);
+  d.line(
+    [
+      [x, bandA],
+      [x + W, bandA],
+    ],
+    "CONCRETE",
+  );
+  d.line(
+    [
+      [x, bandB],
+      [x + W, bandB],
+    ],
+    "CONCRETE",
+  );
+  // Wall starter strip is distinct from both foundation layers.
+  for (let u = 3; u < W - 2; u += 7) {
+    if (u > W * 0.25 && u < W * 0.75) continue;
+    d.line(
+      [
+        [x + u, bandA],
+        [x + Math.min(W, u + 3), bandB],
+      ],
+      "DIMENSIONS",
+    );
+    for (const v of [bandA + 0.7, bandB - 0.7])
+      d.circle(x + u, v, 0.28, "STEEL");
+  }
+  d.text(
+    x + W / 2,
+    (bandA + bandB) / 2,
+    "Attentes A1 / A2",
+    2.4,
+    undefined,
+    "center",
+  );
+  for (const z of data.zones) {
+    const bars = upper ? z.upper : z.lower,
+      mark = upper ? z.upperMark : z.lowerMark;
+    const ya = yy(z.start),
+      yb = yy(z.end),
+      mid = (ya + yb) / 2;
+    const begin =
+      z.name === "Talon"
+        ? Math.max(data.axis, z.start - z.anchorage)
+        : z.start + data.axis;
+    const end =
+      z.name === "Patin"
+        ? Math.min(B - data.axis, z.end + z.anchorage)
+        : z.end - data.axis;
+    for (const u of [4, 8, W - 8, W - 4])
+      d.line(
+        [
+          [x + u, yy(begin)],
+          [x + u, yy(end)],
+        ],
+        upper ? "COMPRESSION" : "STEEL",
+      );
+    for (const v of [ya + 1, yb - 1])
+      d.line(
+        [
+          [x + 1, v],
+          [x + W - 1, v],
+        ],
+        "COMPRESSION",
+      );
+    doubleArrow(d, [x + 12, mid], [x + W - 12, mid]);
+    doubleArrow(d, [x + W - 11, ya + 1], [x + W - 11, yb - 1], "COMPRESSION");
+    d.text(
+      x + W / 2,
+      mid - 2.6,
+      quantity(`${z.name} ${f(z.end - z.start)} m · ${mark}`, bars, bars.phi),
+      2.5,
+      undefined,
+      "center",
+    );
+    d.text(
+      x + W / 2,
+      mid + 2.6,
+      quantity(
+        mark.startsWith("3") ? "3H filants" : "4H filants",
+        z.secondary,
+        z.secondary.phi,
+      ),
+      2.5,
+      undefined,
+      "center",
+    );
+    d.line(
+      [
+        [x + 4, ya + 1],
+        [x + 4, Math.min(yb - 1, ya + 5)],
+      ],
+      "STIRRUPS",
+    );
+    drawTieWire(d, x + 4, ya + 1);
+  }
+  d.text(
+    x + W / 2,
+    y + H + 4,
+    `L = ${f(g.length)} m · B = ${f(B)} m · sans échelle`,
+    2.4,
+    undefined,
+    "center",
+  );
+}
 export function retainingReinforcementPlan(
   m: RetainingModel,
   r: RCResult,
@@ -432,66 +625,102 @@ export function retainingReinforcementPlan(
   author: string,
   date: string,
 ) {
-  const { sections, primary, opposite, horizontal, face } = schedules(r);
-  const spec = retainingTransverseDetail(m, r),
+  const g = m.geometry,
+    data = retainingDistributionData(m, r),
+    { sections, horizontal } = schedules(r),
+    spec = retainingTransverseDetail(m, r),
     rule = transverseRules(spec);
-  const steel = (mark: string, bars: any) =>
-    `${mark} · HA${bars.phi} / ${f(bars.spacing / 10)} cm`;
-  const foundation = [];
-  for (const [name, marks] of [
-    ["Patin", ["3 inf.", "3a sup."]],
-    ["Talon", ["4a inf.", "4 sup."]],
-  ] as const)
-    if (sections.some((s) => s.label === name))
-      for (const upper of [false, true])
-        foundation.push(
-          `${name} ${steel(marks[upper ? 1 : 0], face(name, upper))}`,
-        );
-  const cage = retainingReinforcementModel(m, r),
-    rib = sections.find((s) => s.label.startsWith("Contrefort ·"));
-  return orthographicPlan(
-    cage,
-    "Mur de soutènement · ferraillage complet",
+  const d = schematicSheet(
+    "Mur de soutènement · répartition des armatures",
     "MS-01",
     { project, author, date: new Date(date).toLocaleDateString("fr-FR") },
-    [
-      steel("1 remblai", primary.main),
-      steel("2 aval", opposite.opposite),
-      steel("H par face", horizontal.secondary),
-      ...foundation,
-      ...sections
-        .filter((s) => s.label === "Patin" || s.label === "Talon")
-        .map((s) =>
-          steel(
-            s.label === "Patin" ? "3H répartition" : "4H répartition",
-            s.secondary,
-          ),
-        ),
-      ...(rib
-        ? [
-            steel("R contreforts", rib.main),
-            steel("RH répartition", rib.secondary),
-          ]
-        : []),
-      `U · tête et rives, retour ≥ ${f(rule.returnLength)} m`,
-      ...(spec.required
-        ? [
-            `E · HA${rule.phi}, x/z ≤ ${f(rule.sx * 100)}/${f(rule.sy * 100)} cm`,
-          ]
-        : ["E / C · maintien courant dispensé"]),
-      ...(spec.dense ? [`C · HA${rule.phi}, z ≤ ${f(rule.sy * 100)} cm`] : []),
-      ...(cage.steel.some((p) => p.mark === "ER")
-        ? [`ER · épingles contreforts HA${rib.links.phi_mm}`]
-        : []),
-      ...(cage.steel.some((p) => p.mark === "CR")
-        ? [`CR · cadres contreforts HA${rib.links.phi_mm}`]
-        : []),
-      "L · ligatures aux croisements des nappes",
-      `Enrobage extérieur : ${f(m.detailing.cover)} mm`,
-      "Pointillés : ancrages / nœuds à justifier",
-      ...(!rule.fitting ? ["Encombrement transversal à reprendre"] : []),
-    ],
   );
+  const p = data.primary,
+    o = data.opposite;
+  distributionPlate(d, {
+    title: "VOILE · RÉPARTITION LONGITUDINALE",
+    length: g.length,
+    height: g.height,
+    x: 40,
+    y: 44,
+    width: 145,
+    heightOnPaper: 50,
+    rows: [0, 1 / 3, 0.5, 2 / 3].map((t) => ({
+      z: t * g.height,
+      upper: quantity("1 remblai", p, p.phi),
+      lower: "",
+      right: quantity("2 aval", o, o.phi),
+    })),
+    horizontal: `H · ${data.horizontal.count} lits HA${horizontal.secondary.phi}/face · e = ${f(data.horizontal.pitch * 100)} cm`,
+    pins: spec.required,
+    dense: spec.dense,
+  });
+  d.text(
+    18,
+    105,
+    "z depuis le dessus de semelle · repères répétés : mêmes filants sur toute la hauteur.",
+    2.5,
+  );
+  d.text(
+    18,
+    110,
+    "A1 = attentes face remblai (repère 1) · A2 = attentes face aval (repère 2).",
+    2.5,
+  );
+  // A transverse module suffices: its profile does not depend on the full length.
+  const local = {
+    ...m,
+    geometry: { ...g, length: Math.min(g.length, Math.max(1, g.spacing)) },
+  };
+  const cage = retainingReinforcementModel(local, r);
+  const profile = transverseProfile(d, cage, {
+    x: 205,
+    y: 35,
+    width: 76,
+    height: 76,
+  });
+  const back = g.toe + g.stem;
+  for (const [id, Y] of [
+    ["1", back - data.axis],
+    ["2", back - (g.stem + (g.top - g.stem) * 0.8) + data.axis],
+  ] as const) {
+    const a = profile.p([0, Y, g.base + g.height * 0.8]);
+    d.text(
+      a[0] + (id === "1" ? 3 : -3),
+      a[1] - 1,
+      id,
+      2.8,
+      undefined,
+      id === "1" ? "left" : "right",
+    );
+  }
+  foundationDistributionPlan(d, m, r, 18, 123, 86, 43, false);
+  foundationDistributionPlan(d, m, r, 113, 123, 86, 43, true);
+  const rib = sections.find((s) => s.label.startsWith("Contrefort ·"));
+  const legend = [
+    `Voile : ${p.count + o.count} verticales au total`,
+    `A1 : ${p.count} HA${p.phi} · A2 : ${o.count} HA${o.phi}`,
+    `U · rives / tête HA${m.detailing.phi}`,
+    `Retour U ≥ ${f(rule.returnLength)} m`,
+    spec.required
+      ? `E · HA${rule.phi} · x ≤ ${f(rule.sx * 100)} cm`
+      : "E · épingles courantes dispensées",
+    ...(spec.required ? [`E · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    ...(spec.dense ? [`C · HA${rule.phi} · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    "L · ligatures aux croisements",
+    ...(rib
+      ? [
+          `${Math.max(0, Math.ceil(g.length / g.spacing - 0.5))} contreforts · e = ${f(g.spacing)} m`,
+          `R / RH · HA${rib.main.phi} / HA${rib.secondary.phi}`,
+        ]
+      : []),
+    `Enrobage : ${f(m.detailing.cover)} mm`,
+    "Effectifs par nappe / par face indiquée",
+    "Filants : débit et jonctions à détailler",
+    "Pointillés : nœuds / ancrages à justifier",
+  ];
+  legend.forEach((text, i) => d.text(207, 121 + i * 3.7, text, 2.5));
+  return d.plan;
 }
 
 export function retainingTransverseDetail(

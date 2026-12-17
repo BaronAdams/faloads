@@ -32,7 +32,7 @@ const multi = JSON.parse(
 it("uses one complete coordinated sheet for the wall and every stiffener", () => {
   const r = compute(multi),
     plans = wallPlans(multi, r, meta);
-  expect(plans.map((p) => p.number)).toEqual(["BA-VE"]);
+  expect(plans.map((p) => p.number)).toEqual(["BA-VE", "BA-VR02"]);
   for (const p of plans) {
     expect(p.width).toBe(297);
     expect(p.height).toBe(210);
@@ -40,10 +40,10 @@ it("uses one complete coordinated sheet for the wall and every stiffener", () =>
       .filter((i) => i.kind === "text")
       .map((i) => i.text)
       .join(" ");
-    expect(text).toContain(`HA${r.reinforcement.phi_mm} /`);
-    expect(text).toContain(`HA${r.reinforcement.horizontalPhi_mm} /`);
+    expect(text).toContain(`HA${r.reinforcement.phi_mm}`);
+    expect(text).toContain(`HA${r.reinforcement.horizontalPhi_mm}`);
     expect(text).toContain(meta.project);
-    expect(text).toContain("Ancrages / nœuds : justification requise");
+    expect(text).toContain("Dispositions à confirmer avant exécution");
     expect(text).not.toMatch(/ST 20|4.*HA10|2.*HA10|ligatures.*15 cm/);
     for (const item of p.items) {
       const points =
@@ -159,7 +159,7 @@ for (const [file, n] of [
         .filter((v) => v.kind === "text")
         .map((v) => v.text)
         .join(" ");
-    expect(labels).toContain("1:50");
+    expect(labels).toContain("sans échelle");
     expect(labels).toContain("R1");
     if (n === 2) {
       expect(labels).toContain("R2");
@@ -167,8 +167,12 @@ for (const [file, n] of [
     expect(
       plan.items.filter((v) => v.kind === "circle" && v.layer === "STEEL")
         .length,
-    ).toBeGreaterThan(45);
-    for (const title of ["VUE EN PLAN", "PROFIL DE LONG", "PROFIL DE LARGE"])
+    ).toBeGreaterThan(20);
+    for (const title of [
+      "VOILE PRINCIPAL",
+      "PAR RAIDISSEUR",
+      "COUPE HORIZONTALE",
+    ])
       expect(labels).toContain(title);
     const cage = wallReinforcementModel(m, r);
     for (let i = 1; i <= n; i++)
