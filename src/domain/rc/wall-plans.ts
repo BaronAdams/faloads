@@ -1,3 +1,4 @@
+import { distributionSpacing, spacingNumber } from "./reinforcement-spacing";
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import type { PlanMetadata, RCPlan } from "./plans";
@@ -541,12 +542,14 @@ export function wallPlans(
       width,
       heightOnPaper: 50,
       joint: part.joint,
-      rows: [0, 0.5, 1].map((t) => ({
-        z: t * part.height,
-        upper: `V · ${2 * part.vertical.count} HA${s.phi_mm} au total (${part.vertical.count}/face)`,
-        lower: `e = ${f(part.vertical.pitch * 100)} cm par face`,
-      })),
-      horizontal: `H · ${part.horizontal.count} lits HA${s.horizontalPhi_mm}/face · e = ${f(part.horizontal.pitch * 100)} cm`,
+      rows: [
+        {
+          z: part.height / 2,
+          upper: `V · ${2 * part.vertical.count} HA${s.phi_mm} au total (${part.vertical.count}/face)`,
+          lower: `${distributionSpacing(part.vertical).text} par face`,
+        },
+      ],
+      horizontal: `H · ${part.horizontal.count} lits HA${s.horizontalPhi_mm}/face · ${distributionSpacing(part.horizontal).text}`,
       pins: spec.required,
       dense: spec.dense,
     });
@@ -555,31 +558,38 @@ export function wallPlans(
     hasGroups ? "BA-VE" : "BA-V01",
     meta,
   );
-  paint(d, data.main, "VOILE PRINCIPAL", 35, 150);
+  paint(d, data.main, "VOILE PRINCIPAL", 30, 116);
   if (hasGroups)
     paint(
       d,
       data.groups[0].part,
       names(data.groups[0].ids) + " · PAR RAIDISSEUR",
-      220,
-      64,
+      178,
+      104,
     );
   d.text(
     18,
     106,
-    "z depuis le pied · mêmes filants aux altitudes repérées ; quantités non cumulatives.",
+    "V : barres verticales · H : lits horizontaux · flèches perpendiculaires aux aciers.",
     2.5,
   );
   wallLocationPlan(d, m, r);
   const legend = [
     "V / H · quantités par élément indiqué",
     "H · lits filants, par face",
+    "Pas : maximum (≤) ou valeur arrondie (≈)",
     `U · rives HA${s.horizontalPhi_mm} · retours ≥ ${f(rule.returnLength)} m`,
     spec.required
-      ? `E · HA${rule.phi} · x ≤ ${f(rule.sx * 100)} cm`
+      ? `E · HA${rule.phi} · x ≤ ${spacingNumber(rule.sx * 100)} cm`
       : "E · épingles courantes dispensées",
-    ...(spec.required ? [`E · z ≤ ${f(rule.sy * 100)} cm`] : []),
-    ...(spec.dense ? [`C · HA${rule.phi} · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    ...(spec.required
+      ? [`E · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`]
+      : []),
+    ...(spec.dense
+      ? [
+          `C · HA${rule.phi} · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`,
+        ]
+      : []),
     "L · ligatures aux croisements",
     "VJ · jonctions en pointillé à justifier",
     `Enrobage extérieur : ${f(m.detailing.cnom_mm)} mm`,
@@ -592,7 +602,14 @@ export function wallPlans(
       ),
     ...(!rule.fitting ? ["Encombrement transversal à reprendre"] : []),
   ];
-  legend.forEach((text, i) => d.text(207, 121 + i * 3.7, text, 2.5));
+  legend.forEach((text, i) =>
+    d.text(
+      207,
+      121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
+      text,
+      2.5,
+    ),
+  );
   const result = [d.plan];
   for (let index = 1; index < data.groups.length; index++) {
     const group = data.groups[index],
@@ -602,17 +619,24 @@ export function wallPlans(
       `BA-VR${String(index + 1).padStart(2, "0")}`,
       meta,
     );
-    paint(sheet, group.part, `${name} · QUANTITÉS PAR RAIDISSEUR`, 35, 150);
+    paint(sheet, group.part, `${name} · QUANTITÉS PAR RAIDISSEUR`, 30, 116);
     sheet.text(
       18,
       106,
-      `${group.ids.length} élément(s) identique(s) · les repères répétés désignent les mêmes filants.`,
+      `${group.ids.length} élément(s) identique(s) · quantités et espacements par élément.`,
       2.5,
     );
     wallLocationPlan(sheet, m, r);
     legend
-      .slice(0, -1)
-      .forEach((text, i) => sheet.text(207, 121 + i * 3.7, text, 2.5));
+      .filter((text) => !text.includes("élément(s) identique(s)"))
+      .forEach((text, i) =>
+        sheet.text(
+          207,
+          121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
+          text,
+          2.5,
+        ),
+      );
     result.push(sheet.plan);
   }
   return result;

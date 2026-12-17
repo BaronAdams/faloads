@@ -1,6 +1,7 @@
 import { drawing, scaleFor, type PlanMetadata } from "./plans";
 import type { OrthographicModel, Point3 } from "./orthographic-plan";
 import { drawPin, drawTieWire } from "./transverse-details";
+import { distributionSpacing } from "./reinforcement-spacing";
 
 export type Pen = ReturnType<typeof drawing>;
 export const planNumber = (n: number) =>
@@ -28,6 +29,7 @@ export function barDistribution(
     pitch: free > 1e-9 ? free / intervals : 0,
     start,
     end: length - start,
+    maximumPitch,
   };
 }
 export function doubleArrow(
@@ -67,7 +69,7 @@ export function quantity(
 ) {
   return n.count === 1
     ? `${mark} · 1 HA${phi} · barre unique`
-    : `${mark} · ${n.count} HA${phi} · e = ${planNumber(n.pitch * 100)} cm`;
+    : `${mark} · ${n.count} HA${phi} · ${distributionSpacing(n).text}`;
 }
 export function schematicSheet(
   title: string,
@@ -89,10 +91,13 @@ export type Plate = {
   pins: boolean;
   dense: boolean;
   joint?: number;
+  altitudes?: boolean;
+  faceTitles?: [string, string];
 };
 /** Longitudinal schedule: visible repetition is symbolic, quantities are exact. */
 export function distributionPlate(d: Pen, p: Plate) {
   const { x, y, width: W, heightOnPaper: H } = p;
+  const field = W - 20;
   d.text(x, y - 12, p.title, 3);
   d.text(
     x,
@@ -101,11 +106,11 @@ export function distributionPlate(d: Pen, p: Plate) {
     2.5,
   );
   d.text(x, y - 3, "Longueur schématique", 2.3);
-  d.rect(x, y, W, H);
+  d.rect(x, y, field, H);
   const top = y + 5,
     bottom = y + H - 5;
   // Show real bar directions, with a bounded number of symbols at the edges.
-  for (const u of [5, 9, W - 9, W - 5])
+  for (const u of [5, 9, field - 9, field - 5])
     d.line(
       [
         [x + u, y + 2],
@@ -129,8 +134,8 @@ export function distributionPlate(d: Pen, p: Plate) {
     );
     d.line(
       [
-        [x + W - 12, z],
-        [x + W - 2, z],
+        [x + field - 2, z],
+        [x + field + 7, z],
       ],
       "COMPRESSION",
     );
@@ -139,26 +144,48 @@ export function distributionPlate(d: Pen, p: Plate) {
   for (const yy of [y, y + H])
     d.line(
       [
-        [x + W / 2 - 3, yy - 1],
-        [x + W / 2 - 1, yy + 1],
-        [x + W / 2 + 1, yy - 1],
-        [x + W / 2 + 3, yy + 1],
+        [x + field / 2 - 3, yy - 1],
+        [x + field / 2 - 1, yy + 1],
+        [x + field / 2 + 1, yy - 1],
+        [x + field / 2 + 3, yy + 1],
       ],
       "CONCRETE",
     );
   for (const row of p.rows) {
     const yy = bottom - (row.z / p.height) * (bottom - top);
-    doubleArrow(d, [x + 15, yy], [x + W - 15, yy]);
-    d.text(x - 2, yy, `z ${planNumber(row.z)}`, 2.5, undefined, "right");
+    doubleArrow(d, [x + 15, yy], [x + field - 5, yy]);
+    if (p.altitudes)
+      d.text(x - 2, yy, `z = ${planNumber(row.z)} m`, 2.5, undefined, "right");
     if (row.right) {
-      d.text(x + W * 0.25, yy - 2.5, row.upper, 2.6, undefined, "center");
-      d.text(x + W * 0.75, yy - 2.5, row.right, 2.6, undefined, "center");
+      d.text(x + field * 0.25, yy - 2.5, row.upper, 2.6, undefined, "center");
+      d.text(x + field * 0.75, yy - 2.5, row.right, 2.6, undefined, "center");
     } else {
-      d.text(x + W / 2, yy - 2.5, row.upper, 2.6, undefined, "center");
-      d.text(x + W / 2, yy + 2.5, row.lower, 2.6, undefined, "center");
+      d.text(x + field / 2, yy - 2.5, row.upper, 2.6, undefined, "center");
+      d.text(x + field / 2, yy + 2.5, row.lower, 2.6, undefined, "center");
     }
   }
-  doubleArrow(d, [x + 2.5, top], [x + 2.5, bottom], "COMPRESSION");
+  if (p.faceTitles)
+    p.faceTitles.forEach((title, i) =>
+      d.text(
+        x + field * (i === 0 ? 0.25 : 0.75),
+        y + 2,
+        title,
+        2.4,
+        undefined,
+        "center",
+      ),
+    );
+  // This dedicated bracket is perpendicular to the horizontal reinforcement.
+  doubleArrow(d, [x + field + 6, top], [x + field + 6, bottom], "COMPRESSION");
+  d.text(x + field + 9, (top + bottom) / 2, "H", 2.8);
+  for (const yy of [top, bottom])
+    d.line(
+      [
+        [x + 2, yy],
+        [x + field - 2, yy],
+      ],
+      "COMPRESSION",
+    );
   d.line(
     [
       [x + 2, top],
@@ -168,28 +195,29 @@ export function distributionPlate(d: Pen, p: Plate) {
   );
   d.line(
     [
-      [x + W - 11, top],
-      [x + W - 2, top],
+      [x + field - 11, top],
+      [x + field - 2, top],
     ],
     "STIRRUPS",
   );
   d.text(x + 2, y + 2, "U", 2.3);
-  d.text(x + W - 4, y + 2, "U", 2.3);
+  d.text(x + field - 4, y + 2, "U", 2.3);
   if (p.pins)
-    for (const xx of [x + 7, x + W - 7])
+    for (const xx of [x + 7, x + field - 7])
       for (const yy of [y + H * 0.27, y + H * 0.73]) drawPin(d, xx, yy, 2.5);
   if (p.dense)
     for (const yy of [y + H * 0.27, y + H * 0.73])
       d.line(
         [
           [x + 3, yy],
-          [x + W - 3, yy],
+          [x + field - 3, yy],
         ],
         "STIRRUPS",
       );
-  for (const xx of [x + 5, x + W - 5]) drawTieWire(d, xx, top);
+  for (const xx of [x + 5, x + field - 5]) drawTieWire(d, xx, top);
   if (p.joint !== undefined) {
-    const xx = x + 4 + Math.max(0, Math.min(1, p.joint / p.length)) * (W - 8);
+    const xx =
+      x + 4 + Math.max(0, Math.min(1, p.joint / p.length)) * (field - 8);
     const jointY = y + H * 0.64;
     d.line(
       [
@@ -200,7 +228,7 @@ export function distributionPlate(d: Pen, p: Plate) {
       "STIRRUPS",
       true,
     );
-    const left = xx > x + W * 0.75;
+    const left = xx > x + field * 0.75;
     d.text(
       xx + (left ? -2 : 2),
       jointY,
@@ -210,7 +238,7 @@ export function distributionPlate(d: Pen, p: Plate) {
       left ? "right" : "left",
     );
   }
-  d.text(x + W / 2, y + H + 5, p.horizontal, 2.6, undefined, "center");
+  d.text(x + field / 2, y + H + 5, p.horizontal, 2.6, undefined, "center");
 }
 /** Transverse profile keeps an isotropic scale independent of the wall length. */
 export function transverseProfile(

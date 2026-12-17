@@ -1,3 +1,7 @@
+import {
+  distributionSpacing,
+  spacingNumber,
+} from "../rc/reinforcement-spacing";
 import type { RetainingModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import {
@@ -643,15 +647,17 @@ export function retainingReinforcementPlan(
     height: g.height,
     x: 40,
     y: 44,
-    width: 145,
+    width: 132,
+    altitudes: true,
+    faceTitles: ["1 · REMBLAI", "2 · AVAL"],
     heightOnPaper: 50,
     rows: [0, 1 / 3, 0.5, 2 / 3].map((t) => ({
       z: t * g.height,
-      upper: quantity("1 remblai", p, p.phi),
+      upper: quantity("1", p, p.phi),
       lower: "",
-      right: quantity("2 aval", o, o.phi),
+      right: quantity("2", o, o.phi),
     })),
-    horizontal: `H · ${data.horizontal.count} lits HA${horizontal.secondary.phi}/face · e = ${f(data.horizontal.pitch * 100)} cm`,
+    horizontal: `H · ${data.horizontal.count} lits HA${horizontal.secondary.phi}/face · ${distributionSpacing(data.horizontal).text}`,
     pins: spec.required,
     dense: spec.dense,
   });
@@ -703,10 +709,12 @@ export function retainingReinforcementPlan(
     `U · rives / tête HA${m.detailing.phi}`,
     `Retour U ≥ ${f(rule.returnLength)} m`,
     spec.required
-      ? `E · HA${rule.phi} · x ≤ ${f(rule.sx * 100)} cm`
+      ? `E · HA${rule.phi} · x ≤ ${spacingNumber(rule.sx * 100)} cm`
       : "E · épingles courantes dispensées",
-    ...(spec.required ? [`E · z ≤ ${f(rule.sy * 100)} cm`] : []),
-    ...(spec.dense ? [`C · HA${rule.phi} · z ≤ ${f(rule.sy * 100)} cm`] : []),
+    ...(spec.required ? [`E · z ≤ ${spacingNumber(rule.sy * 100)} cm`] : []),
+    ...(spec.dense
+      ? [`C · HA${rule.phi} · z ≤ ${spacingNumber(rule.sy * 100)} cm`]
+      : []),
     "L · ligatures aux croisements",
     ...(rib
       ? [
@@ -716,10 +724,18 @@ export function retainingReinforcementPlan(
       : []),
     `Enrobage : ${f(m.detailing.cover)} mm`,
     "Effectifs par nappe / par face indiquée",
+    "Pas : maximum (≤) ou valeur arrondie (≈)",
     "Filants : débit et jonctions à détailler",
     "Pointillés : nœuds / ancrages à justifier",
   ];
-  legend.forEach((text, i) => d.text(207, 121 + i * 3.7, text, 2.5));
+  legend.forEach((text, i) =>
+    d.text(
+      207,
+      121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
+      text,
+      2.5,
+    ),
+  );
   return d.plan;
 }
 

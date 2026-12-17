@@ -1,3 +1,4 @@
+import { calculatedSpacingCm } from "./reinforcement-spacing";
 import { wallGeometrySvg } from "./wall-geometry";
 import { wallTransverseDetail } from "./wall-plans";
 import { transverseRules } from "./transverse-details";
@@ -267,14 +268,14 @@ export function buildWallReport(
             s.As_calculated_cm2_m,
             s.As_required_cm2_m,
             s.As_total_cm2_m,
-            `HA${s.phi_mm} / ${f(s.spacing_cm)} cm par face`,
+            `HA${s.phi_mm} / ${calculatedSpacingCm(s.spacing_cm)} cm par face`,
           ],
           [
             "Horizontales, par face · cm²/m",
             "—",
             "—",
             s.Ash_face_cm2_m,
-            `HA${s.horizontalPhi_mm} / ${f(s.horizontalSpacing_cm)} cm`,
+            `HA${s.horizontalPhi_mm} / ${calculatedSpacingCm(s.horizontalSpacing_cm)} cm`,
           ],
         ],
       ),

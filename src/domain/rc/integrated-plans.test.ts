@@ -302,7 +302,7 @@ it("junction markers leave the spacing annotations unobstructed", () => {
   const m = json("docs/voiles-T-et-U/VU-01.json") as RCWallModel;
   const p = wallPlans(m, calculate(m), meta)[0];
   const annotations = p.items.filter(
-    (i) => i.kind === "text" && i.text.startsWith("e ="),
+    (i) => i.kind === "text" && /^e [≤≈]/.test(i.text),
   );
   const junctions = p.items.filter(
     (i) => i.kind === "line" && i.dash && i.points.length === 3,
@@ -319,4 +319,79 @@ it("junction markers leave the spacing annotations unobstructed", () => {
 it("PDF numbers retain French grouping with TeX-compatible spaces", () => {
   expect(planNumber(1000)).toBe("1 000");
   expect(planNumber(25.75)).toBe("25,75");
+});
+
+it("BA wall plates omit altitude labels; retaining plates label z with units", () => {
+  const m = json("docs/voiles-T-et-U/VU-01.json") as RCWallModel;
+  for (const p of wallPlans(m, calculate(m), meta)) {
+    const labels = p.items.filter((i) => i.kind === "text").map((i) => i.text);
+    expect(labels.some((t) => /^z(?:\s|=)/.test(t))).toBe(false);
+  }
+  const rmodel = json("tools/fixtures/retaining-example.json")
+    .data as RetainingModel;
+  const p = retainingReinforcementPlan(
+    rmodel,
+    calculate(rmodel),
+    meta.project,
+    meta.author,
+    "2026-12-16",
+  );
+  const labels = p.items.filter((i) => i.kind === "text").map((i) => i.text);
+  expect(labels).toContain("z = 0 m");
+  expect(labels.filter((t) => /^z = .* m$/.test(t))).toHaveLength(4);
+});
+it("all plates keep a medium rectangle and a separate perpendicular double arrow for H", () => {
+  const wall = json("docs/voiles-T-et-U/VU-01.json") as RCWallModel;
+  const retaining = json("tools/fixtures/retaining-example.json")
+    .data as RetainingModel;
+  const plans = [
+    ...wallPlans(wall, calculate(wall), meta),
+    retainingReinforcementPlan(
+      retaining,
+      calculate(retaining),
+      meta.project,
+      meta.author,
+      "2026-12-16",
+    ),
+  ];
+  for (const plan of plans) {
+    const rects = plan.items.filter(
+      (i) =>
+        i.kind === "line" &&
+        i.layer === "CONCRETE" &&
+        i.points.length === 5 &&
+        Math.min(...i.points.map((p) => p[1])) === 44 &&
+        Math.max(...i.points.map((p) => p[1])) === 94,
+    );
+    expect(rects.length).toBeGreaterThan(0);
+    for (const r of rects)
+      if (r.kind === "line") {
+        const right = Math.max(...r.points.map((p) => p[0])),
+          left = Math.min(...r.points.map((p) => p[0]));
+        expect(right - left).toBeLessThanOrEqual(125);
+        const bracket = plan.items.find(
+          (i) =>
+            i.kind === "line" &&
+            i.layer === "COMPRESSION" &&
+            i.points.length === 2 &&
+            i.points[0][0] === i.points[1][0] &&
+            i.points[0][0] > right &&
+            i.points[0][0] < right + 12 &&
+            Math.abs(i.points[1][1] - i.points[0][1]) > 20,
+        );
+        expect(bracket).toBeDefined();
+        if (bracket?.kind === "line")
+          for (const end of bracket.points)
+            expect(
+              plan.items.some(
+                (i) =>
+                  i.kind === "line" &&
+                  i.layer === "COMPRESSION" &&
+                  i.points.length === 3 &&
+                  i.points[1][0] === end[0] &&
+                  i.points[1][1] === end[1],
+              ),
+            ).toBe(true);
+      }
+  }
 });

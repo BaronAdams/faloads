@@ -1,3 +1,4 @@
+import { calculatedSpacingCm } from "@/domain/rc/reinforcement-spacing";
 import type { RCWallModel, WallStudyModel } from "@/domain/rc/wall-model";
 import type { RCResult } from "@/lib/rc-engine";
 import { useCanvasGeometry } from "./playground";
@@ -49,8 +50,8 @@ export function WallStudyDrawing({
             textAnchor="middle"
             fontSize={font}
           >
-            Disposition uniforme : HA{s.phi_mm} / {fmt(s.spacing_cm)} cm par
-            face
+            Disposition uniforme : HA{s.phi_mm} /{" "}
+            {calculatedSpacingCm(s.spacing_cm)} cm par face
           </text>
         )}
       </g>
@@ -280,7 +281,7 @@ export function WallStudyDrawing({
       >
         {r
           ? wall
-            ? `Verticales HA${s.phi_mm} / ${fmt(s.spacing_cm)} cm par face`
+            ? `Verticales HA${s.phi_mm} / ${calculatedSpacingCm(s.spacing_cm)} cm par face`
             : `${s.n} HA${s.phi_mm} · As = ${fmt(s.As_real_cm2)} cm²`
           : "Schéma indicatif · calcul à lancer"}
       </text>
@@ -294,7 +295,7 @@ export function WallStudyDrawing({
             fill="#5394e7"
           >
             {s
-              ? `Horizontales HA${s.horizontalPhi_mm} / ${fmt(s.horizontalSpacing_cm)} cm par face`
+              ? `Horizontales HA${s.horizontalPhi_mm} / ${calculatedSpacingCm(s.horizontalSpacing_cm)} cm par face`
               : "Horizontales · armatures à calculer"}
           </text>
           <WallFaceCut

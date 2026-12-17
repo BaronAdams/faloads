@@ -1,7 +1,7 @@
 ---
 name: ec2-soutenement
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 description: Dimensionner les bandes du voile, du patin, du talon et les éléments de murs poids, en T, en L ou à contreforts avec le moteur de flexion EC2 de CaliSigma, après validation géotechnique.
 ---
 
@@ -28,6 +28,8 @@ La note utilisateur conserve les références normatives, les hypothèses et lim
 
 ## Maintien des nappes
 
-La planche MS-01 montre les U, épingles, cadres et ligatures dans les dispositions de l’ouvrage, sans catalogue de formes séparé. La vue en plan globale du voile est supprimée. Sa plaque longitudinale a une taille fixe : des doubles flèches indiquent le nombre de barres et leur pas réel pour chacune des deux faces aux altitudes des sections vérifiées. Les filants uniformes enveloppent les besoins ; leurs quantités répétées à plusieurs z ne s’additionnent pas. z=0 est le dessus de semelle. Deux plans distincts couvrent chacun toute la semelle, patin, bande du voile et talon ; ils donnent les aciers inférieurs et supérieurs, les inversions de flexion, les effectifs de répartition et les attentes par face. Leur géométrie est schématique, avec cotes réelles. Le profil transversal conserve une échelle isotrope indépendante de la longueur totale. Les symboles sont bornés en nombre ; les effectifs utilisent toujours les longueurs réelles et l’axe des nappes.
+La planche MS-01 montre les U, épingles, cadres et ligatures dans les dispositions de l’ouvrage, sans catalogue de formes séparé. La vue en plan globale du voile est supprimée. Sa plaque longitudinale moyenne a une taille fixe : des doubles flèches indiquent le nombre de barres et leur pas réel pour chacune des deux faces aux altitudes des sections vérifiées. Les filants uniformes enveloppent les besoins ; leurs quantités répétées à plusieurs z ne s’additionnent pas. Les cotes d’altitude s’écrivent « z = … m » ; z = 0 m est le dessus de semelle. Ces cotes sont réservées au voile du soutènement, pas aux voiles BA indépendants. Une double flèche verticale H, distincte des aciers, est perpendiculaire aux horizontales sur chaque plaque. Deux plans distincts couvrent chacun toute la semelle, patin, bande du voile et talon ; ils donnent les aciers inférieurs et supérieurs, les inversions de flexion, les effectifs de répartition et les attentes par face. Leur géométrie est schématique, avec cotes réelles. Le profil transversal conserve une échelle isotrope indépendante de la longueur totale. Les symboles sont bornés en nombre ; les effectifs utilisent toujours les longueurs réelles et l’axe des nappes.
 
 N=ceil((L−2a)/e_max)+1, e_réel=(L−2a)/(N−1), convention identique aux positions du modèle (une position si longueur libre nulle). Les décomptes concernent des positions de barres / lits filants, sans déterminer un débit commercial ou les recouvrements. Les contreforts gardent leurs armatures de section et leur nombre réel ; les nœuds restent à justifier. Si une section nécessite des maintiens (§9.6.4), le calcul réserve leur diamètre ≥max(6;φ/4) sous l’enrobage puis reprend sa flexion/ELS/cisaillement avec la hauteur utile réelle. Aucune résistance au cisaillement ou du nœud n’est créditée par ce dessin. Les ancrages restent à justifier. Pour les dimensions de départ en T, utiliser `ec2-predimensionnement` et la figure5.46 ; ne pas confondre cette proposition géométrique avec une vérification géotechnique.
+
+La présentation des espacements suit le contrat Voile : pas usuels indiqués comme limites maximales seulement si compatibles avec le pas réel, la limite calculée et le même effectif ; sinon pas réel arrondi à une décimale (≈). Le calcul et les quantités ne sont pas recalculés à partir des cotes arrondies.

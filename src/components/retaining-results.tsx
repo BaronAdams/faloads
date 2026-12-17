@@ -1,3 +1,4 @@
+import { calculatedSpacingCm } from "@/domain/rc/reinforcement-spacing";
 import { professionalReportText } from "@/domain/report-language";
 import { useEffect, useRef, useState } from "react";
 import type { RCResult } from "@/lib/rc-engine";
@@ -250,7 +251,10 @@ export function RetainingResults({
                           "Section d’acier réelle",
                           `${fmt(selected.main.area_mm2 / 100)} cm²${unit(selected)}`,
                         ],
-                        ["Espacement", `${fmt(selected.main.spacing / 10)} cm`],
+                        [
+                          "Espacement",
+                          `${calculatedSpacingCm(selected.main.spacing / 10)} cm`,
+                        ],
                       ]}
                     />
                     <Disclosure title="Détail des dispositions et de l’ancrage">

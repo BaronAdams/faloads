@@ -1,3 +1,4 @@
+import { calculatedSpacingCm } from "@/domain/rc/reinforcement-spacing";
 import { professionalReportText } from "@/domain/report-language";
 import { useEffect, useRef, useState } from "react";
 import type { RCResult } from "@/lib/rc-engine";
@@ -28,7 +29,7 @@ export function WallStudyResults({ result: r }: { result: RCResult }) {
     checks: "Contrôles BA",
   };
   const nomenclature = wall
-    ? `HA${s.phi_mm} / ${fmt(s.spacing_cm)} cm par face`
+    ? `HA${s.phi_mm} / ${calculatedSpacingCm(s.spacing_cm)} cm par face`
     : `${s.n} HA${s.phi_mm}`;
   const required = wall ? s.As_required_cm2_m : s.As_required_cm2,
     actual = wall ? s.As_total_cm2_m : s.As_real_cm2,
@@ -77,8 +78,8 @@ export function WallStudyResults({ result: r }: { result: RCResult }) {
           {wall && (
             <ResultSection title="Armatures horizontales">
               <p>
-                HA{s.horizontalPhi_mm} / {fmt(s.horizontalSpacing_cm)} cm par
-                face
+                HA{s.horizontalPhi_mm} /{" "}
+                {calculatedSpacingCm(s.horizontalSpacing_cm)} cm par face
               </p>
               <p className="mono">{fmt(s.Ash_face_cm2_m)} cm²/m par face</p>
             </ResultSection>
