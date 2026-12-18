@@ -177,8 +177,14 @@ test("reinforced concrete design is named consistently and retains honest method
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.locator(".project-family")).toContainText(
-    "Sections et dimensions de vos éléments en béton armé",
+  const category = page.getByRole("region", {
+    name: "Dimensionnement Béton Armé",
+    exact: true,
+  });
+  await expect(
+    category.getByRole("link", { name: "Poutre", exact: true }),
+  ).toHaveAccessibleDescription(
+    "EC2 : flexion, effort tranchant et ferraillage des poutres",
   );
   await expect(page.locator(".dashboard")).not.toContainText(
     "Prédimensionnement",
@@ -186,9 +192,7 @@ test("reinforced concrete design is named consistently and retains honest method
   await page.goto("/#/new/beam-size");
   await createStudy(page);
   await expect(page.getByTestId("rc-project")).toBeVisible();
-  await expect(page.locator(".rc-canvas-heading")).toContainText(
-    "Poutre",
-  );
+  await expect(page.locator(".rc-canvas-heading")).toContainText("Poutre");
   await expect(page.locator(".rc-canvas-heading small")).toHaveText("EC2");
   await expect(
     page.getByRole("button", {
