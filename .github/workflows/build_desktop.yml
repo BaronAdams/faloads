@@ -24,7 +24,9 @@ jobs:
             rust_targets: x86_64-pc-windows-msvc
             bundles: nsis
           - platform: macos-universal
-            os: macos-latest
+            # The hosted ARM64 pool can cancel jobs before assigning a runner.
+            # Intel can still cross-compile both architectures for a universal DMG.
+            os: macos-15-intel
             target: universal-apple-darwin
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             bundles: app,dmg
