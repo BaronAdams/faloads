@@ -29,5 +29,11 @@
     "02B-dark.png": "d4978f62f4a7bc384c940e284526698180bbb8070960ec657237e459f5305526",
     "12B-light.png": "ece4af7d5fda1c6dee195cf80b44675220a925674b7d30297804e2f8c4849252",
     "09A-dark.png": "12eb6cd6a99c45e8a910850e658fcc3ea3550ed8975bef2df1947db75e14dfc0"
+  },
+  "presentation": {
+    "scope": "User-requested concrete palette variation; approved geometry retained.",
+    "png": "Original bytes unchanged. Shared sRGB affine SVG filters map the Flutter blue to the per-project material color while fixing the original surface and orange inks; alpha unchanged.",
+    "paletteSource": "src/components/project-icon-palette.tsx",
+    "svg": "10D: concrete stroke/fill recolored olive; 14A: concrete frame recolored plum. Coordinates, soil, loads and reinforcement unchanged. Render SVG directly for these two types."
   }
 }

@@ -560,17 +560,7 @@ html[data-runtime="mobile"] .main-column {
     font-size: 28px;
   }
   html[data-runtime="desktop"] .dashboard-aside {
-    width: 240px;
-  }
-  html[data-runtime="desktop"] .project-type-card,
-  html[data-runtime="desktop"] .analysis-family .project-type-card {
-    min-height: 104px;
-    padding: 16px;
-  }
-  html[data-runtime="desktop"] .project-type-card > img,
-  html[data-runtime="desktop"] .analysis-family .project-type-card > img {
-    width: 56px;
-    height: 56px;
+    width: auto;
   }
   html[data-runtime="desktop"] .building-layout {
     grid-template-columns: 248px minmax(0, 1fr);

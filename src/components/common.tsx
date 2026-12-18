@@ -1,4 +1,5 @@
 import { ProjectToolIcon } from "@/components/project-tool-icon";
+import { projectMaterialFilter } from "@/components/project-icon-palette";
 import { compactNumber } from "@/lib/compact-number";
 import { useProjectAutosave } from "@/lib/use-project-autosave";
 import { ReportButton } from "./report-button";
@@ -139,10 +140,12 @@ export function ProjectIcon({
 }) {
   const { resolvedTheme } = useTheme();
   const t = typeInfo(type);
+  const theme = resolvedTheme === "light" ? "light" : "dark";
   return (
     <img
       className="project-icon"
-      src={`/project-icons/${t.icon}-${resolvedTheme === "light" ? "light" : "dark"}.${type === "tie" ? "svg" : "png"}`}
+      src={`/project-icons/${t.icon}-${theme}.${type === "tie" || type === "ground-slab" ? "svg" : "png"}`}
+      style={{ filter: projectMaterialFilter(type, theme) }}
       width={size}
       height={size}
       alt=""

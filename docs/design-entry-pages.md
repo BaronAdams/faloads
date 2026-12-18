@@ -1,6 +1,18 @@
 # Onboarding et catalogue des calculs
 
-Le design reprend l’univers du bureau d’études : des surfaces graphite, des cotes, des unités et des modèles lisibles. DM Sans et JetBrains Mono restent les seules familles ; les 13 icônes de projets sont inchangées.
+Le design reprend l’univers du bureau d’études : des surfaces graphite, des cotes, des unités et des modèles lisibles. DM Sans et JetBrains Mono restent les seules familles ; les géométries des icônes approuvées sont conservées.
+
+## Catalogue compact
+
+L’accueil présente les quatorze types dans une grille commune : six colonnes à partir de 1351 px, cinq de 901 à 1350 px, puis quatre, trois et deux colonnes selon la largeur disponible. La recherche et les filtres par famille restent combinables. Les études récentes et le guide suivent la grille, sans lui réserver une colonne latérale.
+
+Chaque petite carte conserve l’icône et le nom de l’ouvrage. Une fiche au survol ou au focus présente son nom, sa famille et son périmètre. Elle accepte le passage de la souris sur son contenu, se ferme avec Échap et sort du flux dans un portail protégé des bords de l’écran. Le clic ouvre directement le nommage de l’étude. Sur petit écran et sur appareil tactile, les descriptions restent lisibles dans les cartes, sans survol.
+
+Les deux types d’analyse conservent le béton bleu. Les autres types emploient des tons sauge, violet, cuivre, rose, olive ou turquoise. Les PNG Flutter d’origine restent identiques : un filtre affine sRGB commun change uniquement la palette du matériau, en fixant les encres de surface et d’armatures/charges orange. Les deux icônes SVG de Dallage et de Chaînage changent leurs couleurs de matériau sans changer leurs coordonnées. La provenance est conservée dans `public/project-icons/provenance.json`.
+
+Le [contrat de cette surface](../.impeccable/surfaces/src-pages-dashboard-tsx.md) porte les états et la revue. Le système documenté dans `DESIGN.md` est conservé. L’audit ci-dessous décrit la révision antérieure ; la disposition compacte ci-dessus remplace ses anciennes règles de colonnes.
+
+[Capture du nouvel accueil avec une fiche ouverte](previews/dashboard-compact-hover.png). Le build est contrôlé sous CSP Tauri, avec des captures Chromium dans les deux thèmes et une simulation du runtime desktop ; ce contrôle ne constitue pas un essai physique Windows. Dix parcours desktop/mobile distincts ont réussi. La revue indépendante Impeccable conclut à `ship` ; le détecteur indisponible est remplacé par le contrôle manuel du plancher graphique.
 
 ## Audit et direction
 
