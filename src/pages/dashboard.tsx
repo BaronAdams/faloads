@@ -177,24 +177,29 @@ export function Dashboard() {
             {filtered.length} type{filtered.length > 1 ? "s" : ""} de projet
             disponible{filtered.length > 1 ? "s" : ""}
           </span>
-          {!!filtered.length && (
-            <section
-              className="project-catalog-choices"
-              aria-labelledby="catalog-title"
-            >
-              <div className="section-heading">
-                <h2 id="catalog-title">Choisir un type de projet</h2>
-                <span className="family-count mono">
-                  {filtered.length} calcul{filtered.length > 1 ? "s" : ""}
-                </span>
-              </div>
-              <div className="project-type-grid">
-                {filtered.map((type) => (
-                  <ProjectCard key={type.id} type={type.id} />
-                ))}
-              </div>
-            </section>
-          )}
+          {families.map((category, index) => {
+            const types = filtered.filter((type) => type.family === category);
+            if (!types.length) return null;
+            return (
+              <section
+                key={category}
+                className="project-catalog-choices"
+                aria-labelledby={`catalog-family-${index}`}
+              >
+                <div className="section-heading">
+                  <h2 id={`catalog-family-${index}`}>{category}</h2>
+                  <span className="family-count mono">
+                    {types.length} calcul{types.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="project-type-grid">
+                  {types.map((type) => (
+                    <ProjectCard key={type.id} type={type.id} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
           {!filtered.length && (
             <div className="catalog-empty">
               <Empty title="Aucun type de projet trouvé">

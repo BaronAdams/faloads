@@ -1,21 +1,21 @@
 {
   "kind": "application-screenshot",
-  "origin": "CaliSigma Structural, build React/Vite local du dépôt BaronAdams/faloads, écran d’accueil avec Mur de soutènement survolé.",
+  "origin": "CaliSigma Structural, build React/Vite local du dépôt BaronAdams/faloads, accueil regroupé par catégorie, Semelle de fondation survolée.",
   "capture": {
     "viewport": {
       "width": 1440,
-      "height": 1000
+      "height": 1360
     },
     "theme": "dark",
     "renderer": "Chromium headless",
     "runtime": "Desktop Tauri simulé par son pont de commandes dans le navigateur ; pas une capture physique Windows.",
     "policy": "CSP Tauri du dépôt ; requêtes externes bloquées ; polices locales décodées.",
-    "utc": "2026-12-18T03:31:25.540806+00:00"
+    "utc": "2026-12-18T03:42:03.947670+00:00"
   },
-  "sha256": "18fcc88ee806b44315d466474b1cb749aebfc6c4b2822c2bc79082cedc57f24a",
+  "sha256": "13947a26c58a78e36808d2540a533d54c2e4a9e324a67181e007c15c70f58941",
   "sourceFilesSha256": {
-    "src/pages/dashboard.tsx": "b3139d3a2a320262c11e5f56f3483c7e882e48115ca2004e2dbdec4f35e9c2ac",
-    "src/styles/entry-pages.css": "3a12d8c7ef161aee37772ac18895e146a5e24660c066cbf20fcada2b4fb55e2e",
+    "src/pages/dashboard.tsx": "c645a5c6f160c7422bed0ede7bcaa5cb846514c771fb5f989946a0053b4f1b0a",
+    "src/styles/entry-pages.css": "50cfc555664326907d2991346f4f37950c2ac36ad830173b781ad93e24780258",
     "src/styles/workspace.css": "e0df2ddb32894c3e2cd5a4ab10bdf92b5a5514866bc1a5edb5f0a168aa5dd4dd",
     "src/components/project-icon-palette.tsx": "23cade4a16e7d887652b0c433ac9fcf03891ef88f155cb4617cb57f76c933ccd",
     "src/components/common.tsx": "5d19862c604e90f5d8205b87c4e234e516f2a6be72074188f997b55461fdefe5",

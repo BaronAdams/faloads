@@ -4,7 +4,7 @@ Le design reprend l’univers du bureau d’études : des surfaces graphite, des
 
 ## Catalogue compact
 
-L’accueil présente les quatorze types dans une grille commune : six colonnes à partir de 1351 px, cinq de 901 à 1350 px, puis quatre, trois et deux colonnes selon la largeur disponible. La recherche et les filtres par famille restent combinables. Les études récentes et le guide suivent la grille, sans lui réserver une colonne latérale.
+L’accueil répartit les quatorze types dans trois sections successives : Analyse structurale, Descente de charges et Dimensionnement Béton Armé. Chaque grille possède une capacité de six colonnes à partir de 1351 px, cinq de 901 à 1350 px, puis quatre, trois et deux selon la largeur disponible. Les rangées commencent toujours à gauche, même incomplètes ou filtrées, avec des cartes de largeur constante ; une carte seule ne s’étire pas. La recherche et les filtres par famille restent combinables et masquent les sections sans résultat. Les études récentes et le guide suivent les trois sections, sans leur réserver une colonne latérale.
 
 Chaque petite carte conserve l’icône et le nom de l’ouvrage. Une fiche au survol ou au focus présente son nom, sa famille et son périmètre. Elle accepte le passage de la souris sur son contenu, se ferme avec Échap et sort du flux dans un portail protégé des bords de l’écran. Le clic ouvre directement le nommage de l’étude. Sur petit écran et sur appareil tactile, les descriptions restent lisibles dans les cartes, sans survol.
 
@@ -12,7 +12,7 @@ Les deux types d’analyse conservent le béton bleu. Les autres types emploient
 
 Le [contrat de cette surface](../.impeccable/surfaces/src-pages-dashboard-tsx.md) porte les états et la revue. Le système documenté dans `DESIGN.md` est conservé. L’audit ci-dessous décrit la révision antérieure ; la disposition compacte ci-dessus remplace ses anciennes règles de colonnes.
 
-[Capture du nouvel accueil avec une fiche ouverte](previews/dashboard-compact-hover.png). Le build est contrôlé sous CSP Tauri, avec des captures Chromium dans les deux thèmes et une simulation du runtime desktop ; ce contrôle ne constitue pas un essai physique Windows. Dix parcours desktop/mobile distincts ont réussi. La revue indépendante Impeccable conclut à `ship` ; le détecteur indisponible est remplacé par le contrôle manuel du plancher graphique.
+[Capture du nouvel accueil par catégorie avec la fiche Semelle ouverte](previews/dashboard-compact-hover.png). Le build est contrôlé sous CSP Tauri, avec des captures Chromium dans les deux thèmes et une simulation du runtime desktop ; ce contrôle ne constitue pas un essai physique Windows. Douze parcours desktop/mobile distincts ont réussi, dont le regroupement 2/3/9 et le départ de chaque rangée à gauche, même après filtrage. La nouvelle revue indépendante Impeccable conclut à `ship` ; le détecteur indisponible est remplacé par le contrôle manuel du plancher graphique.
 
 ## Audit et direction
 

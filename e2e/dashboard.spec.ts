@@ -25,9 +25,10 @@ test("compact choices keep descriptions available with mouse and keyboard", asyn
     ).toBe("none");
     await footing.tap();
   } else {
-    const boxes = await cards.evaluateAll((els) =>
-      els.map((el) => el.getBoundingClientRect().top),
-    );
+    const boxes = await page
+      .getByRole("region", { name: "Dimensionnement Béton Armé", exact: true })
+      .locator(".project-type-card")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
     expect(boxes.filter((top) => top === boxes[0])).toHaveLength(6);
     await footing.hover();
     const details = page.locator(".project-card-details");
@@ -65,9 +66,59 @@ test("catalogue adapts without overflow and retains five columns at 1280 px", as
     ).toBe(true);
     if (width === 1280) {
       const tops = await page
+        .getByRole("region", {
+          name: "Dimensionnement Béton Armé",
+          exact: true,
+        })
         .locator(".project-type-card")
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
       expect(tops.filter((top) => top === tops[0])).toHaveLength(5);
     }
   }
+});
+
+test("categories and incomplete rows always start at the left, including filtered results", async ({
+  page,
+}) => {
+  const categories = [
+    ["Analyse structurale", 2],
+    ["Descente de charges", 3],
+    ["Dimensionnement Béton Armé", 9],
+  ] as const;
+  await expect(page.locator(".project-catalog-choices h2")).toHaveText(
+    categories.map(([name]) => name),
+  );
+  for (const [name, count] of categories) {
+    const section = page.getByRole("region", { name, exact: true });
+    await expect(section.locator(".project-type-card")).toHaveCount(count);
+    const grid = await section.locator(".project-type-grid").boundingBox();
+    const cards = await section
+      .locator(".project-type-card")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width };
+        }),
+      );
+    const rowStarts = cards.filter(
+      (card, index) => index === 0 || card.y !== cards[index - 1].y,
+    );
+    for (const card of rowStarts)
+      expect(Math.abs(card.x - grid!.x)).toBeLessThan(1);
+    for (const card of cards)
+      expect(Math.abs(card.width - cards[0].width)).toBeLessThan(1);
+  }
+  await page
+    .getByRole("textbox", { name: "Rechercher un type de projet" })
+    .fill("semelle");
+  await expect(page.locator(".project-catalog-choices")).toHaveCount(1);
+  const section = page.getByRole("region", {
+    name: "Dimensionnement Béton Armé",
+    exact: true,
+  });
+  await expect(section.locator(".project-type-card")).toHaveCount(1);
+  const grid = await section.locator(".project-type-grid").boundingBox();
+  const card = await section.locator(".project-type-card").boundingBox();
+  expect(Math.abs(card!.x - grid!.x)).toBeLessThan(1);
+  expect(card!.width).toBeLessThan(grid!.width / 1.5);
 });
