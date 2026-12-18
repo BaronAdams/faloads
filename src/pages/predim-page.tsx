@@ -1,3 +1,5 @@
+import { PreliminaryControl } from "@/components/preliminary-control";
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import { FoundationStudy } from "./foundation";
 import { requestNewStudy } from "@/components/new-study-dialog";
 import {
@@ -52,7 +54,7 @@ export function PredimPage({
   const [model, setModel] = useState<PredimModel>(() => {
       const p = predimSchema.safeParse(drafts.get(key) ?? project?.data);
       return p.success
-        ? p.data
+        ? resolvePreliminary(p.data, type).model
         : predimDefaults(
             type,
             workspace.preferences.code,
@@ -65,7 +67,8 @@ export function PredimPage({
   useEffect(() => {
     drafts.set(key, model);
   }, [model, key, drafts]);
-  const patch = (v: Partial<PredimModel>) => setModel({ ...model, ...v });
+  const patch = (v: Partial<PredimModel>) =>
+    setModel(resolvePreliminary({ ...model, ...v }, type).model);
   const result = useMemo(() => {
     if (type === "column") {
       const r = columnPredim(model.n, model.concrete, model.code);
@@ -101,7 +104,10 @@ export function PredimPage({
       };
     }
     if (type === "stairs") {
-      const r = stairsPredim(model.height, model.length);
+      const r = {
+        ...stairsPredim(model.height, model.length),
+        ...(model.thickness_cm === undefined ? {} : { e: model.thickness_cm }),
+      };
       return {
         big: String(r.steps),
         unit: "marches",
@@ -131,15 +137,23 @@ export function PredimPage({
       };
     }
     if (type === "slab") {
-      const r = slabPredim(model.length, model.full);
+      const r = {
+        ...slabPredim(model.length, model.full),
+        ...(model.thickness_cm === undefined ? {} : { e: model.thickness_cm }),
+      };
       return {
         big: String(r.e),
         unit: "cm",
         formula: model.full
-          ? "Dalle pleine : e ≈ L/25"
+          ? model.preliminary?.enabled
+            ? "Épaisseur de dalle pleine proposée suivant le type de travée"
+            : "Épaisseur de dalle pleine retenue par l’utilisateur"
           : "Corps creux : abaque simplifié selon la portée",
         metrics: [],
-        note: r.label,
+        note:
+          model.full && model.thickness_cm !== undefined
+            ? `Dalle pleine ${model.thickness_cm} cm · ${model.preliminary?.enabled ? "proposition automatique" : "épaisseur retenue"}`
+            : r.label,
         section: undefined,
       };
     }
@@ -244,9 +258,107 @@ export function PredimPage({
                   "input:invalid",
                 );
               if (invalid) return invalid.reportValidity();
+              const proposed = resolvePreliminary(model, type);
+              if (proposed.error) return toast.error(proposed.error);
               toast.success("Données validées. Résultats actualisés.");
             }}
           >
+            {["stairs", "slab"].includes(type) && (
+              <>
+                <PreliminaryControl
+                  model={model}
+                  type={type}
+                  onChange={setModel}
+                />
+                <Numeric
+                  label={
+                    type === "stairs"
+                      ? "Épaisseur de paillasse"
+                      : "Épaisseur de dalle"
+                  }
+                  value={model.thickness_cm ?? 18}
+                  unit="cm"
+                  min={5}
+                  max={300}
+                  readOnly={!!model.preliminary?.enabled}
+                  onChange={(thickness_cm) => patch({ thickness_cm })}
+                />
+                {type === "slab" && (
+                  <FormGrid>
+                    <Choice
+                      label="Type de travée"
+                      value={model.preliminary?.position ?? "isolated"}
+                      options={[
+                        { value: "isolated", label: "Isolée" },
+                        { value: "edge", label: "De rive" },
+                        { value: "interior", label: "Intermédiaire" },
+                      ]}
+                      onChange={(position) =>
+                        patch({
+                          preliminary: {
+                            enabled: !!model.preliminary?.enabled,
+                            ...model.preliminary,
+                            position: position as
+                              "isolated" | "edge" | "interior",
+                          },
+                        })
+                      }
+                    />
+                    <Choice
+                      label="Sens porteurs"
+                      value={String(model.preliminary?.directions ?? 1)}
+                      options={[
+                        { value: "1", label: "Une direction" },
+                        { value: "2", label: "Deux directions" },
+                      ]}
+                      onChange={(directions) =>
+                        patch({
+                          preliminary: {
+                            enabled: !!model.preliminary?.enabled,
+                            ...model.preliminary,
+                            directions: Number(directions) as 1 | 2,
+                          },
+                        })
+                      }
+                    />
+                  </FormGrid>
+                )}
+                {type === "stairs" && (
+                  <>
+                    <FormGrid>
+                      <Numeric
+                        label="Charges permanentes suivant pente · hors paillasse"
+                        value={model.g}
+                        unit="kN/m²"
+                        onChange={(g) => patch({ g })}
+                      />
+                      <Numeric
+                        label="Exploitation par surface horizontale"
+                        value={model.q}
+                        unit="kN/m²"
+                        onChange={(q) => patch({ q })}
+                      />
+                      <Choice
+                        label="Béton de la paillasse"
+                        value={model.concrete}
+                        options={concreteClasses}
+                        onChange={(concrete) =>
+                          patch({
+                            concrete: concrete as PredimModel["concrete"],
+                          })
+                        }
+                      />
+                    </FormGrid>
+                    <p className="hint">
+                      Pré-étude isostatique : ρ = 0,5 %, enrobage 30 mm et HA12
+                      supposés. Le poids propre de paillasse est ajouté
+                      automatiquement ; incluez les marches et finitions dans
+                      les charges permanentes.
+                    </p>
+                  </>
+                )}
+              </>
+            )}
             {(type === "column" || type === "wall" || type === "footing") && (
               <Numeric
                 label={

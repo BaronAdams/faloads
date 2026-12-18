@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import { useRef, useState } from "react";
 import {
   CircleCheck,
@@ -102,11 +104,13 @@ export function FoundationStudy({
   }
   function open(t: FoundationTab = "geometry", width?: number) {
     if (editor) return;
+    const proposed = resolvePreliminary(model);
+    if (proposed.error) return toast.error(proposed.error);
     if (results) showResults(false);
     const next = structuredClone(model);
     if (width !== undefined) next.foundation = editFoundation(f, { B: width });
     setTab(t);
-    setEditor(next);
+    setEditor(resolvePreliminary(next).model);
     studyAction("parameters:open");
   }
   function close() {
@@ -328,11 +332,13 @@ export function FoundationStudy({
               e.preventDefault();
               const next = predimSchema.safeParse(editor);
               if (!next.success) return;
+              const proposed = resolvePreliminary(next.data);
+              if (proposed.error) return toast.error(proposed.error);
               const data = {
-                ...next.data,
+                ...proposed.model,
                 foundation: resolveFoundationActions(
-                  next.data.foundation!,
-                  next.data.footing === "filante",
+                  proposed.model.foundation!,
+                  proposed.model.footing === "filante",
                 ),
               };
               if (JSON.stringify(data) !== JSON.stringify(model))
@@ -367,7 +373,10 @@ export function FoundationStudy({
                 model={editor}
                 tab={tab}
                 patch={(change) =>
-                  setEditor((old) => old && { ...old, ...change })
+                  setEditor(
+                    (old) =>
+                      old && resolvePreliminary({ ...old, ...change }).model,
+                  )
                 }
               />
             </div>

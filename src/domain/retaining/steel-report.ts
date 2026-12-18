@@ -1,3 +1,4 @@
+import { calculatedSpacingCm } from "../rc/reinforcement-spacing";
 import type { RetainingModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import type { ReportBlock } from "../report";
@@ -112,7 +113,7 @@ export function retainingSteelBlocks(
           label,
           `${bars.count} HA${bars.phi}${s.width === 1 ? "/m" : ""}`,
           f(bars.area_mm2 / 100),
-          f(bars.spacing / 10),
+          calculatedSpacingCm(bars.spacing / 10),
         ]),
       },
       {

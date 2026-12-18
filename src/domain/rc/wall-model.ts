@@ -1,3 +1,4 @@
+import { preliminarySchema } from "../preliminary";
 import { z } from "zod";
 const materials = z.object({
   fck: z.number().min(12).max(50),
@@ -29,6 +30,7 @@ export const wallStiffenerSchema = z.object({
 });
 export type WallStiffener = z.infer<typeof wallStiffenerSchema>;
 export const rcWallSchema = z.object({
+  preliminary: preliminarySchema.optional(),
   kind: z.literal("rc-wall"),
   geometry: z.object({
     length_m: z.number().positive().max(100),

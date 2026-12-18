@@ -222,12 +222,12 @@ try {
           name: "Planche de ferraillage",
           exact: true,
         });
-        await expect(select.locator("option")).toHaveCount(count + 2);
+        await expect(select.locator("option")).toHaveCount(count === 3 ? 2 : 1);
         await page.screenshot({
           path: resolve(out, `plan-${count}-${width}-${theme}.png`),
           animations: "disabled",
         });
-        await select.selectOption(String(count + 1));
+        await select.selectOption("0");
         await page.screenshot({
           path: resolve(out, `plan-last-${count}-${width}-${theme}.png`),
           animations: "disabled",
@@ -277,7 +277,7 @@ try {
       { encoding: "utf8" },
     );
     expect((info.match(/size:\s+841\.89 x 595\.28/g) || []).length).toBe(
-      count + 2,
+      count === 3 ? 2 : 1,
     );
     const prose = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
     expect(prose).not.toMatch(

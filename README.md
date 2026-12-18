@@ -17,7 +17,9 @@ Les méthodes et leurs limites sont précisées dans l’interface et dans [la d
 
 ## Reprise dans Codex et skills
 
-Les [15 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+Les [16 skills du projet](.agents/skills/README.md) sont versionnés avec leurs scripts, références, licences et empreintes. Le [guide de reprise et son prompt](docs/reprendre-projet.md) permettent de continuer dans un nouveau chat sans recharger cet historique. Vérification locale : `python3 tools/verify-project-skills.py`.
+
+Le [prédimensionnement EC2](docs/predimensionnement-ec2.md) propose les dimensions initiales dans les projets concernés et les descentes de charges. L’option automatique conserve des champs calculés en lecture seule ; décocher permet leur ajustement manuel. Les plans des voiles et du soutènement comportent les détails de maintien et les limites de leurs jonctions.
 
 ## Développement
 
@@ -40,7 +42,7 @@ Le projet [Semelle](docs/semelle.md) vérifie la portance, le glissement drainé
 
 Le [Mur de soutènement BA](docs/soutenement.md) propose quatre géométries, la vérification géotechnique préalable, les sections EC2 et une note détaillée. Son domaine statique drainé et les compléments nécessaires, notamment pour les contreforts, sont explicités.
 
-Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Le Voile peut comprendre un ou plusieurs raidisseurs transversaux participants, avec géométrie illustrée, contrôle distinct des maintiens latéraux et plans de ferraillage cotés, dont une [grande vue de dessus en T ou en U](docs/voiles-T-et-U/README.md). Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
+Le [vent EC1, le Voile BA et le Chaînage BA](docs/ec1-walls-and-ties.md) disposent de skills sourcés, de calculs hors ligne et de notes dédiées. Le Voile peut comprendre un ou plusieurs raidisseurs transversaux participants, avec géométrie illustrée, contrôle distinct des maintiens latéraux et plans de ferraillage cotés, dont une [présentation des plaques de répartition en T ou en U](docs/voiles-T-et-U/README.md). Leurs domaines et vérifications complémentaires sont explicités dans les résultats.
 
 ## Builds GitHub Actions
 

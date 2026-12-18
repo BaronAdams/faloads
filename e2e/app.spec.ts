@@ -18,10 +18,20 @@ test("the 13 approved project icons plus the new tie icon, typography, theme and
   await ready(page);
   await expect(page.locator(".project-type-card")).toHaveCount(14);
   for (const img of await page.locator(".project-type-card img").all()) {
-    await expect(img).toHaveJSProperty(
-      "naturalWidth",
-      (await img.getAttribute("src"))?.includes("14A") ? 128 : 352,
-    );
+    const src = (await img.getAttribute("src"))!;
+    if (src.endsWith(".svg")) {
+      await expect(img).toHaveJSProperty("complete", true);
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
+      const asset = await page.request.get(src);
+      expect(asset.ok()).toBe(true);
+      expect(await asset.text()).toContain(
+        src.includes("14A") ? 'viewBox="0 0 128 128"' : 'viewBox="0 0 352 352"',
+      );
+    } else {
+      await expect(img).toHaveJSProperty("naturalWidth", 352);
+    }
   }
   expect(
     await page

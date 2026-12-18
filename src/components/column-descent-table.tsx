@@ -1,11 +1,17 @@
+import { recommendColumn } from "@/domain/preliminary-recommendations";
+import type { Floor } from "@/domain/building";
 import type { buildingDescent } from "@/domain/building";
 import { Panel, Choice } from "./common";
 import { useState } from "react";
 import { fmt } from "@/lib/utils";
 export function ColumnDescentTable({
   rows,
+  floors = [],
+  concrete = "C25/30",
 }: {
   rows: ReturnType<typeof buildingDescent>;
+  floors?: Floor[];
+  concrete?: string;
 }) {
   const [file, setFile] = useState("all");
   const columns = rows.flatMap((r) => [
@@ -13,6 +19,7 @@ export function ColumnDescentTable({
       ...n,
       identity: `${n.x},${n.y}`,
       level: r.name,
+      height: floors.find((f) => f.id === r.id)?.height ?? 3,
     })),
     ...r.results.obliques
       .filter((o) => o.kind === "column")
@@ -20,6 +27,7 @@ export function ColumnDescentTable({
         ...o,
         identity: `${o.x1},${o.y1}`,
         level: r.name,
+        height: floors.find((f) => f.id === r.id)?.height ?? 3,
         key: o.id,
         nEls: o.els,
         nElu: o.elu,
@@ -31,7 +39,7 @@ export function ColumnDescentTable({
   return (
     <Panel
       title="Poteaux · détail étage par étage"
-      description="Chaque file est cumulée du sommet vers le bas, selon les liaisons réelles du modèle."
+      description="Chaque file est cumulée du sommet vers le bas, selon les liaisons réelles du modèle. Section initiale : l₀ = hauteur du niveau, 1 % d’acier supposé ; flexion et stabilité complète à vérifier."
     >
       <Choice
         label="File de poteaux"
@@ -62,6 +70,7 @@ export function ColumnDescentTable({
               <th>ΣQ réduit · kN</th>
               <th>ELS · kN</th>
               <th>ELU · kN</th>
+              <th>Carré EC2 proposé · cm</th>
               <th>Origine</th>
             </tr>
           </thead>
@@ -86,6 +95,17 @@ export function ColumnDescentTable({
                     ].map((v, i) => (
                       <td key={i}>{fmt(v)}</td>
                     ))}
+                    <td>
+                      {(() => {
+                        const side = recommendColumn(
+                          n.nElu,
+                          concrete,
+                          "ec2",
+                          n.height,
+                        );
+                        return side ? `${side} × ${side}` : "Étude spécifique";
+                      })()}
+                    </td>
                     <td>
                       <details>
                         <summary>{n.sources.length} niveau(x)</summary>

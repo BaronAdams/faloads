@@ -1,0 +1,24 @@
+{
+  "kind": "application-screenshot",
+  "origin": "CaliSigma Structural, build React/Vite local du dépôt BaronAdams/faloads, accueil regroupé par catégorie, Semelle de fondation survolée.",
+  "capture": {
+    "viewport": {
+      "width": 1440,
+      "height": 1360
+    },
+    "theme": "dark",
+    "renderer": "Chromium headless",
+    "runtime": "Desktop Tauri simulé par son pont de commandes dans le navigateur ; pas une capture physique Windows.",
+    "policy": "CSP Tauri du dépôt ; requêtes externes bloquées ; polices locales décodées.",
+    "utc": "2026-12-18T03:42:03.947670+00:00"
+  },
+  "sha256": "13947a26c58a78e36808d2540a533d54c2e4a9e324a67181e007c15c70f58941",
+  "sourceFilesSha256": {
+    "src/pages/dashboard.tsx": "c645a5c6f160c7422bed0ede7bcaa5cb846514c771fb5f989946a0053b4f1b0a",
+    "src/styles/entry-pages.css": "50cfc555664326907d2991346f4f37950c2ac36ad830173b781ad93e24780258",
+    "src/styles/workspace.css": "e0df2ddb32894c3e2cd5a4ab10bdf92b5a5514866bc1a5edb5f0a168aa5dd4dd",
+    "src/components/project-icon-palette.tsx": "23cade4a16e7d887652b0c433ac9fcf03891ef88f155cb4617cb57f76c933ccd",
+    "src/components/common.tsx": "5d19862c604e90f5d8205b87c4e234e516f2a6be72074188f997b55461fdefe5",
+    "src/App.tsx": "2078150557cbc417dd56b511df32cb1bbda0ed53f450d4458a412dbdf5683bc4"
+  }
+}

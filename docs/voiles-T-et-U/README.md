@@ -2,11 +2,13 @@
 
 Deux exemples fictifs calculés dans CaliSigma Structural : voile principal de 4,00 m, épaisseur 0,20 m et hauteur 3,00 m ; raidisseurs de longueur totale 1,60 m, épaisseur 0,20 m et même hauteur.
 
-- **VT-01, section en T** : un raidisseur à l’extrémité x = 0, développé des deux côtés du voile. L’axe du voile partage sa longueur en deux parties de 0,80 m. [Vue de dessus PDF](vue-dessus-voile-T.pdf), [toutes les planches](planches-voile-T.pdf) et [données](VT-01.json).
-- **VU-01, section en U** : deux raidisseurs aux extrémités x = 0 et x = 3,80 m, développés du même côté. La vue en plan forme un U ; l’espace intérieur libre mesure 3,60 × 1,40 m. [Vue de dessus PDF](vue-dessus-voile-U.pdf), [toutes les planches](planches-voile-U.pdf) et [données](VU-01.json).
+- **VT-01, section en T** : un raidisseur à l’extrémité x = 0, développé des deux côtés du voile. L’axe du voile partage sa longueur en deux parties de 0,80 m. [Plan complet PDF](vue-dessus-voile-T.pdf), [toutes les planches](planches-voile-T.pdf) et [données](VT-01.json).
+- **VU-01, section en U** : deux raidisseurs aux extrémités x = 0 et x = 3,80 m, développés du même côté. La vue en plan forme un U ; l’espace intérieur libre mesure 3,60 × 1,40 m. [Plan complet PDF](vue-dessus-voile-U.pdf), [toutes les planches](planches-voile-U.pdf) et [données](VU-01.json).
 
-La planche BA-VE réunit le contour du béton et les nappes de toutes les parties. Les points rouges montrent les barres verticales coupées ; les traits bleus projettent les barres horizontales. L’axe du voile, les cotes, les repères et les diamètres/espacements par parement sont indiqués. Les plans locaux complètent cette vue commune.
+La planche BA-VE présente une plaque longitudinale du voile et une plaque par disposition de raidisseur, avec doubles flèches V/H perpendiculaires aux aciers, effectifs et espacements par face. Les plaques moyennes ne portent pas d’altitudes z. Les deux raidisseurs identiques du U partagent une plaque. Les longueurs dessinées sont schématiques ; les dimensions et décomptes sont réels. La coupe horizontale sert au repérage de toutes les nappes et jonctions. Les cotes de pas sont des maxima usuels compatibles (≤) ou des valeurs réelles arrondies au dixième de cm (≈), sans modifier les effectifs calculés.
 
-Les rives, jonctions J, ligatures, ancrages et recouvrements non dimensionnés restent explicitement à justifier. Les PDF ne constituent pas une validation d’exécution. Les extraits conservent la pagination de la note d’origine.
+Les plans ajoutent les U de rive, les ligatures d’assemblage et les épingles/cadres lorsque leurs critères s’appliquent. Les plaques et la coupe de repérage intègrent ces dispositions ; les jonctions VJ, ancrages et recouvrements restent explicitement à justifier. Les PDF ne constituent pas une validation d’exécution. Les extraits conservent la pagination de la note d’origine.
 
-Dans l’application : après calcul, ouvrir **Plan de ferraillage**, puis sélectionner **BA-VE**. Dans la note, l’étape **Plans de ferraillage** joint la vue d’ensemble avant les planches locales.
+Les notes complètes comprennent aussi la géométrie cotée en premier : [note du voile en T](note-voile-T.pdf), [note du voile en U](note-voile-U.pdf).
+
+Dans l’application : après calcul, ouvrir **Plan de ferraillage**, puis sélectionner **BA-VE**. Dans la note, l’étape **Plans de ferraillage** joint cette planche complète, avec les effectifs calculés à partir des longueurs réelles.

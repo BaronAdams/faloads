@@ -1,10 +1,20 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Révision courante des plans de répartition
+
+Les voiles et raidisseurs sont représentés par des plaques moyennes sans altitudes, avec flèche V horizontale et flèche H verticale bien distincte. Les altitudes « z = … m » sont réservées au voile de soutènement. Les pas usuels sont indiqués comme maxima compatibles ; sinon le pas réel est arrondi au dixième de cm, sans changer le calcul ou les effectifs. Les dispositions identiques partagent une plaque, les autres ont leur plan propre. Le soutènement présente cette plaque, son profil transversal et les deux nappes de toute la semelle, avec bande d’attentes ; il ne présente plus de plan global du voile. Les quantités utilisent les longueurs réelles, même pour 1000 m ; les repères répétés désignent les mêmes filants. Voir `.impeccable/distribution-plans.md`. Cette convention remplace celle des trois projections d’ensemble décrite dans l’historique ci-dessous.
+
 ## Point de départ
 
 Dépôt : https://github.com/BaronAdams/faloads — branche `main`. L’application active est en React/Vite + TypeScript, shadcn/ui et Tauri 2 pour desktop/mobile. Le code Flutter reste archivé. Les données de projet sont locales.
 
-La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 15 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+La reprise s’appuie sur les fichiers Git, pas sur l’ancien historique de conversation. Lire d’abord `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` et [l’index des skills](../.agents/skills/README.md). Les 16 skills utilisés pour ce projet sont maintenant versionnés, y compris leurs références, exemples, scripts et attributions. Le manifeste conserve les empreintes exactes des versions locales ; il ne prétend pas suivre automatiquement les nouveautés amont.
+
+## Prédimensionnement et maintien des nappes
+
+Le [prédimensionnement EC2](predimensionnement-ec2.md) ajoute le skill `ec2-predimensionnement` 1.0.0. Poteau, Poutre, Voile, Semelle, Mur en T, Escalier et Plancher possèdent une option automatique réactive et persistée. Les champs dérivés sont en lecture seule, avec cadenas et accent visuel ; décocher conserve les dimensions. Les recommandations des descentes isolées/bâtiment utilisent le même calcul de départ sans changer les sections servant aux poids propres. Les limites des proportions de guide restent explicites, notamment le T seul pour le soutènement et les dalles pleines pour les tableaux Husson.
+
+Voile 2.3.0 et Soutènement 1.3.0 réservent l’épaisseur des maintiens requis sous l’enrobage, puis recalculent les capacités. Les plans complets BA-VE / BA-V01 et MS-01 intègrent U/E/C/L et VJ dans les plaques de répartition, les coupes de repérage et les nappes de semelle, sans crédit fictif de cisaillement ni validation des jonctions. La note du voile commence par une géométrie orthogonale cotée. Les exemples T/U et MS-01 sont mis à jour. Le manifeste comprend 16 skills et 195 fichiers. Le statut final des tests et les limites sont à vérifier dans la PR de cette évolution ; ne pas annoncer un installateur avant constat du workflow concerné.
 
 ## Résultats BA, géométries et actions G/Q
 
@@ -34,7 +44,7 @@ Le bouton « Plan de ferraillage » et son sélecteur affichent ces planches dan
 
 ## Grande vue de dessus des voiles avec raidisseurs
 
-Les nouvelles notes ajoutent en premier BA-VE, une planche commune à grande échelle de toutes les nappes du voile et des raidisseurs. Les planches locales BA-V01 et suivantes gardent leurs numéros. `wall-top-plan.ts` compose cette vue à partir des contours et armatures partagés de `wall-plans.ts` ; les calculs restent inchangés. Les [exemples VT-01 en T et VU-01 en U](voiles-T-et-U/README.md) répondent aux deux dispositions demandées : raidisseur centré à une extrémité, puis deux retours du même côté aux extrémités. Les jonctions J restent à justifier.
+Les nouvelles notes joignent une seule planche complète BA-VE : vue en plan, profil de long et profil de large issus du même modèle physique d’armatures, couvrant le voile et tous ses raidisseurs. `orthographic-plan.ts` porte les projections communes et `wall-plans.ts` compose la cage. Les [exemples VT-01 en T et VU-01 en U](voiles-T-et-U/README.md) répondent aux deux dispositions demandées : raidisseur centré à une extrémité, puis deux retours du même côté aux extrémités. Les jonctions VJ restent à justifier.
 
 Validation de cette révision : 262 tests TypeScript, quatre parcours de raidisseurs desktop/mobile, captures claires/sombres, export des deux exemples sous CSP Tauri et relecture des PDF. Le manifeste reste à 15 skills et 192 fichiers ; le skill Voile est en 2.0.2. Les workflows du commit publié doivent être vérifiés séparément. Sur la révision précédente 1463ca5, Check React/Rust, Windows, Linux et Android ont abouti ; macOS n’a pas obtenu de runner et le job iOS n’a pas abouti. Ne pas présenter tous les installateurs comme disponibles.
 

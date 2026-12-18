@@ -1,4 +1,5 @@
 import { ProjectToolIcon } from "@/components/project-tool-icon";
+import { projectMaterialFilter } from "@/components/project-icon-palette";
 import { compactNumber } from "@/lib/compact-number";
 import { useProjectAutosave } from "@/lib/use-project-autosave";
 import { ReportButton } from "./report-button";
@@ -31,6 +32,7 @@ import {
   Save,
   TriangleAlert,
   Ellipsis,
+  LockKeyhole,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
@@ -138,10 +140,12 @@ export function ProjectIcon({
 }) {
   const { resolvedTheme } = useTheme();
   const t = typeInfo(type);
+  const theme = resolvedTheme === "light" ? "light" : "dark";
   return (
     <img
       className="project-icon"
-      src={`/project-icons/${t.icon}-${resolvedTheme === "light" ? "light" : "dark"}.${type === "tie" ? "svg" : "png"}`}
+      src={`/project-icons/${t.icon}-${theme}.${type === "tie" || type === "ground-slab" ? "svg" : "png"}`}
+      style={{ filter: projectMaterialFilter(type, theme) }}
       width={size}
       height={size}
       alt=""
@@ -258,6 +262,7 @@ export function Numeric({
   labelColor,
   compact = false,
   shortLabel,
+  readOnly = false,
 }: {
   label: string;
   value: number;
@@ -270,6 +275,7 @@ export function Numeric({
   labelColor?: string;
   compact?: boolean;
   shortLabel?: string;
+  readOnly?: boolean;
 }) {
   const id = useId(),
     [text, setText] = useState(
@@ -278,12 +284,12 @@ export function Numeric({
     [invalid, setInvalid] = useState(false),
     ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (document.activeElement !== ref.current) {
+    if (readOnly || document.activeElement !== ref.current) {
       setText(compact ? compactNumber(value) : String(value).replace(".", ","));
       setInvalid(false);
       ref.current?.setCustomValidity("");
     }
-  }, [value, compact]);
+  }, [value, compact, readOnly]);
   return (
     <div className="field">
       <Label htmlFor={id} title={typeof label === "string" ? label : undefined}>
@@ -295,6 +301,13 @@ export function Numeric({
           />
         )}
         {shortLabel ?? label}
+        {readOnly && (
+          <LockKeyhole
+            className="numeric-auto-indicator"
+            size={13}
+            aria-hidden="true"
+          />
+        )}
       </Label>
       <div className="number-input">
         <Input
@@ -313,6 +326,12 @@ export function Numeric({
           value={text}
           required
           disabled={disabled}
+          readOnly={readOnly}
+          aria-description={
+            readOnly
+              ? "Dimension calculée automatiquement, en lecture seule."
+              : undefined
+          }
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : undefined}
           onChange={(e) => {

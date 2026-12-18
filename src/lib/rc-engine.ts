@@ -1,3 +1,4 @@
+import { resolvePreliminary } from "@/domain/preliminary-models";
 import {
   retainingSchema,
   isRetainingModel,
@@ -75,6 +76,14 @@ export async function calculateRC(
   if (!parsed.success)
     throw Error(parsed.error.issues[0]?.message ?? "Données EC2 invalides.");
   const model = parsed.data;
+  if (model.kind !== "rc-tie" && model.preliminary?.enabled) {
+    const proposed = resolvePreliminary(model);
+    if (proposed.error) throw Error(proposed.error);
+    if (JSON.stringify(proposed.model) !== JSON.stringify(model))
+      throw Error(
+        "Les dimensions automatiques doivent être actualisées : ouvrez les paramètres puis appliquez-les.",
+      );
+  }
   if (model.kind === "rc-beam" && model.analysis.construction === "unspecified")
     throw Error(
       "Précisez si la poutre est posée ou solidaire de ses appuis dans l’onglet Méthode.",

@@ -389,11 +389,11 @@
         "ec1-calcul-au-vent",
         "ec2-poutre-complet"
       ],
-      "content_sha256": "7870c5eeda52569f7ae687636abc69004deb3e0ddb3607fc5dafbf8352e07c3a",
+      "content_sha256": "b713fa98a83c135170219f60334c6adcb5ca63b2b38a3ae5e868b6dc6e72c047",
       "files": {
         "SKILL.md": {
-          "sha256": "b6cc911d325592cc8bd16d82054f6c37f828f283193a4820534375134508ded0",
-          "bytes": 10669
+          "sha256": "c95d1529494ce4202137aeb6783e76b25b1ccf24d55d5737bb021d0ee3b640d6",
+          "bytes": 11869
         },
         "examples/chainage-CH.json": {
           "sha256": "f38ffab70c692fed281cd08fadcb0eff003a46a1d2982eb70349f5c014ed3151",
@@ -412,8 +412,8 @@
           "bytes": 2286
         },
         "references/methode.md": {
-          "sha256": "6ba6ff6cf77725d84c24e6321e336cd35455b162347b00b0d245bbccb1fe6522",
-          "bytes": 5576
+          "sha256": "ab58c9b6b766a2e3213d1a7ee60410febb290911590b2548feaae198b273994e",
+          "bytes": 7099
         },
         "references/source.md": {
           "sha256": "f427dad232665d9516cc833700dbd6d187ef87a983710ad8ed2e7aad078c5cd7",
@@ -428,14 +428,15 @@
           "bytes": 7419
         },
         "scripts/voile_ec2.py": {
-          "sha256": "351e9972ec9334925d2447d05501a3121735ea5a1b015003002023d87ddee48a",
-          "bytes": 14607
+          "sha256": "4ccef8b4a3f7346193eb360cdd7473f4f59bc604b1f7fe1361339a774a510c28",
+          "bytes": 14852
         },
         "tests/test_reference.py": {
           "sha256": "a8dbeb8e812dfc35978e46d54772a15a9b4a6b6c1cd73326b65e0b72d944bab4",
           "bytes": 1536
         }
-      }
+      },
+      "version": "2.3.0"
     },
     "impeccable": {
       "description": "UI/UX et revue de finition",
@@ -922,7 +923,7 @@
     "ec2-soutenement": {
       "description": "Bandes et éléments de murs de soutènement BA",
       "origin": "project-authored-from-user-documents",
-      "version": "1.0.1",
+      "version": "1.3.0",
       "dependencies": [
         "ec7-soutenement",
         "ec2-flexion-simple",
@@ -938,26 +939,56 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "51ee76c9a165f74312aac7cf92b14ada56ff95079f0da9db4b0f7463b11d3f72",
+      "content_sha256": "dfa92d4dfc6c55f6a00e1f9feaeebdedd4807173358fd7bb43b90bc4a84faf68",
       "files": {
         "SKILL.md": {
-          "sha256": "a1ea673a9a5fb686c96439036f57d37115fc4c47e9e29ce658b4de3764eaed37",
-          "bytes": 3631
+          "sha256": "104b3938844e59a1ad905506e01bfecdceb4ea72bcfad7f1337e4f17345f24c0",
+          "bytes": 6233
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
           "bytes": 1503
         },
         "references/methode.md": {
-          "sha256": "1e0e44212252bafc5233f344e9536db5a316adffee40ccc62e02e550b8cd6b0a",
-          "bytes": 3816
+          "sha256": "6c8970171fe5d64c553a740fc24182feece6f9ccd65a200cefbcc17d934fc07e",
+          "bytes": 4381
         },
         "scripts/retaining_rc.py": {
-          "sha256": "2b2f1c857b3b8e64c259521adbe17df0e083b508d8d062874e911c36bd121532",
-          "bytes": 7675
+          "sha256": "236f8a4b44306e42ea6f1e640ebb641816b8b82f896829c032babac03772fdbd",
+          "bytes": 8493
+        }
+      }
+    },
+    "ec2-predimensionnement": {
+      "description": "Prédimensionnement sourcé EC2 et proportions de guides",
+      "origin": "project-authored",
+      "dependencies": [
+        "ec2-compression-simple",
+        "ec2-flexion-composee",
+        "ec2-voile",
+        "ec2-poutre-complet",
+        "ec2-flexion-simple",
+        "ec7-semelle",
+        "ec2-semelle",
+        "ec7-soutenement",
+        "ec2-soutenement"
+      ],
+      "content_sha256": "4dd8e8ce2268d1d2b22e1293f8e7a8c35715970b02e9e28c086f181e161de55b",
+      "files": {
+        "SKILL.md": {
+          "sha256": "806e1b9e7ddc4d94d0209d73d3494cc9e79dd967a630a43bc6eaeb64bdbbe4e5",
+          "bytes": 3213
+        },
+        "references/methode.md": {
+          "sha256": "ef502feae776585432188949f916f681677f9338ca8284be287f5b1bc21131da",
+          "bytes": 6751
+        },
+        "scripts/preliminary.ts": {
+          "sha256": "fd654a570d2fb875036555a9b81086069d9a20888f165539bbb5b69127605524",
+          "bytes": 5832
         }
       }
     }
   },
-  "snapshot_date": "2026-12-15"
+  "snapshot_date": "2026-12-17"
 }

@@ -1,7 +1,7 @@
 ---
 name: ec2-voile
 metadata:
-  version: 2.0.2
+  version: 2.3.0
 description: Dimensionner un voile plein avec raidisseurs transversaux participants par bandes selon EC2, vérifier compression et second ordre local, proposer les nappes ; traiter séparément les chaînages constructifs et de robustesse.
 ---
 
@@ -55,8 +55,16 @@ Script : [chainage_ec2.py](scripts/chainage_ec2.py). Pour les minima en cm²/m, 
 
 ## Plans de ferraillage
 
-L’exemple de la p.266 inspire l’organisation de la coupe horizontale : deux nappes, repères, rives et jonctions. Les plans CaliSigma doivent présenter l’élévation, la coupe horizontale complète (rectangulaire, en T ou avec plusieurs raidisseurs), une coupe agrandie des couches V/H et la nomenclature réelle par parement, avec cotes, échelles et cartouche. Une planche propre à chaque raidisseur rend ses nappes lisibles. Les symboles répétés peuvent être échantillonnés sur un schéma dense ; les espacements inscrits restent ceux du calcul. Les intersections ne créent pas de face de béton fictive.
+Les élévations deviennent des plaques de répartition à longueur schématique, cotées L/H. Les plaques moyennes portent une flèche V horizontale et une double flèche H verticale, nettement séparée des aciers. Les effectifs et espacements sont indiqués par face, sans altitudes z pour le Voile BA ou ses raidisseurs. Les horizontales portent le nombre de lits par face et leur pas vertical. Les raidisseurs de mêmes dimensions locales, implantation de jonction et nomenclature partagent une plaque avec multiplicité explicite ; toute disposition différente reçoit sa propre plaque. La coupe horizontale de repérage conserve toutes les parties et les jonctions, avec axe longitudinal schématique. Les dessins utilisent le cartouche commun, les cotes réelles et des symboles de répétition bornés, quelle que soit la longueur.
 
-Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. L’application dimensionne des nappes de barres HA ; leur diamètre et espacement sont issus du résultat actualisé. Les renforts de rive, ligatures/épingles, ancrages, recouvrements et jonctions non dimensionnés restent identifiés comme détails à justifier, sans diamètre ou longueur de façonnage fictifs. Les plans de raidisseurs représentent leur longueur participante ; la géométrie physique complète des jonctions reste à détailler. Un plan ne certifie pas une exécution ni une conformité globale.
+Les effectifs de positions sont N=ceil((L−2a)/e_max)+1 et e_réel=(L−2a)/(N−1), avec une position unique si la longueur libre est nulle. a est l’axe réel de la nappe, maintien réservé inclus. Ce décompte ne fournit pas les pièces de débit, longueurs commerciales ou recouvrements. Les quantités d’un groupe sont annoncées par raidisseur, avec nombre d’éléments identiques indiqué.
 
-Avec des raidisseurs, joindre en premier une grande coupe horizontale d’ensemble sur une planche propre : contour uni du béton, nappes de toutes les parties, axe du voile, repères et dimensions. Un raidisseur centré à l’extrémité forme une section en T dont les demi-longueurs doivent être lisibles. Deux retours du même côté aux deux extrémités forment une section en U ; indiquer les dimensions intérieures libres. Les jonctions restent identifiées comme détails à justifier, sans transformer la répartition des nappes en dimensionnement automatique des nœuds. Les planches locales complètent cette vue, elles ne la remplacent pas.
+Ne pas reprendre automatiquement le treillis ST20, les 2/4 HA10 ou les ligatures de l’exemple. Diamètres et espacements proviennent du calcul actualisé. Le contour du béton est l’union des parties, sans face interne fictive. Chaque raidisseur conserve ses deux nappes et son repère dans l’ensemble. Les jonctions VJ sont en pointillé et restent à justifier, sans force, diamètre ni résistance fictifs. Les ancrages, recouvrements et nœuds ouverts ne sont pas transformés en validations par le dessin.
+
+## Armatures de maintien et géométrie
+
+Les plans ajoutent U aux rives libres, épingles selon §9.6.4, cadres dans les zones Asv>0,02Ac, ligatures d’assemblage et repères VJ aux jonctions. Leurs diamètres, maillages et repères sont indiqués sur les plaques de répartition et la coupe de repérage. Les crochets et jonctions restent à justifier ; aucun crédit de cisaillement n’est ajouté. Lorsque des épingles/cadres sont requis, leur diamètre est réservé devant la nappe verticale et les capacités sont recalculées avec cet axe. La note commence par une géométrie orthogonale cotée (plan/élévation) et son tableau de raidisseurs.
+
+## Présentation des espacements
+
+Les effectifs, positions et quantités d’acier calculés ne sont pas modifiés pour simplifier la cote. Un pas usuel (5, 7,5, 10, 12,5, 15, 17,5, 20, 22,5, 25, 30, 35 ou 40 cm) peut être indiqué comme maximum e≤s uniquement s’il couvre le pas réel, ne dépasse pas la limite du calcul et conserve le même N. Sinon, afficher le pas réel arrondi à une décimale en cm avec ≈. Ce choix est une convention graphique compatible avec le résultat, pas une nouvelle prescription EC2 ni une modification de la résistance. Les espacements calculés dans les tableaux/résultats sont affichés au plus au dixième, avec ≈ si arrondis.

@@ -71,7 +71,7 @@ async function exportNote(page, name) {
         .match(/\/Type\s*\/Page\b/g) || []
     ).length;
     expect(pages).toBeGreaterThan(0);
-    expect(pages).toBeLessThanOrEqual(19);
+    expect(pages).toBeLessThanOrEqual(30);
   }
   await expect(dialog).toHaveCount(0);
 }
@@ -184,6 +184,7 @@ try {
         await results
           .getByRole("button", { name: "Fermer les résultats" })
           .click();
+        await exportNote(page, `mur-${type}.pdf`);
       }
       const failed = structuredClone(fixture.data);
       failed.soil.delta = 5;

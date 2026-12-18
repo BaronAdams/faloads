@@ -1,12 +1,11 @@
 import { requestNewStudy } from "@/components/new-study-dialog";
 import { ProjectPreview } from "@/components/project-preview";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
-  Plus,
   Search,
   Upload,
   X,
@@ -15,6 +14,11 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -36,19 +40,13 @@ const families = [
   "Descente de charges",
   "Dimensionnement Béton Armé",
 ] as const;
-const descriptions = [
-  "Appuis, charges, efforts et déplacements",
-  "Des planchers aux éléments porteurs",
-  "Sections et dimensions de vos éléments en béton armé",
-];
 
 export function Dashboard() {
   const { workspace, update } = useWorkspace(),
     [search, setSearch] = useState(""),
     [family, setFamily] = useState("Tous"),
     [picker, setPicker] = useState(false),
-    searchInput = useRef<HTMLInputElement>(null),
-    navigate = useNavigate();
+    searchInput = useRef<HTMLInputElement>(null);
   const filtered = useMemo(
     () =>
       projectTypes.filter(
@@ -98,7 +96,6 @@ export function Dashboard() {
     <div className="dashboard page-content">
       <header className="page-title">
         <div>
-          <p className="dashboard-context">Votre atelier de calcul</p>
           <h1>Vos calculs de structure</h1>
           <p>
             Analysez un modèle, suivez les charges ou dimensionnez un élément.
@@ -180,20 +177,17 @@ export function Dashboard() {
             {filtered.length} type{filtered.length > 1 ? "s" : ""} de projet
             disponible{filtered.length > 1 ? "s" : ""}
           </span>
-          {families.map((item, index) => {
-            const types = filtered.filter((type) => type.family === item);
+          {families.map((category, index) => {
+            const types = filtered.filter((type) => type.family === category);
             if (!types.length) return null;
             return (
               <section
-                key={item}
-                className={`project-family${item === "Analyse structurale" ? " analysis-family" : ""}`}
-                aria-labelledby={`family-${index}`}
+                key={category}
+                className="project-catalog-choices"
+                aria-labelledby={`catalog-family-${index}`}
               >
                 <div className="section-heading">
-                  <div>
-                    <h2 id={`family-${index}`}>{item}</h2>
-                    <p>{descriptions[index]}</p>
-                  </div>
+                  <h2 id={`catalog-family-${index}`}>{category}</h2>
                   <span className="family-count mono">
                     {types.length} calcul{types.length > 1 ? "s" : ""}
                   </span>
@@ -330,16 +324,36 @@ export function Dashboard() {
 function ProjectCard({ type }: { type: ProjectType }) {
   const info = typeInfo(type);
   return (
-    <Link to={`/new/${type}`} className="project-type-card">
-      <ProjectIcon
-        type={type}
-        size={type === "beam" || type === "frame" ? 80 : 64}
-      />
-      <div className="project-card-copy">
-        <h3>{info.label}</h3>
-        <p>{info.description}</p>
-      </div>
-      <ArrowUpRight className="project-card-arrow" size={18} />
-    </Link>
+    <Tooltip delayDuration={250}>
+      <TooltipTrigger asChild>
+        <Link
+          to={`/new/${type}`}
+          className="project-type-card"
+          aria-label={info.label}
+          aria-describedby={`project-purpose-${type}`}
+        >
+          <ProjectIcon type={type} size={56} />
+          <h3>{info.label}</h3>
+          <p
+            id={`project-purpose-${type}`}
+            className="project-card-description"
+          >
+            {info.description}
+          </p>
+        </Link>
+      </TooltipTrigger>
+      <TooltipContent
+        className="project-card-details"
+        side="bottom"
+        align="start"
+        sideOffset={10}
+        collisionPadding={16}
+        hideArrow
+      >
+        <strong>{info.label}</strong>
+        <span>{info.family}</span>
+        <p>{info.description}.</p>
+      </TooltipContent>
+    </Tooltip>
   );
 }

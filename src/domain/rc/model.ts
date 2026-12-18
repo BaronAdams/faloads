@@ -1,3 +1,4 @@
+import { preliminarySchema } from "../preliminary";
 import { documentationSchema } from "./documentation";
 import { z } from "zod";
 import { sectionTypesSchema, sectionCatalogue } from "../section-types";
@@ -58,6 +59,7 @@ const action = z.object({
     .max(30),
 });
 const common = {
+  preliminary: preliminarySchema.optional(),
   documentation: documentationSchema.optional(),
   version: z.literal(1),
   sectionTypes: sectionTypesSchema,

@@ -1,3 +1,4 @@
+import { PreliminaryControl } from "@/components/preliminary-control";
 import { Numeric, Choice, FormGrid, Disclosure } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { GeometryChoice } from "@/components/geometry-choice";
@@ -116,6 +117,7 @@ export function FoundationFields({
     return (
       <Numeric
         key={key}
+        readOnly={!!model.preliminary?.enabled && ["B", "L", "h"].includes(key)}
         label={label}
         value={f[key]}
         unit={u}
@@ -129,6 +131,7 @@ export function FoundationFields({
     return (
       <section className="rc-form-group">
         <h3>Semelle et support</h3>
+        <PreliminaryControl model={model} onChange={patch} />
         <GeometryChoice
           label="Type de fondation"
           value={model.footing}

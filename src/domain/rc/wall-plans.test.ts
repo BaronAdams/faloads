@@ -4,9 +4,11 @@ import { execFileSync } from "node:child_process";
 import { rcWallDefaults, type RCWallModel } from "./wall-model";
 import {
   wallPlans,
+  wallReinforcementModel,
   wallPlanRectangles,
   wallPlanBoundary,
   wallBarPositions,
+  wallTiePositions,
 } from "./wall-plans";
 import { buildWallReport } from "./wall-report";
 const meta = {
@@ -27,16 +29,10 @@ const multi = JSON.parse(
     "utf8",
   ),
 ) as RCWallModel;
-it("uses calculated bars on both directions and a separate titled sheet for every stiffener", () => {
+it("uses one complete coordinated sheet for the wall and every stiffener", () => {
   const r = compute(multi),
     plans = wallPlans(multi, r, meta);
-  expect(plans.map((p) => p.number)).toEqual([
-    "BA-VE",
-    "BA-V01",
-    "BA-V02",
-    "BA-V03",
-    "BA-V04",
-  ]);
+  expect(plans.map((p) => p.number)).toEqual(["BA-VE", "BA-VR02"]);
   for (const p of plans) {
     expect(p.width).toBe(297);
     expect(p.height).toBe(210);
@@ -44,10 +40,10 @@ it("uses calculated bars on both directions and a separate titled sheet for ever
       .filter((i) => i.kind === "text")
       .map((i) => i.text)
       .join(" ");
-    expect(text).toContain(`HA${r.reinforcement.phi_mm} /`);
-    expect(text).toContain(`HA${r.reinforcement.horizontalPhi_mm} /`);
+    expect(text).toContain(`HA${r.reinforcement.phi_mm}`);
+    expect(text).toContain(`HA${r.reinforcement.horizontalPhi_mm}`);
     expect(text).toContain(meta.project);
-    expect(text).toContain("Ancrages et recouvrements à détailler");
+    expect(text).toContain("Dispositions à confirmer avant exécution");
     expect(text).not.toMatch(/ST 20|4.*HA10|2.*HA10|ligatures.*15 cm/);
     for (const item of p.items) {
       const points =
@@ -148,7 +144,7 @@ for (const [file, n] of [
     const rects = wallPlanRectangles(m),
       r = compute(m),
       plans = wallPlans(m, r, meta);
-    expect(plans).toHaveLength(n + 2);
+    expect(plans).toHaveLength(1);
     expect(plans[0].number).toBe("BA-VE");
     if (n === 1) {
       expect(rects[1].y).toBe(-0.8);
@@ -163,18 +159,37 @@ for (const [file, n] of [
         .filter((v) => v.kind === "text")
         .map((v) => v.text)
         .join(" ");
-    expect(labels).toContain("1:25");
+    expect(labels).toContain("sans échelle");
     expect(labels).toContain("R1");
     if (n === 2) {
       expect(labels).toContain("R2");
-      expect(labels).toContain("3,6 m libres");
-      expect(labels).toContain("1,4 m libres");
     }
     expect(
       plan.items.filter((v) => v.kind === "circle" && v.layer === "STEEL")
         .length,
-    ).toBeGreaterThan(45);
-    expect(
-      plan.items.filter((v) => v.kind === "line" && v.layer === "COMPRESSION"),
-    ).toHaveLength((n + 1) * 2);
+    ).toBeGreaterThan(20);
+    for (const title of [
+      "VOILE PRINCIPAL",
+      "PAR RAIDISSEUR",
+      "COUPE HORIZONTALE",
+    ])
+      expect(labels).toContain(title);
+    const cage = wallReinforcementModel(m, r);
+    for (let i = 1; i <= n; i++)
+      expect(cage.steel.some((p) => p.mark === `R${i}V`)).toBe(true);
+    expect(cage.steel.some((p) => p.mark === "U")).toBe(true);
+    expect(cage.steel.some((p) => p.mark === "L")).toBe(true);
+    expect(cage.steel.filter((p) => p.mark === "VJ").every((p) => p.dash)).toBe(
+      true,
+    );
   });
+
+it("places transverse ties on real vertical bars while respecting their maximum pitch", () => {
+  const bars = wallBarPositions(3.73, 0.039, 0.2),
+    ties = wallTiePositions(3.73, 0.039, 0.2, 0.5);
+  for (const x of ties) expect(bars).toContain(x);
+  for (let i = 1; i < ties.length; i++)
+    expect(ties[i] - ties[i - 1]).toBeLessThanOrEqual(0.5);
+  expect(ties[0]).toBe(bars[0]);
+  expect(ties.at(-1)).toBe(bars.at(-1));
+});

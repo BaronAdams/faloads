@@ -1,0 +1,35 @@
+{
+  "kind": "rc-wall",
+  "geometry": {
+    "length_m": 4,
+    "thickness_m": 0.25,
+    "height_m": 3,
+    "support": "two",
+    "returnsConfirmed": false,
+    "openings": false,
+    "secondOrder": "courbure",
+    "phi_ef": 1.5,
+    "stiffenerLoadsConfirmed": true,
+    "stiffenerMomentReference": "wall",
+    "stiffeners": []
+  },
+  "materials": {
+    "fck": 25,
+    "fyk": 500
+  },
+  "loads": {
+    "NEd_kN": -10000,
+    "MEd_in_kNm": 150,
+    "MEd_out_kNm": 10,
+    "VEd_kN": 40
+  },
+  "detailing": {
+    "cnom_mm": 40,
+    "dg_mm": 20,
+    "diameters_mm": [
+      25
+    ],
+    "horizontalPhi_mm": 16,
+    "linkPhi_mm": 6
+  }
+}

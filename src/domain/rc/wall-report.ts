@@ -1,3 +1,7 @@
+import { calculatedSpacingCm } from "./reinforcement-spacing";
+import { wallGeometrySvg } from "./wall-geometry";
+import { wallTransverseDetail } from "./wall-plans";
+import { transverseRules } from "./transverse-details";
 import type { Project } from "@/lib/storage";
 import type { RCResult } from "@/lib/rc-engine";
 import type {
@@ -116,8 +120,11 @@ export function buildWallReport(
     ),
   ]);
   const modelSection = sections.find((v) => v.id === "model");
-  if (wall && r.geometry.section)
-    modelSection?.blocks.unshift(...wallStiffeningBlocks(m, r));
+  if (wall) {
+    modelSection?.blocks.unshift({ kind: "svg", svg: wallGeometrySvg(m) });
+    if (r.geometry.section)
+      modelSection?.blocks.push(...wallStiffeningBlocks(m, r));
+  }
   modelSection?.blocks.push(
     table(
       ["Enrobage nominal · mm", "Tolérance Δcdev · mm", "Granulat dg · mm"],
@@ -261,14 +268,14 @@ export function buildWallReport(
             s.As_calculated_cm2_m,
             s.As_required_cm2_m,
             s.As_total_cm2_m,
-            `HA${s.phi_mm} / ${f(s.spacing_cm)} cm par face`,
+            `HA${s.phi_mm} / ${calculatedSpacingCm(s.spacing_cm)} cm par face`,
           ],
           [
             "Horizontales, par face · cm²/m",
             "—",
             "—",
             s.Ash_face_cm2_m,
-            `HA${s.horizontalPhi_mm} / ${f(s.horizontalSpacing_cm)} cm`,
+            `HA${s.horizontalPhi_mm} / ${calculatedSpacingCm(s.horizontalSpacing_cm)} cm`,
           ],
         ],
       ),
@@ -285,6 +292,51 @@ export function buildWallReport(
         ],
       ),
     ]);
+    const transverse = wallTransverseDetail(m, r),
+      links = transverseRules(transverse);
+    sections
+      .find((v) => v.id === "reinforcement")
+      ?.blocks.push(
+        table(
+          ["Disposition de maintien", "Valeur retenue", "Condition"],
+          [
+            [
+              "Cavaliers en U aux rives",
+              `HA${s.horizontalPhi_mm} ; retour ≥ ${f(links.returnLength)} m`,
+              "Aux niveaux des horizontales ; ancrages à coordonner",
+            ],
+            [
+              "Épingles entre nappes",
+              transverse.required
+                ? `HA${links.phi} ; maillage ≤ ${f(100 * links.sx)} × ${f(100 * links.sy)} cm`
+                : "Dispense en zone courante",
+              transverse.required
+                ? `Densité proposée ${f(links.density)} /m² ; ancrages à justifier`
+                : "φv ≤ 16 mm et cnom > 2φv",
+            ],
+            [
+              "Cadres",
+              transverse.dense
+                ? `HA${links.phi} ; pas ≤ ${f(100 * links.sy)} cm`
+                : "Non requis par le critère As,v > 0,02Ac",
+              "Maintien latéral des barres comprimées",
+            ],
+            [
+              "Ligatures",
+              "Croisements nécessaires au maintien des nappes",
+              "Aucune résistance structurelle créditée",
+            ],
+            [
+              "Cavaliers en V aux jonctions",
+              "Repère VJ sur les plans",
+              "Efforts, diamètre et ancrages du nœud à justifier",
+            ],
+          ],
+        ),
+        text(
+          `Les axes des barres principales tiennent compte de ${f(s.linkOffset_mm ?? 0)} mm supplémentaires lorsqu’un maintien transversal est nécessaire. Les armatures de maintien figurent dans les plaques de répartition et la coupe horizontale de repérage, avec leurs limites de mise en place.`,
+        ),
+      );
     if (full("reinforcement")) {
       const target = sections.find((v) => v.id === "reinforcement");
       const governing = r.strips.reduce((a: any, b: any) =>

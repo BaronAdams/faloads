@@ -7,6 +7,7 @@ import { isRCModel } from "@/domain/rc/model";
 import { isFoundationStudy } from "@/domain/predim";
 import { DesktopMenu } from "@/components/desktop-menu";
 import { NewStudyDialog } from "@/components/new-study-dialog";
+import { ProjectIconPalette } from "@/components/project-icon-palette";
 import { ProjectGuide } from "@/components/project-guide";
 import { useEffect } from "react";
 import {
@@ -52,6 +53,7 @@ const navigation = [
 export default function App() {
   return (
     <HashRouter>
+      <ProjectIconPalette />
       <Shell />
     </HashRouter>
   );

@@ -1,13 +1,31 @@
+import { distributionSpacing, spacingNumber } from "./reinforcement-spacing";
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
-import { drawing, scaleFor, type PlanMetadata, type RCPlan } from "./plans";
-import { wallTopPlan } from "./wall-top-plan";
+import type { PlanMetadata, RCPlan } from "./plans";
+import {
+  transverseRules,
+  drawU,
+  drawPin,
+  drawTieWire,
+  type TransverseDetail,
+} from "./transverse-details";
+import {
+  barDistribution,
+  distributionPlate,
+  planNumber as f,
+  schematicSheet,
+  type Pen,
+} from "./distribution-plan";
+import {
+  addPath,
+  pinPoints,
+  tieWire,
+  uPoints,
+  type OrthographicModel,
+  type Point3,
+} from "./orthographic-plan";
 
 type Rect = { x: number; y: number; w: number; h: number };
-type D = ReturnType<typeof drawing>;
-const f = (v: number) => Number(v.toFixed(3)).toLocaleString("fr-FR");
-const vertical = "STEEL",
-  horizontal = "COMPRESSION";
 export function wallPlanRectangles(m: RCWallModel): Rect[] {
   const g = m.geometry,
     t = g.thickness_m;
@@ -101,6 +119,7 @@ export function wallPlanReinforcement(
   max = 128,
 ) {
   const s = r.reinforcement;
+  c += (s.linkOffset_mm ?? 0) / 1000;
   const dots = new Map<string, [number, number]>(),
     lines: [number, number][][] = [];
   rects.forEach((rect, i) => {
@@ -134,306 +153,362 @@ export function wallPlanReinforcement(
   });
   return { vertical: [...dots.values()], horizontal: lines };
 }
-function vdim(d: D, x: number, y: number, h: number, label: string) {
-  d.line(
-    [
-      [x, y],
-      [x, y + h],
-    ],
-    "DIMENSIONS",
-  );
-  for (const yy of [y, y + h])
-    d.line(
-      [
-        [x - 1.5, yy],
-        [x + 1.5, yy],
-      ],
-      "DIMENSIONS",
-    );
-  d.text(x - 2, y + h / 2, label, 2.3, undefined, "right");
+export function wallTiePositions(
+  length: number,
+  axis: number,
+  barSpacing: number,
+  maximumPitch: number,
+) {
+  const bars = wallBarPositions(length, axis, barSpacing);
+  const pitch = bars.length > 1 ? bars[1] - bars[0] : maximumPitch;
+  const every = Math.max(1, Math.floor((maximumPitch + 1e-10) / pitch));
+  return bars.filter((_, i) => i % every === 0 || i === bars.length - 1);
 }
-function tag(d: D, x: number, y: number, label: string) {
-  d.circle(x, y, 2.4, "TEXT");
-  d.text(x, y, label, 2.2, undefined, "center");
-}
-function elevation(
-  d: D,
+
+export function wallTransverseDetail(
   m: RCWallModel,
   r: RCResult,
-  length: number,
-  prefix: string,
-) {
-  const H = m.geometry.height_m,
-    cnom = m.detailing.cnom_mm / 1000,
+): TransverseDetail {
+  const s = r.reinforcement;
+  return {
+    phi: s.linkPhi_mm ?? m.detailing.linkPhi_mm,
+    verticalPhi: s.phi_mm,
+    horizontalPhi: s.horizontalPhi_mm,
+    required: s.linksRequired,
+    dense:
+      s.As_total_cm2_m >
+      0.02 * (s.thickness_min_m ?? m.geometry.thickness_m) * 1e4,
+    thickness: s.thickness_min_m ?? m.geometry.thickness_m,
+    cover: m.detailing.cnom_mm,
+    verticalSpacing: s.spacing_cm / 100,
+    horizontalSpacing: s.horizontalSpacing_cm / 100,
+    fck: m.materials.fck,
+    fyk: m.materials.fyk,
+  };
+}
+/** Complete physical cage, shared by all three projections (including every stiffener). */
+export function wallReinforcementModel(
+  m: RCWallModel,
+  r: RCResult,
+): OrthographicModel {
+  const rects = wallPlanRectangles(m),
+    H = m.geometry.height_m,
     s = r.reinforcement;
-  const ratio = Math.max(scaleFor(length * 1000, 140), scaleFor(H * 1000, 66));
-  const w = (length * 1000) / ratio,
-    h = (H * 1000) / ratio,
-    x = 25 + (140 - w) / 2,
-    y = 42 + (66 - h) / 2;
-  d.text(15, 30, `${prefix} · ÉLÉVATION DES NAPPES`, 3.1);
-  d.text(15, 35, `Deux parements identiques · échelle 1:${ratio}`, 2.3);
-  d.rect(x, y, w, h);
-  const a = cnom + s.phi_mm / 2000;
-  for (const xx of sampled(wallBarPositions(length, a, s.spacing_cm / 100)))
-    d.line(
-      [
-        [x + (xx * 1000) / ratio, y + (cnom * 1000) / ratio],
-        [x + (xx * 1000) / ratio, y + h - (cnom * 1000) / ratio],
-      ],
-      vertical,
-    );
-  for (const yy of sampled(
-    wallBarPositions(
-      H,
-      cnom + s.horizontalPhi_mm / 2000,
+  const spec = wallTransverseDetail(m, r),
+    rule = transverseRules(spec);
+  const c = (m.detailing.cnom_mm + (s.linkOffset_mm ?? 0)) / 1000;
+  const av = c + s.phi_mm / 2000,
+    ah = c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000;
+  const model: OrthographicModel = {
+    bounds: {
+      length: m.geometry.length_m,
+      ymin: Math.min(...rects.map((q) => q.y)),
+      ymax: Math.max(...rects.map((q) => q.y + q.h)),
+      height: H,
+    },
+    concrete: [],
+    steel: [],
+  };
+  const boundary = wallPlanBoundary(rects);
+  const corners = new Map<
+    string,
+    { point: number[]; directions: Set<string> }
+  >();
+  for (const edge of boundary) {
+    for (const z of [0, H])
+      model.concrete.push(edge.map(([x, y]) => [x, y, z]));
+    for (const [x, y] of edge) {
+      const key = `${x},${y}`,
+        entry = corners.get(key) ?? {
+          point: [x, y],
+          directions: new Set<string>(),
+        };
+      entry.directions.add(edge[0][0] === edge[1][0] ? "y" : "x");
+      corners.set(key, entry);
+    }
+  }
+  for (const {
+    point: [x, y],
+    directions,
+  } of corners.values())
+    if (directions.size > 1)
+      model.concrete.push([
+        [x, y, 0],
+        [x, y, H],
+      ]);
+  model.labels = rects
+    .slice(1)
+    .map((q, i) => ({ at: [q.x, q.y + q.h, 0] as Point3, text: `R${i + 1}` }));
+  rects.forEach((q, i) => {
+    const alongX = i === 0,
+      length = alongX ? q.w : q.h,
+      thickness = alongX ? q.h : q.w;
+    const pos = (u: number, v: number, z: number): Point3 =>
+      alongX ? [q.x + u, q.y + v, z] : [q.x + v, q.y + u, z];
+    const tangent: Point3 = alongX ? [1, 0, 0] : [0, 1, 0];
+    const normal: Point3 = alongX ? [0, 1, 0] : [1, 0, 0];
+    const bars = wallBarPositions(length, av, s.spacing_cm / 100);
+    const levels = wallBarPositions(H, ah, s.horizontalSpacing_cm / 100);
+    for (const u of bars)
+      for (const v of [av, thickness - av])
+        addPath(
+          model,
+          i === 0 ? "V" : `R${i}V`,
+          [pos(u, v, c), pos(u, v, H - c)],
+          "STEEL",
+          s.phi_mm,
+        );
+    for (const z of levels)
+      for (const v of [ah, thickness - ah]) {
+        addPath(
+          model,
+          i === 0 ? "H" : `R${i}H`,
+          [pos(c, v, z), pos(length - c, v, z)],
+          "COMPRESSION",
+          s.horizontalPhi_mm,
+        );
+        // Wires are located on real intersections, never on a free decorative grid.
+        bars
+          .filter(
+            (_, j) =>
+              j % Math.max(1, Math.floor(0.5 / (s.spacing_cm / 100))) === 0,
+          )
+          .forEach((u) => tieWire(model, pos(u, v, z), tangent));
+      }
+    for (const z of levels)
+      for (const end of [false, true]) {
+        const a = c + s.horizontalPhi_mm / 2000;
+        const run = Math.min(rule.returnLength, Math.max(0.01, length - 2 * c));
+        addPath(
+          model,
+          "U",
+          uPoints(
+            pos(end ? length - a : a, thickness / 2, z),
+            tangent.map((v) => v * (end ? -1 : 1)) as Point3,
+            normal,
+            Math.max(0.01, thickness - 2 * ah),
+            run,
+          ),
+          "STIRRUPS",
+          s.horizontalPhi_mm,
+          !rule.fitting || run < rule.returnLength,
+        );
+      }
+    // Pin rows use actual horizontal bar levels unless a dense zone needs a closer pitch.
+    const zlevels =
+      levels.length > 1 && levels[1] - levels[0] <= rule.sy + 1e-9
+        ? levels.filter(
+            (_, j) =>
+              j %
+                Math.max(
+                  1,
+                  Math.floor(rule.sy / (levels[1] - levels[0]) + 1e-9),
+                ) ===
+              0,
+          )
+        : wallBarPositions(H, ah, rule.sy);
+    if (spec.required)
+      for (const z of zlevels)
+        for (const u of wallTiePositions(
+          length,
+          av,
+          s.spacing_cm / 100,
+          rule.sx,
+        ))
+          addPath(
+            model,
+            "E",
+            pinPoints(
+              pos(u, av, z),
+              pos(u, thickness - av, z),
+              tangent,
+              rule.phi,
+            ),
+            "STIRRUPS",
+            rule.phi,
+            !rule.fitting,
+          );
+    if (spec.dense)
+      for (const z of zlevels) {
+        const points = [
+          pos(c, c, z),
+          pos(length - c, c, z),
+          pos(length - c, thickness - c, z),
+          pos(c, thickness - c, z),
+          pos(c, c, z),
+        ];
+        addPath(model, "C", points, "STIRRUPS", rule.phi, !rule.fitting);
+      }
+    if (i > 0)
+      for (const z of levels) {
+        // Joint position only: no credited force, diameter or verified anchorage.
+        addPath(
+          model,
+          "VJ",
+          [
+            [q.x + c, -m.geometry.thickness_m / 2 + c, z],
+            [q.x + q.w / 2, 0, z],
+            [q.x + q.w - c, m.geometry.thickness_m / 2 - c, z],
+          ],
+          "STIRRUPS",
+          6,
+          true,
+        );
+      }
+  });
+  return model;
+}
+export function wallDistributionGroups(m: RCWallModel, r: RCResult) {
+  const s = r.reinforcement,
+    c = (m.detailing.cnom_mm + (s.linkOffset_mm ?? 0)) / 1000;
+  const make = (
+    length: number,
+    thickness: number,
+    height: number,
+    joint?: number,
+  ) => ({
+    length,
+    thickness,
+    height,
+    joint,
+    vertical: barDistribution(length, c + s.phi_mm / 2000, s.spacing_cm / 100),
+    horizontal: barDistribution(
+      height,
+      c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000,
       s.horizontalSpacing_cm / 100,
     ),
-  ))
-    d.line(
-      [
-        [x + (cnom * 1000) / ratio, y + h - (yy * 1000) / ratio],
-        [x + w - (cnom * 1000) / ratio, y + h - (yy * 1000) / ratio],
-      ],
-      horizontal,
-    );
-  d.dim(x, x + w, 117, `${f(length)} m`);
-  vdim(d, 20, y, h, `${f(H)} m`);
-  // The cut lies at a generic level; horizontal bars are projected onto A–A.
-  d.line(
-    [
-      [x - 3, y + h * 0.55],
-      [x + w + 3, y + h * 0.55],
-    ],
-    "DIMENSIONS",
-    true,
-  );
-  tag(d, x - 5, y + h * 0.55, "A");
-  tag(d, x + w + 5, y + h * 0.55, "A");
-  if (prefix === "V")
-    for (const [i, st] of (m.geometry.stiffeners ?? []).entries()) {
-      const xx = x + ((st.position_m + st.thickness_m / 2) * 1000) / ratio;
+  });
+  const groups: { ids: number[]; part: ReturnType<typeof make> }[] = [];
+  const keys = new Map<string, number>();
+  for (const [i, st] of (m.geometry.stiffeners ?? []).entries()) {
+    const joint =
+      st.side === "both"
+        ? st.length_m / 2
+        : st.side === "A"
+          ? m.geometry.thickness_m / 2
+          : st.length_m - m.geometry.thickness_m / 2;
+    const part = make(st.length_m, st.thickness_m, st.height_m, joint),
+      key = JSON.stringify(part);
+    const index = keys.get(key);
+    if (index === undefined) {
+      keys.set(key, groups.length);
+      groups.push({ ids: [i + 1], part });
+    } else groups[index].ids.push(i + 1);
+  }
+  return {
+    main: make(
+      m.geometry.length_m,
+      m.geometry.thickness_m,
+      m.geometry.height_m,
+    ),
+    groups,
+  };
+}
+function wallLocationPlan(d: Pen, m: RCWallModel, r: RCResult) {
+  const rects = wallPlanRectangles(m),
+    L = m.geometry.length_m,
+    minY = Math.min(...rects.map((q) => q.y)),
+    maxY = Math.max(...rects.map((q) => q.y + q.h));
+  const cuts = [
+    ...new Set([0, L, ...rects.slice(1).flatMap((q) => [q.x, q.x + q.w])]),
+  ].sort((a, b) => a - b);
+  const weights = cuts.slice(1).map((v, i) => Math.sqrt(v - cuts[i]));
+  const total = weights.reduce((a, b) => a + b, 0),
+    widths = weights.map((w) => 2 + ((160 - 2 * weights.length) * w) / total);
+  const xx = (v: number) => {
+    let at = 25;
+    for (let i = 0; i < widths.length; i++) {
+      if (v <= cuts[i + 1] + 1e-9)
+        return at + (widths[i] * (v - cuts[i])) / (cuts[i + 1] - cuts[i]);
+      at += widths[i];
+    }
+    return 185;
+  };
+  const p = ([x, y]: number[]): [number, number] => [
+    xx(x),
+    128 + ((y - minY) / (maxY - minY)) * 34,
+  ];
+  d.text(18, 118, "COUPE HORIZONTALE · repérage des nappes et jonctions", 3);
+  for (const edge of wallPlanBoundary(rects)) d.line(edge.map(p));
+  const steel = wallPlanReinforcement(rects, r, m.detailing.cnom_mm / 1000, 8);
+  for (const xy of steel.vertical) {
+    const q = p(xy);
+    d.circle(q[0], q[1], 0.35, "STEEL");
+  }
+  for (const line of steel.horizontal) d.line(line.map(p), "COMPRESSION");
+  const spec = wallTransverseDetail(m, r),
+    rule = transverseRules(spec),
+    s = r.reinforcement,
+    c = (m.detailing.cnom_mm + (s.linkOffset_mm ?? 0)) / 1000;
+  rects.forEach((q, i) => {
+    const along = i === 0,
+      len = along ? q.w : q.h,
+      thick = along ? q.h : q.w;
+    const at = (u: number, v: number) =>
+      p(along ? [q.x + u, q.y + v] : [q.x + v, q.y + u]);
+    const ah = c + s.phi_mm / 1000 + s.horizontalPhi_mm / 2000;
+    for (const end of [false, true]) {
+      const a = c + s.horizontalPhi_mm / 2000,
+        center = at(end ? len - a : a, thick / 2),
+        to = at(end ? len - a - 0.05 : a + 0.05, thick / 2),
+        v1 = at(end ? len - a : a, ah),
+        v2 = at(end ? len - a : a, thick - ah);
+      const run = Math.min(rule.returnLength, Math.max(0.01, len - 2 * c)),
+        tail = at(end ? len - a - run : a + run, thick / 2);
+      drawU(
+        d,
+        center[0],
+        center[1],
+        Math.hypot(v2[0] - v1[0], v2[1] - v1[1]),
+        Math.hypot(tail[0] - center[0], tail[1] - center[1]),
+        Math.atan2(to[1] - center[1], to[0] - center[0]),
+        !rule.fitting || run < rule.returnLength,
+      );
+    }
+    for (const u of [len * 0.25, len * 0.75]) {
+      const a = at(u, ah),
+        b = at(u, thick - ah);
+      if (spec.required)
+        drawPin(
+          d,
+          (a[0] + b[0]) / 2,
+          (a[1] + b[1]) / 2,
+          Math.hypot(a[0] - b[0], a[1] - b[1]),
+          along ? 0 : Math.PI / 2,
+        );
+      drawTieWire(d, a[0], a[1]);
+    }
+    if (spec.dense)
       d.line(
         [
-          [xx, y],
-          [xx, y + h],
+          at(c, c),
+          at(len - c, c),
+          at(len - c, thick - c),
+          at(c, thick - c),
+          at(c, c),
         ],
-        "DIMENSIONS",
+        "STIRRUPS",
+      );
+    if (i > 0) {
+      const v = p([q.x + q.w / 2, 0]);
+      d.text(v[0], i % 2 ? 126 : 123, `R${i}`, 2.6, undefined, "center");
+      d.line(
+        [
+          [v[0] - 1, v[1] - 1],
+          [v[0], v[1] + 1],
+          [v[0] + 1, v[1] - 1],
+        ],
+        "STIRRUPS",
         true,
       );
     }
-  return ratio;
-}
-function section(
-  d: D,
-  m: RCWallModel,
-  r: RCResult,
-  index: number,
-  rects: Rect[],
-) {
-  const g = m.geometry,
-    st = index < 0 ? undefined : g.stiffeners![index],
-    s = r.reinforcement,
-    c = m.detailing.cnom_mm / 1000;
-  const length = st?.length_m ?? g.length_m,
-    thickness = st?.thickness_m ?? g.thickness_m;
-  const minY = Math.min(...rects.map((v) => v.y)),
-    maxY = Math.max(...rects.map((v) => v.y + v.h));
-  const ratio = Math.max(
-    scaleFor(length * 1000, 140),
-    scaleFor((maxY - minY) * 1000, 24),
-  );
-  const x = 25 + (140 - (length * 1000) / ratio) / 2,
-    y = 141 + (24 - ((maxY - minY) * 1000) / ratio) / 2 - (minY * 1000) / ratio;
-  const p = ([xx, yy]: number[]): [number, number] => [
-    x + (xx * 1000) / ratio,
-    y + (yy * 1000) / ratio,
-  ];
-  d.text(15, 132, `A–A · COUPE HORIZONTALE · 1:${ratio}`, 3.1);
+  });
   d.text(
-    15,
-    137,
-    st
-      ? "Jonction pointillée · horizontales en projection"
-      : "Verticales en section · horizontales en projection",
-    2.2,
+    18,
+    170,
+    `L = ${f(L)} m · axes X schématiques · symboles de répétition ; effectifs dans les flèches.`,
+    2.5,
   );
-  for (const edge of wallPlanBoundary(rects)) d.line(edge.map(p));
-  const steel = wallPlanReinforcement(rects, r, c, 48);
-  for (const line of steel.horizontal) d.line(line.map(p), horizontal);
-  for (const point of steel.vertical) {
-    const at = p(point);
-    d.circle(at[0], at[1], 0.45, vertical);
-  }
-  d.dim(x, x + (length * 1000) / ratio, 171, `${f(length)} m`);
-  if (index < 0) {
-    const labels = (g.stiffeners ?? [])
-      .map((rr, i) => ({
-        name: `R${i + 1}`,
-        target: x + ((rr.position_m + rr.thickness_m / 2) * 1000) / ratio,
-        top: y + (rects[i + 1].y * 1000) / ratio,
-      }))
-      .sort((a, b) => a.target - b.target);
-    const positions: number[] = [];
-    labels.forEach((label, i) =>
-      positions.push(Math.max(label.target, i ? positions[i - 1] + 9 : 16)),
-    );
-    for (let i = positions.length - 1; i >= 0; i--)
-      positions[i] = Math.min(
-        positions[i],
-        i === positions.length - 1 ? 173 : positions[i + 1] - 9,
-      );
-    labels.forEach((label, i) => {
-      d.text(positions[i], 140, label.name, 2.2, undefined, "center");
-      d.line(
-        [
-          [positions[i], 142],
-          [label.target, label.top],
-        ],
-        "DIMENSIONS",
-      );
-    });
-  }
-  const intervals =
-    index < 0
-      ? (g.stiffeners ?? []).map((rr) => [
-          rr.position_m,
-          rr.position_m + rr.thickness_m,
-        ])
-      : [];
-  const bounds = [0, ...intervals.sort((a, b) => a[0] - b[0]).flat(), length];
-  const gaps = [];
-  for (let i = 0; i < bounds.length; i += 2)
-    if (bounds[i + 1] - bounds[i] > 0.1) gaps.push([bounds[i], bounds[i + 1]]);
-  const gap = gaps.sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
-  if (gap) {
-    const [bx, by] = p([(gap[0] + gap[1]) / 2, -thickness / 2]);
-    d.line(
-      [
-        [bx, by],
-        [bx, by - 2],
-      ],
-      "DIMENSIONS",
-    );
-    tag(d, bx, by - 4, "B");
-  }
-  for (const end of [0, length]) {
-    const [jx, jy] = p([end, 0]);
-    d.text(
-      jx + (end ? 3 : -3),
-      jy,
-      "J",
-      2.2,
-      undefined,
-      end ? "left" : "right",
-    );
-  }
-  if (index >= 0 && st) {
-    const at =
-      st.side === "both"
-        ? st.length_m / 2 - g.thickness_m / 2
-        : st.side === "A"
-          ? 0
-          : st.length_m - g.thickness_m;
-    const [xx, yy] = p([at, -thickness / 2]);
-    d.line(
-      [
-        [xx, yy - 3],
-        [xx, yy + (thickness * 1000) / ratio + 3],
-      ],
-      "DIMENSIONS",
-      true,
-    );
-    d.line(
-      [
-        [xx + (g.thickness_m * 1000) / ratio, yy - 3],
-        [
-          xx + (g.thickness_m * 1000) / ratio,
-          yy + (thickness * 1000) / ratio + 3,
-        ],
-      ],
-      "DIMENSIONS",
-      true,
-    );
-  }
-  return ratio;
-}
-function notesAndDetail(
-  d: D,
-  m: RCWallModel,
-  r: RCResult,
-  id: string,
-  t: number,
-) {
-  const s = r.reinforcement,
-    c = m.detailing.cnom_mm;
-  d.text(186, 30, "REPÈRES · CHAQUE PAREMENT", 3.1);
-  for (const [j, label, phi, spacing] of [
-    [0, "V", s.phi_mm, s.spacing_cm],
-    [1, "H", s.horizontalPhi_mm, s.horizontalSpacing_cm],
-  ] as const) {
-    const y = 42 + j * 7;
-    d.text(186, y, id === "V" ? `${label}1` : `${id}-${label}1`, 2.6);
-    d.text(209, y, label === "V" ? "Verticales" : "Horizontales", 2.3);
-    d.text(241, y, `HA${phi} / ${f(spacing)} cm`, 2.5);
-  }
-  d.text(186, 60, `Aciers verticaux : ${f(s.As_face_cm2_m)} cm²/m/face`, 2.2);
-  d.text(
-    186,
-    66,
-    `Aciers horizontaux : ${f(s.Ash_face_cm2_m)} cm²/m/face`,
-    2.2,
-  );
-  d.text(186, 73, `Enrobage nominal : ${f(c)} mm`, 2.4);
-  d.text(
-    186,
-    79,
-    `Béton C${f(m.materials.fck)} · acier ${f(m.materials.fyk)} MPa`,
-    2.3,
-  );
-  d.text(186, 91, "DÉTAIL B · COUCHES V/H", 3.1);
-  const ratio = Math.max(10, scaleFor(t * 1000, 23)),
-    len = 0.6,
-    x = 203,
-    y = 102,
-    w = (len * 1000) / ratio,
-    h = (t * 1000) / ratio;
-  d.text(186, 97, `Coupe locale · échelle 1:${ratio}`, 2.2);
-  d.rect(x, y, w, h);
-  const av = (c + s.phi_mm / 2) / ratio,
-    ah = (c + s.phi_mm + s.horizontalPhi_mm / 2) / ratio;
-  for (const yy of [y + av, y + h - av])
-    for (const xx of sampled(
-      wallBarPositions(len, (c + s.phi_mm / 2) / 1000, s.spacing_cm / 100),
-      8,
-    ))
-      d.circle(x + (xx * 1000) / ratio, yy, 0.65, vertical);
-  for (const yy of [y + ah, y + h - ah])
-    d.line(
-      [
-        [x + c / ratio, yy],
-        [x + w - c / ratio, yy],
-      ],
-      horizontal,
-    );
-  d.text(186, 130, `Épaisseur : ${f(t)} m`, 2.3);
-  d.text(186, 136, "Rouge : V près des parements", 2.3);
-  d.text(186, 142, "Bleu : H à l’intérieur des verticales", 2.3);
-  d.text(186, 148, "RIVES ET JONCTIONS J", 3.1);
-  // A U is deliberately unnumbered: no uncalculated bar diameter/anchorage claimed.
-  d.line(
-    [
-      [187, 157],
-      [187, 154],
-      [199, 154],
-      [199, 157],
-    ],
-    "STIRRUPS",
-    true,
-  );
-  d.text(204, 155, "J · renforts / ligatures à justifier", 2.2);
-  d.text(186, 162, "Ancrages et recouvrements à détailler.", 2.2);
-  d.text(186, 168, "Répétition schématique des aciers.", 2.2);
 }
 export function wallPlans(
   m: RCWallModel,
@@ -442,51 +517,127 @@ export function wallPlans(
 ): RCPlan[] {
   if (r.kind !== "rc-wall" || !r.reinforcement)
     throw Error("Calcul de voile actualisé nécessaire pour établir le plan.");
-  const all = wallPlanRectangles(m),
-    g = m.geometry;
-  const result: RCPlan[] = g.stiffeners?.length
-    ? [
-        wallTopPlan(m, r, meta, {
-          rects: all,
-          boundary: wallPlanBoundary(all),
-          steel: wallPlanReinforcement(all, r, m.detailing.cnom_mm / 1000),
-        }),
-      ]
-    : [];
-  for (let i = -1; i < (g.stiffeners?.length ?? 0); i++) {
-    const st = i < 0 ? undefined : g.stiffeners![i],
-      id = st ? `R${i + 1}` : "V";
-    const d = drawing(
-      st
-        ? `Raidisseur ${id} — plan de ferraillage`
-        : "Voile — plan de ferraillage",
-      `BA-V${String(i + 2).padStart(2, "0")}`,
-      "voir les vues",
+  const s = r.reinforcement,
+    spec = wallTransverseDetail(m, r),
+    rule = transverseRules(spec),
+    data = wallDistributionGroups(m, r),
+    hasGroups = data.groups.length > 0;
+  const names = (ids: number[]) =>
+    ids.length > 4
+      ? `Groupe R${ids[0]} (×${ids.length})`
+      : ids.map((i) => `R${i}`).join(", ");
+  const paint = (
+    d: Pen,
+    part: typeof data.main,
+    title: string,
+    x: number,
+    width: number,
+  ) =>
+    distributionPlate(d, {
+      title,
+      length: part.length,
+      height: part.height,
+      x,
+      y: 44,
+      width,
+      heightOnPaper: 50,
+      joint: part.joint,
+      rows: [
+        {
+          z: part.height / 2,
+          upper: `V · ${2 * part.vertical.count} HA${s.phi_mm} au total (${part.vertical.count}/face)`,
+          lower: `${distributionSpacing(part.vertical).text} par face`,
+        },
+      ],
+      horizontal: `H · ${part.horizontal.count} lits HA${s.horizontalPhi_mm}/face · ${distributionSpacing(part.horizontal).text}`,
+      pins: spec.required,
+      dense: spec.dense,
+    });
+  const d = schematicSheet(
+    "Voile et raidisseurs · répartition des armatures",
+    hasGroups ? "BA-VE" : "BA-V01",
+    meta,
+  );
+  paint(d, data.main, "VOILE PRINCIPAL", 30, 116);
+  if (hasGroups)
+    paint(
+      d,
+      data.groups[0].part,
+      names(data.groups[0].ids) + " · PAR RAIDISSEUR",
+      178,
+      104,
+    );
+  d.text(
+    18,
+    106,
+    "V : barres verticales · H : lits horizontaux · flèches perpendiculaires aux aciers.",
+    2.5,
+  );
+  wallLocationPlan(d, m, r);
+  const legend = [
+    "V / H · quantités par élément indiqué",
+    "H · lits filants, par face",
+    "Pas : maximum (≤) ou valeur arrondie (≈)",
+    `U · rives HA${s.horizontalPhi_mm} · retours ≥ ${f(rule.returnLength)} m`,
+    spec.required
+      ? `E · HA${rule.phi} · x ≤ ${spacingNumber(rule.sx * 100)} cm`
+      : "E · épingles courantes dispensées",
+    ...(spec.required
+      ? [`E · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`]
+      : []),
+    ...(spec.dense
+      ? [
+          `C · HA${rule.phi} · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`,
+        ]
+      : []),
+    "L · ligatures aux croisements",
+    "VJ · jonctions en pointillé à justifier",
+    `Enrobage extérieur : ${f(m.detailing.cnom_mm)} mm`,
+    "Débit / recouvrements à détailler",
+    ...data.groups
+      .slice(0, 1)
+      .map(
+        (g) =>
+          `${g.ids.map((i) => `R${i}`).join(", ")} · ${g.ids.length} élément(s) identique(s)`,
+      ),
+    ...(!rule.fitting ? ["Encombrement transversal à reprendre"] : []),
+  ];
+  legend.forEach((text, i) =>
+    d.text(
+      207,
+      121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
+      text,
+      2.5,
+    ),
+  );
+  const result = [d.plan];
+  for (let index = 1; index < data.groups.length; index++) {
+    const group = data.groups[index],
+      name = names(group.ids);
+    const sheet = schematicSheet(
+      `Raidisseurs ${name} · répartition des armatures`,
+      `BA-VR${String(index + 1).padStart(2, "0")}`,
       meta,
     );
-    const e = elevation(d, m, r, st?.length_m ?? g.length_m, id);
-    const a = section(
-      d,
-      m,
-      r,
-      i,
-      st
-        ? [{ x: 0, y: -st.thickness_m / 2, w: st.length_m, h: st.thickness_m }]
-        : all,
+    paint(sheet, group.part, `${name} · QUANTITÉS PAR RAIDISSEUR`, 30, 116);
+    sheet.text(
+      18,
+      106,
+      `${group.ids.length} élément(s) identique(s) · quantités et espacements par élément.`,
+      2.5,
     );
-    notesAndDetail(d, m, r, id, st?.thickness_m ?? g.thickness_m);
-    d.plan.scale = `élévation 1:${e} · A–A 1:${a}`;
-    for (const item of d.plan.items)
-      if (item.kind === "text" && item.text.startsWith("A4 paysage"))
-        item.text = `A4 paysage · 1:${e} / 1:${a}`;
-    if (st)
-      d.text(
-        15,
-        124,
-        `Début x = ${f(st.position_m)} m sur le voile ; longueur participante ; jonction physique à détailler.`,
-        2.1,
+    wallLocationPlan(sheet, m, r);
+    legend
+      .filter((text) => !text.includes("élément(s) identique(s)"))
+      .forEach((text, i) =>
+        sheet.text(
+          207,
+          121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
+          text,
+          2.5,
+        ),
       );
-    result.push(d.plan);
+    result.push(sheet.plan);
   }
   return result;
 }

@@ -97,13 +97,16 @@ def run(m):
     for phi in sorted(set(det['diameters_mm'])):
         if phi not in (8,10,12,14,16,20,25,32):continue
         if det['cnom_mm']<max(phi,det['horizontalPhi_mm'],10)+det.get('coverDev_mm',10):continue
-        a=(det['cnom_mm']+phi/2)/1000;d=tmin-a
-        # Horizontal bars behind vertical bars, vertical steel closest to face.
-        if 2*a>=tmin or tmin*1000-2*det['cnom_mm']-2*phi-det['horizontalPhi_mm']*2<max(20,det['dg_mm']+5):continue
+        pins_four=not (phi<=16 and det['cnom_mm']>2*phi)
+        link_phi=min(x for x in (6,8,10,12,14,16) if x>=max(det.get('linkPhi_mm',6),6,phi/4))
         for spacing in range(5,math.floor(min(40,3*tmin*100))+1):
             if spacing*10-phi<max(20,phi,det['dg_mm']+5):continue
             face=math.pi*phi**2/4/100*100/spacing;total=2*face
             if total<Asmin_m-1e-9 or total>Asmax_m+1e-9:continue
+            dense=total>.02*tmin*1e4
+            offset=link_phi if dense or pins_four else 0
+            a=(det['cnom_mm']+offset+phi/2)/1000
+            if 2*a>=tmin or tmin*1000-2*(det['cnom_mm']+offset)-2*phi-det['horizontalPhi_mm']*2<max(20,det['dg_mm']+5):continue
             evaluated=[];okay=True
             for s in strips:
                 Ni=s['NEd_kN'];width=s['width_m'];ts=s['thickness_m'];ls=s['l0_m'];lams=s['lambda_'];d=ts-a;area=face*width;M=s['M0Ed_kNm'];second=None
@@ -125,7 +128,7 @@ def run(m):
                     cap=dict(MRd_kNm=max(0,(area*fyd/10-abs(Ni)/2)*(ts-2*a)),steelOnly=True)
                     if area*fyd/10<force-1e-6:okay=False;break
                 evaluated.append(dict(**s,MEd_kNm=M,capacity=cap,second_order=second,d_m=d,dp_m=a))
-            if okay:choices.append(dict(phi_mm=phi,spacing_cm=spacing,As_face_cm2_m=face,As_total_cm2_m=total,strips=evaluated))
+            if okay:choices.append(dict(phi_mm=phi,spacing_cm=spacing,As_face_cm2_m=face,As_total_cm2_m=total,linkOffset_mm=offset,linkPhi_mm=link_phi,strips=evaluated))
     if not choices:raise ValueError('Aucun ferraillage dans les diamètres autorisés ne satisfait la résistance et les espacements. Augmentez l’épaisseur ou les diamètres.')
     chosen=min(choices,key=lambda c:(c['As_total_cm2_m'],c['phi_mm']));face=chosen['As_face_cm2_m']
     # Horizontal minimum: recommended EC2 9.6.3 applied on EACH face, conservative
@@ -156,7 +159,7 @@ def run(m):
     if theory<1e-6:theory=0.
     # Shear without shear reinforcement, 6.2.2: conservative no credit for N,
     # actual tensile vertical reinforcement assigned along the wall length.
-    d_in=L-(det['cnom_mm']+chosen['phi_mm']/2)/1000
+    d_in=L-(det['cnom_mm']+chosen['linkOffset_mm']+chosen['phi_mm']/2)/1000
     rho=min(.02,face*L/1e4/(t*d_in));k=min(2,1+math.sqrt(.2/d_in))
     vRdc=max(.18/1.5*k*(100*rho*mat['fck'])**(1/3),.035*k**1.5*math.sqrt(mat['fck']))
     VRdc=vRdc*t*d_in*1000
