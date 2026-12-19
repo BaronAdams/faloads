@@ -1,5 +1,6 @@
 import type { RCResult } from "@/lib/rc-engine";
 export const PLAN_COLORS: Record<string, string> = {
+  PAPER: "#ffffff",
   STEEL: "#c62828",
   TENSION: "#c62828",
   COMPRESSION: "#1565c0",

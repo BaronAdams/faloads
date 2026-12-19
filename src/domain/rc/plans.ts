@@ -32,6 +32,8 @@ export type RCPlan = {
   items: PlanPrimitive[];
   width: 297 | 210;
   height: 210 | 297;
+  /** The drawing already includes its own dated folio inside the frame. */
+  footer?: "embedded";
 };
 export type PlanMetadata = {
   project: string;

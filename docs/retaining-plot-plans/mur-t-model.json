@@ -1,0 +1,85 @@
+{
+  "kind": "rc-retaining",
+  "plan": {
+    "plotLength": 5.5,
+    "stockLength": 12,
+    "exposure": "XC2",
+    "coverConfirmed": true,
+    "titleBlock": {
+      "organization": "CaliSigma · exemple sans site réel",
+      "drawnBy": "Bureau d’études",
+      "checkedBy": "À désigner",
+      "client": "Démonstration",
+      "architect": "Démonstration",
+      "designer": "Bureau d’études",
+      "number": "MS-T-01"
+    }
+  },
+  "geometry": {
+    "type": "t",
+    "height": 3.2,
+    "stem": 0.4,
+    "top": 0.4,
+    "toe": 0.9,
+    "heel": 2.2,
+    "base": 0.5,
+    "depth": 0.5,
+    "length": 12,
+    "spacing": 2.5,
+    "rib": 0.3
+  },
+  "soil": {
+    "gamma": 18,
+    "phi": 32,
+    "slope": 7,
+    "delta": 28,
+    "net": 550,
+    "q0": 9,
+    "bearingMethod": "insitu",
+    "soilReference": "Cas synthétique MS-01 : qnet minorant imposé pour toutes les combinaisons, après corrections.",
+    "stabilityReference": "Cas pédagogique : stabilité générale supposée justifiée (aucun site réel).",
+    "displacementReference": "Cas pédagogique : rotations et déplacements supposés compatibles (aucun site réel).",
+    "settlementReference": "",
+    "water": false,
+    "layers": [
+      {
+        "name": "Sable limoneux",
+        "thickness": 1.8,
+        "weight": 18,
+        "testRef": "PM1 synthétique · 1 m",
+        "pressure": 900,
+        "modulus": 9,
+        "cone": 0
+      },
+      {
+        "name": "Grave sableuse",
+        "thickness": 6,
+        "weight": 20,
+        "testRef": "PM1 synthétique · 3 m",
+        "pressure": 1600,
+        "modulus": 18,
+        "cone": 0
+      }
+    ],
+    "settlement": true,
+    "initial": 9,
+    "Ec": 12,
+    "Ed": 10,
+    "alpha": 0.5,
+    "allowable": 15
+  },
+  "loads": {
+    "permanent": 2,
+    "variable": 8,
+    "psi2": 0.3
+  },
+  "materials": {
+    "fck": 25,
+    "fyk": 500
+  },
+  "detailing": {
+    "cover": 50,
+    "phi": 12,
+    "aggregate": 20
+  }
+}

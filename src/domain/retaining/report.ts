@@ -17,6 +17,7 @@ import {
 } from "../foundation-verification";
 import { retainingSvg } from "./drawing";
 import { retainingReinforcementPlan } from "./plan";
+import { retainingPlotPlans } from "./plot-plan";
 import { retainingSteelBlocks } from "./steel-report";
 import { retainingMechanicalSvg, mechanicalForces } from "./mechanical";
 const f = (v: number) => reportNumber(v),
@@ -450,18 +451,24 @@ export function buildRetainingReport(
   add("rc", retainingSteelBlocks(m, r, selection.rc === "full"));
   if (selection.drawing) {
     const drawb: ReportBlock[] = geo.ok
-      ? [
-          {
-            kind: "plan",
-            plan: retainingReinforcementPlan(
-              m,
-              r,
-              project.name,
-              author,
-              generatedAt,
-            ),
-          },
-        ]
+      ? (m.geometry.type === "t" || m.geometry.type === "l"
+          ? retainingPlotPlans(m, r, project.name, author, generatedAt)
+          : [
+              retainingReinforcementPlan(
+                m,
+                r,
+                project.name,
+                author,
+                generatedAt,
+              ),
+            ]
+        ).map(
+          (plan) =>
+            ({
+              kind: "plan",
+              plan,
+            }) as ReportBlock,
+        )
       : [
           txt(
             "Pas de plan de ferraillage : décision géotechnique défavorable ou incomplète.",

@@ -1,5 +1,12 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Planches de plot T/L
+
+La révision courante du PDF des murs en T/L utilise `src/domain/retaining/plot-detailing.ts` (barres, formes, quantités et masses) et `plot-plan.ts` (gabarit A4 paysage à 10 mm). Les poids et contreforts gardent MS-01. La saisie Armatures comporte les enrobages distincts voile/semelle, les longueurs de plot et de stock, l’exposition et le cartouche. Le moteur réserve les épingles systématiques avant la hauteur utile ; les anciennes études conservent leur enrobage commun en repli. Les références métier sont dans `ec2-soutenement` 1.4.0, avec copie embarquée et manifeste alignés.
+
+Les [exemples T/L](retaining-plot-plans/README.md) joignent plans et notes complètes. Les plans portent leur horodatage et leur folio dans le cartouche, sans pied extérieur au cadre. Ancrages de préparation conservateurs, mandrins minimaux et place disponible ne valident ni les nœuds en ouverture, ni le confinement, ni la pression sous coudes. Les plans restent non libérés pour exécution. Les hypothèses de site et les géométries singulières absentes ne sont pas inventées.
+
+
 ## Révision courante des plans de répartition
 
 Les voiles et raidisseurs sont représentés par des plaques moyennes sans altitudes, avec flèche V horizontale et flèche H verticale bien distincte. Les altitudes « z = … m » sont réservées au voile de soutènement. Les pas usuels sont indiqués comme maxima compatibles ; sinon le pas réel est arrondi au dixième de cm, sans changer le calcul ou les effectifs. Les dispositions identiques partagent une plaque, les autres ont leur plan propre. Le soutènement présente cette plaque, son profil transversal et les deux nappes de toute la semelle, avec bande d’attentes ; il ne présente plus de plan global du voile. Les quantités utilisent les longueurs réelles, même pour 1000 m ; les repères répétés désignent les mêmes filants. Voir `.impeccable/distribution-plans.md`. Cette convention remplace celle des trois projections d’ensemble décrite dans l’historique ci-dessous.

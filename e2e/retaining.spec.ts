@@ -185,3 +185,84 @@ test("quatre types et validation de la pente", async ({ page }) => {
     "La pente β doit rester strictement inférieure",
   );
 });
+
+test("plot et cartouche : saisie numérique, annulation et persistance desktop/mobile", async ({
+  page,
+}, info) => {
+  let editor = await open(page);
+  await editor.getByRole("button", { name: "Armatures", exact: true }).click();
+  await editor.getByLabel("Longueur du plot", { exact: true }).fill("5.5");
+  await editor
+    .getByLabel("Longueur commerciale des barres", { exact: true })
+    .fill("9");
+  await editor
+    .getByLabel("Classe d’exposition du plan", { exact: true })
+    .click();
+  await page.getByRole("option", { name: "XC4", exact: true }).click();
+  await editor
+    .getByRole("switch", {
+      name: "Enrobage validé pour l’exposition et le support",
+    })
+    .check();
+  await editor.getByText("Cartouche du plan", { exact: true }).click();
+  await editor
+    .getByLabel("Maître d’ouvrage", { exact: true })
+    .fill("Commune démo");
+  await editor.getByLabel("Numéro du plan", { exact: true }).fill("MS-TEST-01");
+  await editor
+    .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+    .click();
+  await page.reload();
+  editor = await open(page);
+  await editor.getByRole("button", { name: "Armatures", exact: true }).click();
+  await expect(
+    editor.getByLabel("Longueur du plot", { exact: true }),
+  ).toHaveValue(/^5[,.]5$/);
+  await expect(
+    editor.getByLabel("Longueur commerciale des barres", { exact: true }),
+  ).toHaveValue("9");
+  await expect(
+    editor.getByRole("switch", {
+      name: "Enrobage validé pour l’exposition et le support",
+    }),
+  ).toBeChecked();
+  const out = process.env.RETAINING_PLAN_UI_EVIDENCE;
+  if (out) {
+    await editor
+      .getByLabel("Longueur du plot", { exact: true })
+      .scrollIntoViewIfNeeded();
+    mkdirSync(out, { recursive: true });
+    await page.screenshot({
+      path: `${out}/${info.project.name}-plot.png`,
+      animations: "disabled",
+    });
+  }
+  await editor.getByText("Cartouche du plan", { exact: true }).click();
+  await expect(
+    editor.getByLabel("Maître d’ouvrage", { exact: true }),
+  ).toHaveValue("Commune démo");
+  await expect(
+    editor.getByLabel("Numéro du plan", { exact: true }),
+  ).toHaveValue("MS-TEST-01");
+  if (out) {
+    await editor
+      .getByLabel("Maître d’ouvrage", { exact: true })
+      .scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `${out}/${info.project.name}-title.png`,
+      animations: "disabled",
+    });
+  }
+  await editor.getByLabel("Longueur du plot", { exact: true }).fill("4");
+  await editor.getByRole("button", { name: "Annuler", exact: true }).click();
+  editor = await open(page);
+  await editor.getByRole("button", { name: "Armatures", exact: true }).click();
+  await expect(
+    editor.getByLabel("Longueur du plot", { exact: true }),
+  ).toHaveValue(/^5[,.]5$/);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+});

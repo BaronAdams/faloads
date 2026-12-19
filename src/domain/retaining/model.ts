@@ -1,6 +1,7 @@
 import { preliminarySchema } from "../preliminary";
 import { z } from "zod";
 import { soilLayerSchema } from "../foundation-soil";
+import { titleBlockSchema } from "../rc/documentation";
 
 export const retainingTypes = {
   gravity: "Mur poids en BA",
@@ -15,6 +16,41 @@ export const retainingSchema = z
   .object({
     kind: z.literal("rc-retaining"),
     preliminary: preliminarySchema.optional(),
+    plan: z
+      .object({
+        plotLength: z.number().finite().min(1).max(1000).optional(),
+        stockLength: z.number().finite().min(6).max(24).optional(),
+        exposure: z
+          .enum([
+            "XC2",
+            "XC3",
+            "XC4",
+            "XD1",
+            "XD2",
+            "XD3",
+            "XS1",
+            "XS2",
+            "XS3",
+            "XA1",
+            "XA2",
+            "XA3",
+          ])
+          .optional(),
+        coverConfirmed: z.boolean().optional(),
+        phase: z.enum(["PRO", "DCE", "EXE"]).optional(),
+        titleBlock: titleBlockSchema
+          .extend({
+            client: z.string().max(160).optional(),
+            architect: z.string().max(160).optional(),
+            designer: z.string().max(160).optional(),
+            drawnVisa: z.string().max(40).optional(),
+            designVisa: z.string().max(40).optional(),
+            checkedVisa: z.string().max(40).optional(),
+            number: z.string().max(40).optional(),
+          })
+          .optional(),
+      })
+      .optional(),
     geometry: z.object({
       type: z.enum(["gravity", "t", "l", "counterfort"]),
       height: size,
@@ -64,7 +100,9 @@ export const retainingSchema = z
       fyk: z.literal(500),
     }),
     detailing: z.object({
-      cover: z.number().finite().min(40).max(150),
+      cover: z.number().finite().min(40).max(150).default(50),
+      coverStem: z.number().finite().min(40).max(150).optional(),
+      coverBase: z.number().finite().min(40).max(150).optional(),
       phi: z.union([8, 10, 12, 14, 16, 20, 25, 32].map((v) => z.literal(v))),
       aggregate: z.number().finite().min(4).max(63),
     }),
@@ -74,6 +112,11 @@ export const retainingSchema = z
       s = m.soil;
     const issue = (message: string, path: (string | number)[]) =>
       ctx.addIssue({ code: "custom", message, path });
+    if (m.plan?.plotLength && m.plan.plotLength > g.length)
+      issue("La longueur du plot ne peut dépasser celle du mur.", [
+        "plan",
+        "plotLength",
+      ]);
     if (s.slope >= s.phi)
       issue("La pente β doit rester strictement inférieure à φ′.", [
         "soil",
