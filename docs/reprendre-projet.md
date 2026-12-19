@@ -1,5 +1,36 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Plans BA : gabarit commun à deux feuilles
+
+Poutre, Poteau, Semelle, Voile et Chaînage utilisent désormais le même contrat de
+présentation que le mur : cadre A4 paysage à 10 mm et cartouche bas, vues et
+prescriptions à puces rondes noires sur la première feuille, nomenclature par
+repères cerclés sur la seconde. Les développés connus sont affichés au centième ;
+les totaux/masses utilisent les valeurs non arrondies. Le pas maximal entier
+n'est annoncé que si les positions existantes le respectent sans dépasser la
+borne calculée ; sinon le pas réel reste affiché au dixième avec ≈.
+
+Une paire supplémentaire conserve les lignes d'une nomenclature très dense ou
+les raidisseurs de dispositions différentes. Les épures de poutre restent dans
+la note de calcul, en dehors de la paire de ferraillage. L'export direct PDF de
+Poutre/Poteau rassemble par défaut toutes les feuilles ; TEX et DXF restent
+sélectionnables à la feuille. Les anciens repères de première feuille et les
+cartouches personnalisés sont conservés.
+
+Aucune quantité HA ni masse de ligature n'est inférée des symboles de fil.
+Les longueurs hors nœuds sont explicitement distinguées du débit final ; cadres,
+épingles et U sans façonnage calculé restent à détailler. Le chaînage ne fournit
+pas de pas de confinement fictif. La suspension géotechnique/BA du plan de
+semelle demeure applicable. Voir [exemples et portée](plans-ba/README.md).
+
+**Police PDF : point ouvert.** La demande d'embarquer Arial nécessite soit des
+fichiers accompagnés d'une licence de redistribution adaptée, soit l'accord de
+l'utilisateur pour une police compatible embarquable (Arimo proposé). Le paquet
+Arial privé des tests ne peut pas être copié dans le produit : voir
+[pdf-typography.md](pdf-typography.md). Question adressée à l'utilisateur, sans
+réponse au moment de cette révision ; le chargement actuel n'a pas été présenté
+comme corrigé.
+
 ## Planches de plot T/L
 
 La révision courante du PDF des murs en T/L utilise `src/domain/retaining/plot-detailing.ts` (barres, formes, quantités et masses) et `plot-plan.ts` (gabarit A4 paysage à 10 mm). Les poids et contreforts gardent MS-01. La saisie Armatures comporte les enrobages distincts voile/semelle, les longueurs de plot et de stock, l’exposition et le cartouche. Le moteur réserve les épingles systématiques avant la hauteur utile ; les anciennes études conservent leur enrobage commun en repli. Les références métier sont dans `ec2-soutenement` 1.5.0, avec copie embarquée et manifeste alignés.

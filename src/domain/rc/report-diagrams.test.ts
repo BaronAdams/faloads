@@ -7,7 +7,8 @@ import {
   beamReportDiagrams,
   structuralReportSketch,
 } from "./report-diagrams";
-import { rcPlans, planTikz } from "./plans";
+import { planTikz } from "./plans";
+import { rcCalculationPlans } from "./standard-rc-plan";
 import { planDxf } from "./plan-dxf";
 
 it("keeps exact beam extrema even when they are not plotting-grid points", () => {
@@ -53,7 +54,7 @@ it("draws continuous distributed loading, filled envelope areas, axes and strate
       expect(graph.svg).not.toMatch(/NaN|undefined|Infinity/);
     }
   }
-  const epure = rcPlans(m, r, {
+  const epure = rcCalculationPlans(m, r, {
     project: "Essai",
     author: "",
     date: "08/12/2026",

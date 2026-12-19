@@ -1,3 +1,4 @@
+import { standardRCPlans } from "./standard-rc-plan";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { columnStirrups } from "./visual-data";
@@ -50,6 +51,7 @@ export type PlanMetadata = {
   organization?: string;
   projectReference?: string;
   checkedBy?: string;
+  sheetOverrides?: Record<string, { number: string; title: string }>;
 };
 const n = (x: number, d = 2) => Number(x.toFixed(d)).toString();
 const weights: Record<string, number> = {
@@ -294,7 +296,7 @@ export function scaleFor(mm: number, max: number) {
     Math.ceil(mm / max / 100) * 100
   );
 }
-function section(
+export function section(
   d: ReturnType<typeof drawing>,
   m: RCModel,
   r: RCResult,
@@ -574,7 +576,11 @@ function scheduleContinuation(
     plans.push(d.plan);
   }
 }
-export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+export function legacyRcPlans(
+  m: RCModel,
+  r: RCResult,
+  meta: PlanMetadata,
+): RCPlan[] {
   const title = m.documentation?.titleBlock;
   meta = {
     ...meta,
@@ -1397,4 +1403,8 @@ export function planTikz(
     })
     .join("\n");
   return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (${plan.width},${plan.height});\n${body}\n\\end{tikzpicture}\n\\end{document}`;
+}
+
+export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+  return standardRCPlans(m, r, meta);
 }

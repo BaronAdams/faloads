@@ -92,7 +92,18 @@ test("beam bends and link hooks are configurable, checked and exported", async (
     })
     .click();
   const exp = page.getByRole("dialog");
-  await exp.getByRole("button", { name: /BA-A01/ }).click();
+  await exp
+    .getByRole("button", { name: /^BA-B01 Travée 1 · plan de ferraillage$/ })
+    .click();
+  await expect(
+    exp.getByLabel(
+      "Toutes les planches dans le même PDF (dessins et nomenclatures)",
+    ),
+  ).toBeChecked();
+  if (process.env.PLAN_REVIEW_CAPTURE)
+    await page.screenshot({
+      path: `${process.env.PLAN_REVIEW_CAPTURE}/ui-${test.info().project.name}.png`,
+    });
   await exp
     .getByRole("radio", { name: "DXF · dessin modifiable", exact: true })
     .check();
@@ -100,6 +111,6 @@ test("beam bends and link hooks are configurable, checked and exported", async (
   await exp.getByRole("button", { name: "Exporter DXF", exact: true }).click();
   const file = await downloading;
   expect(readFileSync((await file.path())!, "utf8")).toContain(
-    "Mandrin intérieur Dm",
+    "Mandrin intérieur",
   );
 });

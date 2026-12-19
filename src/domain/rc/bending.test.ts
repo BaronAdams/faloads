@@ -56,7 +56,7 @@ describe("Physical bends exported without changing centre-line development", () 
       author: "",
       date: "04/12/2026",
     });
-    const detail = plans.find((p) => p.number === "BA-A01")!;
+    const detail = plans.find((p) => p.number === "BA-B01")!;
     expect(detail).toBeTruthy();
     const labels = detail.items
       .filter((p) => p.kind === "text")

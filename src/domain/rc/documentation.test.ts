@@ -58,7 +58,8 @@ it.each([rcBeamDefaults(), rcColumnDefaults()])(
       "Résidence Test",
       "DOS-42",
       "Contrôle",
-      "PLAN-007 / C",
+      "Plan PLAN-007",
+      "Indice : C",
     ])
       expect(text).toContain(value);
     expect(planDxf(plans[0])).toContain("DOS-42");
