@@ -370,16 +370,21 @@ export function reportDocument(
         margin: [0, 14, 0, 6],
       },
     },
-    footer: (page, total) => ({
-      margin: [42, page > total - sheets.length ? 35 : 12, 42, 0],
-      fontSize: 7,
-      color: "#000000",
-      columns: [
-        { text: "CaliSigma Structural", width: 115 },
-        { text: `Générée le ${date}`, alignment: "center", width: "*" },
-        { text: `Page ${page} / ${total}`, alignment: "right", width: 70 },
-      ],
-    }),
+    footer: (page, total) => {
+      const sheet = sheets[page - (total - sheets.length) - 1];
+      if (sheet?.kind === "plan" && sheet.plan.footer === "embedded")
+        return { text: "" };
+      return {
+        margin: [42, page > total - sheets.length ? 35 : 12, 42, 0],
+        fontSize: 7,
+        color: "#000000",
+        columns: [
+          { text: "CaliSigma Structural", width: 115 },
+          { text: `Générée le ${date}`, alignment: "center", width: "*" },
+          { text: `Page ${page} / ${total}`, alignment: "right", width: 70 },
+        ],
+      };
+    },
     // A trailing table margin may already have advanced to a fresh page.
     // Do not add another chapter break when that page has no content yet.
     pageBreakBefore: (current, following, _next, previous) => {

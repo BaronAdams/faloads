@@ -80,9 +80,19 @@ describe("Reinforcement drawings retain calculated geometry", () => {
       const labels = sheet.items
         .filter((p) => p.kind === "text")
         .map((p) => p.text);
-      expect(labels).toContain("ACIERS LONGITUDINAUX");
-      expect(labels).toContain("ACIERS TRANSVERSAUX");
-      expect(labels.some((s) => s.includes("T1 :"))).toBe(true);
+      expect(labels).toContain("PRESCRIPTIONS TECHNIQUES");
+      const schedule = rcPlans(m, result, meta).find((p) =>
+        p.number.endsWith("-N"),
+      )!;
+      expect(
+        schedule.items.some((p) => p.kind === "text" && p.text === "T1"),
+      ).toBe(true);
+      expect(
+        schedule.items.some(
+          (p) => p.kind === "text" && p.text === "Nomenclature",
+        ),
+      ).toBe(true);
+      expect(sheet.footer).toBe("embedded");
     }
   });
   it("paginates dense schedules without duplicating or dropping reinforcement rows", () => {
@@ -98,7 +108,7 @@ describe("Reinforcement drawings retain calculated geometry", () => {
     );
     const sheets = rcPlans(beam, dense, meta);
     const labels = sheets
-      .filter((p) => p.number.startsWith("BA-N1") || p.number === "BA-B01")
+      .filter((p) => p.number.startsWith("BA-B01") && p.number.endsWith("-N"))
       .flatMap((p) => p.items)
       .filter((p) => p.kind === "text")
       .map((p) => p.text);
@@ -106,7 +116,7 @@ describe("Reinforcement drawings retain calculated geometry", () => {
       expect(labels.filter((s) => s === `H${i}`)).toHaveLength(1);
     for (let i = 1; i <= 14; i++)
       expect(labels.filter((s) => s === `T${i}`)).toHaveLength(1);
-    expect(sheets.some((s) => s.number === "BA-N1-L2")).toBe(true);
+    expect(sheets.some((s) => s.number === "BA-B01-3-N")).toBe(true);
     expect(planTikz(sheets[0], true)).toContain("\\setmainfont{Arial}");
   });
   it("separates elastic and accepted redistributed envelopes while retaining nodal continuity", () => {
@@ -170,7 +180,7 @@ describe("Reinforcement drawings retain calculated geometry", () => {
       [column, cr],
     ] as const) {
       const plans = rcPlans(m, result, meta);
-      expect(plans.length).toBe(m.kind === "rc-column" ? 1 : 6);
+      expect(plans.length).toBe(m.kind === "rc-column" ? 2 : 4);
       for (const plan of plans) {
         const dxf = planDxf(plan),
           parsed = new DxfParser().parseSync(dxf)!;

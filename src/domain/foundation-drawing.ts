@@ -1,3 +1,11 @@
+import {
+  standardPlanPairs,
+  copyPlanView,
+  markCircle,
+  integerSpacing,
+  planDecimal,
+  type ScheduleBar,
+} from "./rc/standard-plan";
 import { soilIntervals, type SoilLayer } from "./foundation-soil";
 import {
   foundationEmbedmentSvg,
@@ -360,4 +368,95 @@ export function foundationSoilSvg(
       .join("")}
     ${text(12, height - 13, `Trait pointillé · base de la semelle D = ${num(embedment)} m${embedment > depth ? " · sous le profil renseigné" : ""}`)}
   </svg>`;
+}
+
+/** Complete two-page pair; the calculation gate is shared with the measured view. */
+export function foundationReinforcementPlans(
+  f: Foundation,
+  strip: boolean,
+  concrete: string,
+  result: Pick<FoundationResult, "rc" | "geotechnicalOK" | "baIssues">,
+  meta: PlanMetadata,
+) {
+  const original = foundationReinforcementPlan(
+    f,
+    strip,
+    concrete,
+    result,
+    meta,
+  );
+  if (!original || !result.rc) return [];
+  const length = strip ? 1 : f.L;
+  const rows: ScheduleBar[] = result.rc.axes.map((a, i) => {
+    const X = i === 0 ? f.B : length,
+      hook = a.hook;
+    const L =
+      X +
+      (hook
+        ? 2 * (hook.developed - hook.endOffset - hook.radius)
+        : -2 * f.cover) /
+        1000;
+    const points = foundationBarSection(hook, 0, X, 0, f.cover / 1000, 0.001);
+    return {
+      mark: a.label,
+      role: `Nappe inférieure · sens ${a.label}${strip ? " · bande de 1 m" : ""}`,
+      count: a.count,
+      phi: f.phi,
+      length: L,
+      spacing: integerSpacing(a.spacing, Math.min(0.25, 2 * f.h)),
+      points,
+      dimensions: hook
+        ? [X - (2 * hook.endOffset) / 1000, hook.rise / 1000]
+        : [L],
+      mandrel: hook?.mandrel,
+    };
+  });
+  return standardPlanPairs(
+    "Semelle · plan de ferraillage",
+    "SEM-01",
+    meta,
+    rows,
+    `Quantités ${strip ? "par bande de 1 m" : "pour une semelle"} · acier B500`,
+    [
+      `${concrete} ; acier B500 ; enrobage nominal ${planDecimal(f.cover, 0)} mm. Nappe B sous la nappe L.`,
+      "Repères cerclés : nomenclature sur la seconde feuille. Longueurs à l’axe, développés incluant les crochets calculés.",
+      ...result.rc.axes.map(
+        (a) =>
+          `${a.label} : ${a.hook ? `2 crochets à 90°, mandrin ${a.hook.mandrel} mm, retour ${planDecimal(a.hook.tail / 1000)} m.` : "ancrage droit suffisant selon le critère calculé."}`,
+      ),
+      strip
+        ? "Nappe longitudinale, chaînage et attentes à détailler ; quantités partielles."
+        : "Attentes du poteau et jonction à détailler ; elles sont exclues de cette nomenclature.",
+      "Durabilité, nœuds et dispositions restantes à justifier avant exécution.",
+    ],
+    (d) => {
+      copyPlanView(
+        d,
+        original,
+        (p) =>
+          p.layer !== "FRAME" &&
+          (p.kind === "text"
+            ? p.y >= 30 && p.y < 135
+            : p.kind === "circle"
+              ? p.y >= 30 && p.y < 135
+              : p.points.every((v) => v[1] >= 30 && v[1] < 135)),
+      );
+      rows.forEach((a, i) => {
+        markCircle(d, a.mark, 147, 72 + i * 47);
+        const scale = Number(original.scale.split(":")[1]);
+        d.line(
+          [
+            [150.1, 72 + i * 47],
+            [
+              218,
+              (strip ? 78 : 72 + i * 48) -
+                (f.cover + f.phi * (0.5 + i)) / scale,
+            ],
+          ],
+          i === 0 ? "TENSION" : "COMPRESSION",
+        );
+      });
+    },
+    original.scale,
+  );
 }

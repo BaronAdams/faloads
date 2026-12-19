@@ -1,3 +1,4 @@
+import { standardRCPlans } from "./standard-rc-plan";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { columnStirrups } from "./visual-data";
@@ -13,7 +14,14 @@ import { typography, escapeTextTex } from "../report-typography";
 export type PlanPrimitive =
   | { kind: "polygon"; points: [number, number][]; layer: string }
   | { kind: "line"; points: [number, number][]; layer: string; dash?: boolean }
-  | { kind: "circle"; x: number; y: number; r: number; layer: string }
+  | {
+      kind: "circle";
+      x: number;
+      y: number;
+      r: number;
+      layer: string;
+      filled?: boolean;
+    }
   | {
       kind: "text";
       x: number;
@@ -32,6 +40,8 @@ export type RCPlan = {
   items: PlanPrimitive[];
   width: 297 | 210;
   height: 210 | 297;
+  /** The drawing already includes its own dated folio inside the frame. */
+  footer?: "embedded";
 };
 export type PlanMetadata = {
   project: string;
@@ -41,6 +51,7 @@ export type PlanMetadata = {
   organization?: string;
   projectReference?: string;
   checkedBy?: string;
+  sheetOverrides?: Record<string, { number: string; title: string }>;
 };
 const n = (x: number, d = 2) => Number(x.toFixed(d)).toString();
 const weights: Record<string, number> = {
@@ -285,7 +296,7 @@ export function scaleFor(mm: number, max: number) {
     Math.ceil(mm / max / 100) * 100
   );
 }
-function section(
+export function section(
   d: ReturnType<typeof drawing>,
   m: RCModel,
   r: RCResult,
@@ -565,7 +576,11 @@ function scheduleContinuation(
     plans.push(d.plan);
   }
 }
-export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+export function legacyRcPlans(
+  m: RCModel,
+  r: RCResult,
+  meta: PlanMetadata,
+): RCPlan[] {
   const title = m.documentation?.titleBlock;
   meta = {
     ...meta,
@@ -1371,7 +1386,7 @@ export function planTikz(
       if (p.kind === "line")
         return `\\draw[${style}] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")};`;
       if (p.kind === "circle")
-        return `\\draw[${style}${["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
+        return `\\draw[${style}${p.filled || ["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
       const type = typography(p.text, { latex: p.latex });
       const content = renderText
         ? renderText(p)
@@ -1388,4 +1403,8 @@ export function planTikz(
     })
     .join("\n");
   return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (${plan.width},${plan.height});\n${body}\n\\end{tikzpicture}\n\\end{document}`;
+}
+
+export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+  return standardRCPlans(m, r, meta);
 }

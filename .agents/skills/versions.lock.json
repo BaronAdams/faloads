@@ -939,11 +939,11 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "dfa92d4dfc6c55f6a00e1f9feaeebdedd4807173358fd7bb43b90bc4a84faf68",
+      "content_sha256": "9f3126c093e9e591e1aee825b5967c951b22c6ec4b4c6a35a0f2994c5aed5983",
       "files": {
         "SKILL.md": {
-          "sha256": "104b3938844e59a1ad905506e01bfecdceb4ea72bcfad7f1337e4f17345f24c0",
-          "bytes": 6233
+          "sha256": "f645ed10a0750a712361e5698cfc1ecbc6d082c45a299c52c8a5b1387eace547",
+          "bytes": 7553
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
@@ -953,9 +953,13 @@
           "sha256": "6c8970171fe5d64c553a740fc24182feece6f9ccd65a200cefbcc17d934fc07e",
           "bytes": 4381
         },
+        "references/plots.md": {
+          "sha256": "2ec97f54fd7edf4b6f67c24c2c073f83a38a4a8aef30acd373b3108280cb57a6",
+          "bytes": 5856
+        },
         "scripts/retaining_rc.py": {
-          "sha256": "236f8a4b44306e42ea6f1e640ebb641816b8b82f896829c032babac03772fdbd",
-          "bytes": 8493
+          "sha256": "ceb14634808b5642519873a67dbc4319e14dd940cd2c0f05a97d09a317ffb19f",
+          "bytes": 8863
         }
       }
     },
@@ -990,5 +994,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-17"
+  "snapshot_date": "2026-12-19"
 }

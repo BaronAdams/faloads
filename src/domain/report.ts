@@ -20,7 +20,7 @@ import {
 } from "./foundation-report";
 import {
   foundationGeometrySvg,
-  foundationReinforcementPlan,
+  foundationReinforcementPlans,
 } from "./foundation-drawing";
 import { foundationRows, scope } from "./foundation";
 import { isWallStudy } from "./rc/wall-model";
@@ -1852,7 +1852,7 @@ export function buildCalculationReport(
         : [],
     );
     step(content, "limits", [txt(scope), ...calc.baIssues.map(txt)]);
-    const plan = foundationReinforcementPlan(g, strip, m.concrete, calc, {
+    const plans = foundationReinforcementPlans(g, strip, m.concrete, calc, {
       project: project.name,
       author,
       date: new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" }).format(
@@ -1862,8 +1862,8 @@ export function buildCalculationReport(
     step(
       content,
       "reinforcement-plan",
-      plan
-        ? [{ kind: "plan", plan }]
+      plans.length
+        ? plans.map((plan) => ({ kind: "plan" as const, plan }))
         : [
             txt(
               "Plan de ferraillage suspendu. Compléter la vérification géotechnique et résoudre les points BA signalés.",

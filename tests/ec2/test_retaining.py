@@ -101,6 +101,27 @@ class RetainingIntegration(unittest.TestCase):
                     self.assertEqual(horizontal['main']['area_mm2'],horizontal['opposite']['area_mm2'])
                 self.assertEqual(r['all_ok'],all(c['ok'] for c in r['checks']))
 
+    def test_plot_pins_reserve_actual_depth_before_flexure(self):
+        # The drawing specifies pins even where ordinary maintenance could be
+        # omitted. Their diameter must not be added after capacity calculation.
+        m=example();r=run(m)
+        for section in r['reinforcement']['sections']:
+            self.assertTrue(section['links']['required'])
+            reserve=section['links']['phi_mm']
+            self.assertEqual(section['links']['offset_mm'],reserve)
+            dp=m['detailing']['cover']+reserve+m['detailing']['phi']/2
+            self.assertAlmostEqual(section['trace']['dp_mm'],dp)
+            self.assertLessEqual(section['trace']['d_mm'],section['thickness']*1000-dp)
+
+    def test_separate_wall_footing_covers_reach_the_section_solver(self):
+        m=example();m['detailing'].update(coverStem=45,coverBase=75)
+        r=run(m)
+        for section in r['reinforcement']['sections']:
+            nominal=45 if section['label'].startswith('Voile') else 75
+            dp=nominal+section['links']['phi_mm']+m['detailing']['phi']/2
+            self.assertAlmostEqual(section['trace']['dp_mm'],dp)
+            self.assertLessEqual(section['trace']['d_mm'],section['thickness']*1000-dp)
+
     def test_ba_suspended_for_missing_reference_water_or_resistance(self):
         for changes in [dict(soilReference=''),dict(stabilityReference=''),dict(displacementReference=''),dict(water=True),dict(net=1),dict(settlement=False,settlementReference='')]:
             m=example();m['soil'].update(changes);r=run(m)

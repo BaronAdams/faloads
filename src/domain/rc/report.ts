@@ -15,6 +15,7 @@ import type { Project } from "@/lib/storage";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { rcPlans } from "./plans";
+import { rcCalculationPlans } from "./standard-rc-plan";
 import { steelName, columnSteelName, visibleCheck } from "./presentation";
 import {
   normativeBasis,
@@ -877,6 +878,12 @@ export function buildRCReport(
     const date = new Intl.DateTimeFormat("fr-FR", {
       dateStyle: "short",
     }).format(new Date(generatedAt));
+    for (const plan of rcCalculationPlans(m, r, {
+      project: project.name,
+      author,
+      date,
+    }))
+      b.push({ kind: "plan", plan });
     for (const plan of rcPlans(m, r, { project: project.name, author, date }))
       b.push({ kind: "plan", plan });
     text(

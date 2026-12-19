@@ -83,7 +83,8 @@ test("BA document identity and title blocks persist in the project without inval
   expect(await download.failure()).toBeNull();
   const source = readFileSync((await download.path())!, "utf8");
   expect(source).toContain("BET Sigma");
-  expect(source).toContain("PLAN-007 / B");
+  expect(source).toContain("Plan PLAN-007");
+  expect(source).toContain("Indice : B");
   expect(source).toContain("Plan B1 pour revue");
   await expect
     .poll(() =>

@@ -3,6 +3,7 @@ import { drawing, scaleFor, type PlanMetadata } from "./plans";
 export type Point3 = [number, number, number];
 export type RebarPath = {
   id: string;
+  element?: number;
   mark: string;
   points: Point3[];
   layer: string;

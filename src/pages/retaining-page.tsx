@@ -19,7 +19,10 @@ import {
   Choice,
   FormGrid,
   Notice,
+  Disclosure,
 } from "@/components/common";
+import { TitleBlockFields } from "@/components/rc/documentation-fields";
+import { Input } from "@/components/ui/input";
 import { RibbonGroup } from "@/components/project-ribbon";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { EditorSheet, EditorFooter } from "@/components/editor-sheet";
@@ -124,8 +127,16 @@ export function RetainingPage({ project }: { project?: Project }) {
         };
       if (section === "geometry" && next.geometry.type !== "gravity")
         next.geometry.top = next.geometry.stem;
+      if (
+        section === "detailing" &&
+        Object.keys(p).some((key) => key.startsWith("cover"))
+      )
+        next.plan = { ...next.plan, coverConfirmed: false };
       return resolvePreliminary(next).model;
     });
+  }
+  function patchPlan(p: Partial<NonNullable<RetainingModel["plan"]>>) {
+    setEdit((old) => (old ? { ...old, plan: { ...old.plan, ...p } } : old));
   }
   const e = edit;
   const number = (
@@ -704,13 +715,40 @@ export function RetainingPage({ project }: { project?: Project }) {
                     onChange={(v) => patch("detailing", { phi: Number(v) })}
                   />
                   <FormGrid>
-                    {number(
-                      "detailing",
-                      "cover",
-                      "Enrobage nominal",
-                      "mm",
-                      40,
-                      150,
+                    {e.geometry.type === "t" || e.geometry.type === "l" ? (
+                      <>
+                        <Numeric
+                          label="Enrobage du voile"
+                          unit="mm"
+                          value={e.detailing.coverStem ?? e.detailing.cover}
+                          min={40}
+                          max={150}
+                          step={5}
+                          onChange={(coverStem) =>
+                            patch("detailing", { coverStem })
+                          }
+                        />
+                        <Numeric
+                          label="Enrobage de la semelle"
+                          unit="mm"
+                          value={e.detailing.coverBase ?? e.detailing.cover}
+                          min={40}
+                          max={150}
+                          step={5}
+                          onChange={(coverBase) =>
+                            patch("detailing", { coverBase })
+                          }
+                        />
+                      </>
+                    ) : (
+                      number(
+                        "detailing",
+                        "cover",
+                        "Enrobage nominal",
+                        "mm",
+                        40,
+                        150,
+                      )
                     )}
                     {number(
                       "detailing",
@@ -726,6 +764,139 @@ export function RetainingPage({ project }: { project?: Project }) {
                     contrefort. Les longueurs d’ancrage sont calculées, les
                     formes et les nœuds restent à justifier.
                   </p>
+                  {(e.geometry.type === "t" || e.geometry.type === "l") && (
+                    <>
+                      <h3>Plan du plot type</h3>
+                      <FormGrid>
+                        <Numeric
+                          label="Longueur du plot"
+                          unit="m"
+                          value={
+                            e.plan?.plotLength ?? Math.min(6, e.geometry.length)
+                          }
+                          min={1}
+                          max={e.geometry.length}
+                          step={0.1}
+                          onChange={(plotLength) => patchPlan({ plotLength })}
+                        />
+                        <Numeric
+                          label="Longueur commerciale des barres"
+                          unit="m"
+                          value={e.plan?.stockLength ?? 12}
+                          min={6}
+                          max={24}
+                          step={1}
+                          onChange={(stockLength) => patchPlan({ stockLength })}
+                        />
+                      </FormGrid>
+                      <Choice
+                        label="Classe d’exposition du plan"
+                        value={e.plan?.exposure ?? "default"}
+                        options={[
+                          {
+                            value: "default",
+                            label: "XC2 · hypothèse à valider",
+                          },
+                          ...[
+                            "XC2",
+                            "XC3",
+                            "XC4",
+                            "XD1",
+                            "XD2",
+                            "XD3",
+                            "XS1",
+                            "XS2",
+                            "XS3",
+                            "XA1",
+                            "XA2",
+                            "XA3",
+                          ].map((value) => ({ value, label: value })),
+                        ]}
+                        onChange={(value) =>
+                          patchPlan({
+                            exposure:
+                              value === "default"
+                                ? undefined
+                                : (value as NonNullable<
+                                    RetainingModel["plan"]
+                                  >["exposure"]),
+                          })
+                        }
+                      />
+                      <label className="switch-field">
+                        <Switch
+                          checked={e.plan?.coverConfirmed ?? false}
+                          onCheckedChange={(coverConfirmed) =>
+                            patchPlan({ coverConfirmed })
+                          }
+                        />
+                        <span>
+                          Enrobage validé pour l’exposition et le support
+                        </span>
+                      </label>
+                      <p className="hint">
+                        Sans saisie, le plot est limité à 6 m et les barres à 12
+                        m : hypothèses de préparation du plan à valider. La
+                        classe d’exposition ne remplace pas le contrôle de
+                        durabilité.
+                      </p>
+                      <Disclosure title="Cartouche du plan">
+                        <Choice
+                          label="Phase du plan"
+                          value={e.plan?.phase ?? "PRO"}
+                          options={["PRO", "DCE", "EXE"]}
+                          onChange={(phase) =>
+                            patchPlan({ phase: phase as "PRO" | "DCE" | "EXE" })
+                          }
+                        />
+                        <TitleBlockFields
+                          value={e.plan?.titleBlock ?? {}}
+                          onChange={(titleBlock) =>
+                            patchPlan({
+                              titleBlock: {
+                                ...e.plan?.titleBlock,
+                                ...titleBlock,
+                              },
+                            })
+                          }
+                        />
+                        <FormGrid>
+                          {(
+                            [
+                              ["client", "Maître d’ouvrage"],
+                              ["architect", "Maître d’œuvre"],
+                              ["designer", "Projeteur"],
+                              ["number", "Numéro du plan"],
+                              ["drawnVisa", "Visa du dessinateur"],
+                              ["designVisa", "Visa du projeteur"],
+                              ["checkedVisa", "Visa du vérificateur"],
+                            ] as const
+                          ).map(([key, label]) => (
+                            <label className="field" key={key}>
+                              <span>{label}</span>
+                              <Input
+                                aria-label={label}
+                                value={e.plan?.titleBlock?.[key] ?? ""}
+                                maxLength={
+                                  key.includes("Visa") || key === "number"
+                                    ? 40
+                                    : 160
+                                }
+                                onChange={(event) =>
+                                  patchPlan({
+                                    titleBlock: {
+                                      ...e.plan?.titleBlock,
+                                      [key]: event.target.value,
+                                    },
+                                  })
+                                }
+                              />
+                            </label>
+                          ))}
+                        </FormGrid>
+                      </Disclosure>
+                    </>
+                  )}
                 </>
               )}
               {error && <Notice danger>{error}</Notice>}

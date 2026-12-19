@@ -37,6 +37,7 @@ export function RCPlanExport({
   const { workspace } = useWorkspace();
   const [open, setOpen] = useState(false),
     [selected, setSelected] = useState(0),
+    [completePdf, setCompletePdf] = useState(true),
     [format, setFormat] = useState<"pdf" | "dxf" | "tex">("pdf"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -104,7 +105,10 @@ export function RCPlanExport({
                 id: "plan",
                 title: plan.title,
                 detail: "full",
-                blocks: [{ kind: "plan", plan }],
+                blocks: (completePdf ? plans : [plan]).map((plan) => ({
+                  kind: "plan" as const,
+                  plan,
+                })),
               },
             ],
           },
@@ -114,7 +118,7 @@ export function RCPlanExport({
       const { saveArtifact } = await import("@/lib/report-export");
       if (
         await saveArtifact(
-          `${name}-${plan.number}.${format}`,
+          `${name}-${format === "pdf" && completePdf ? "ferraillage-complet" : plan.number}.${format}`,
           bytes,
           format === "pdf" ? "application/pdf" : "text/plain",
           `Plan ${format.toUpperCase()}`,
@@ -172,7 +176,7 @@ export function RCPlanExport({
             <DialogTitle>Exporter le plan de ferraillage</DialogTitle>
             <DialogDescription>
               A4 paysage avec cartouche, cotes et repères d’aciers. Sélectionnez
-              la planche à exporter.
+              la planche à modifier ou à exporter séparément.
             </DialogDescription>
           </DialogHeader>
           <PdfFontControl disabled={busy} onReady={() => setError("")} />
@@ -271,6 +275,19 @@ export function RCPlanExport({
               </label>
             ))}
           </fieldset>
+          {format === "pdf" && (
+            <label className="rc-toggle">
+              <input
+                type="checkbox"
+                checked={completePdf}
+                disabled={busy}
+                onChange={(e) => setCompletePdf(e.target.checked)}
+              />
+              <span>
+                Toutes les planches dans le même PDF (dessins et nomenclatures)
+              </span>
+            </label>
+          )}
           <p className="hint">
             {plan?.scale}. Longueurs en m, sections et espacements en cm,
             diamètres et enrobage en mm. Les plans restent des plans de principe
