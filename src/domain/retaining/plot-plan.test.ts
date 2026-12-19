@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { retainingSchema } from "./model";
 import {
   retainingPlotDetailing,
+  roundPlotDistribution,
+  retainingPlotContext,
   anchorageLengths,
   barShape,
   splitStraight,
@@ -130,7 +132,7 @@ describe("Retaining plot detailing and actual drawing sheets", () => {
         "Bureau Démo",
         date,
       );
-      expect(plans.length).toBe(Math.ceil(d.bars.length / 5));
+      expect(plans).toHaveLength(2);
       const scheduleMarks: string[] = [];
       for (const [i, p] of plans.entries()) {
         expect([p.width, p.height]).toEqual([297, 210]);
@@ -162,10 +164,10 @@ describe("Retaining plot detailing and actual drawing sheets", () => {
           }
           if (
             item.kind === "text" &&
-            item.x < 189 &&
-            item.x > 182 &&
-            item.y > 91 &&
-            item.y < 155 &&
+            i === 1 &&
+            item.x === 17 &&
+            item.y > 36 &&
+            item.y < 158 &&
             /^R\d+$/.test(item.text)
           )
             scheduleMarks.push(item.text);
@@ -277,6 +279,71 @@ describe("Retaining plot detailing and actual drawing sheets", () => {
           }
       }
   });
+  it("uses integer spacing limits without exceeding the calculated pitch", () => {
+    const q = roundPlotDistribution(6, 0.062, 1 / 6, 0.037);
+    expect(q.nominalCm).toBe(15);
+    expect(q.pitch).toBeLessThanOrEqual(0.15);
+    expect(q.count).toBeGreaterThanOrEqual(
+      Math.ceil((6 - 0.124) / (1 / 6)) + 1,
+    );
+    expect(() => roundPlotDistribution(0.15, 0.05, 0.075, 0.052)).toThrow();
+    const detail = retainingPlotDetailing(m, r);
+    for (const bar of detail.bars) {
+      expect(Number.isInteger(bar.nominalSpacingCm)).toBe(true);
+      expect(bar.pitch).toBeLessThanOrEqual(bar.nominalSpacingCm / 100 + 1e-9);
+    }
+  });
+  it("defines the plot and separates drawings with bullets from the schedule", () => {
+    const input = structuredClone(m);
+    input.plan = { plotLength: 6 };
+    const plans = retainingPlotPlans(input, r, "Mur de 12m", "BE", date),
+      detail = retainingPlotDetailing(input, r);
+    expect(retainingPlotContext(input).join(" ")).toContain(
+      "Un plot est un tronçon",
+    );
+    const first = plans[0].items
+      .filter((i) => i.kind === "text")
+      .map((i) => i.text)
+      .join(" ");
+    expect(first).toContain("Longueur totale du mur");
+    expect(first).toContain("6 m");
+    expect(first).toContain("Notes techniques");
+    expect(first).not.toContain("L. unitaire");
+    expect(
+      plans[0].items.filter((i) => i.kind === "circle" && i.filled).length,
+    ).toBeGreaterThanOrEqual(15);
+    for (const b of detail.bars) {
+      const annotations = plans[0].items.filter(
+        (i) => i.kind === "text" && i.text === b.mark,
+      );
+      expect(annotations.length).toBeGreaterThan(0);
+      for (const label of annotations)
+        if (label.kind === "text")
+          expect(
+            plans[0].items.some(
+              (i) =>
+                i.kind === "circle" &&
+                !i.filled &&
+                i.layer === "TEXT" &&
+                i.x === label.x &&
+                i.y === label.y,
+            ),
+          ).toBe(true);
+      expect(
+        plans[1].items.some(
+          (i) => i.kind === "text" && i.text === `${b.count} HA${b.phi}`,
+        ),
+      ).toBe(true);
+    }
+    const lengths = plans[1].items.filter(
+      (i) => i.kind === "text" && i.x === 210 && i.y > 36,
+    );
+    // Unit lengths occupy their own column and use the same centesimal precision as shapes.
+    expect(lengths.length).toBeGreaterThan(0);
+    for (const item of lengths)
+      if (item.kind === "text")
+        expect(item.text).toMatch(/^\d+(?: \d{3})*,\d{2}$/);
+  });
   it("segments long bars with laps, keeps default plots bounded and reports impossible bends", () => {
     const large = structuredClone(m);
     large.geometry.length = 1000;
@@ -325,7 +392,7 @@ describe("Retaining plot detailing and actual drawing sheets", () => {
     const sheets = report.sections
       .flatMap((s) => s.blocks)
       .filter((b) => b.kind === "plan");
-    expect(sheets).toHaveLength(4);
+    expect(sheets).toHaveLength(2);
     const doc = reportDocument(report),
       footer = doc.footer as Function;
     expect(footer(20, 20)).toEqual({ text: "" });

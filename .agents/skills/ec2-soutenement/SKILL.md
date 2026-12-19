@@ -1,7 +1,7 @@
 ---
 name: ec2-soutenement
 metadata:
-  version: 1.4.0
+  version: 1.5.0
 description: Dimensionner les bandes du voile, du patin, du talon et les éléments de murs poids, en T, en L ou à contreforts avec le moteur de flexion EC2 de CaliSigma, après validation géotechnique.
 ---
 
@@ -32,11 +32,11 @@ La planche MS-01 montre les U, épingles, cadres et ligatures dans les dispositi
 
 N=ceil((L−2a)/e_max)+1, e_réel=(L−2a)/(N−1), convention identique aux positions du modèle (une position si longueur libre nulle). Les décomptes concernent des positions de barres / lits filants, sans déterminer un débit commercial ou les recouvrements. Les contreforts gardent leurs armatures de section et leur nombre réel ; les nœuds restent à justifier. Si une section nécessite des maintiens (§9.6.4), le calcul réserve leur diamètre ≥max(6;φ/4) sous l’enrobage puis reprend sa flexion/ELS/cisaillement avec la hauteur utile réelle. Aucune résistance au cisaillement ou du nœud n’est créditée par ce dessin. Les ancrages restent à justifier. Pour les dimensions de départ en T, utiliser `ec2-predimensionnement` et la figure5.46 ; ne pas confondre cette proposition géométrique avec une vérification géotechnique.
 
-La présentation des espacements suit le contrat Voile : pas usuels indiqués comme limites maximales seulement si compatibles avec le pas réel, la limite calculée et le même effectif ; sinon pas réel arrondi à une décimale (≈). Le calcul et les quantités ne sont pas recalculés à partir des cotes arrondies.
+Hors plots T/L (contrat spécifique ci-dessous), la présentation des espacements suit le contrat Voile : pas usuels indiqués comme limites maximales seulement si compatibles avec le pas réel, la limite calculée et le même effectif ; sinon pas réel arrondi à une décimale (≈). Le calcul et les quantités ne sont pas recalculés à partir des cotes arrondies.
 
 
 ## Plots T/L — planches MS-PL
 
-La nouvelle demande de planches de plot remplace MS-01 **pour les T et L uniquement**. Lire [le contrat de détail](references/plots.md). A4 paysage, cadre 10 mm, cartouche 277×22 mm, colonnes 172/105 mm, notes 64 mm et nomenclature 104 mm. Folios automatiques, repères R communs aux formes, vues, effectifs et masses. La coupe et le nœud ont des échelles isotropes nommées ; les plans réduits sont explicitement sans échelle.
+La nouvelle demande de planches de plot remplace MS-01 **pour les T et L uniquement**. Lire [le contrat de détail](references/plots.md). Deux pages A4 paysage, cadre 10 mm, cartouche 277×22 mm. Page 1 : dessins dans la colonne gauche de 172 mm, notes techniques à puces rondes noires dans les 105 mm de droite. Page 2 : nomenclature pleine largeur. Repères R cerclés individuellement, communs aux formes, vues, effectifs et masses. La coupe et le nœud ont des échelles isotropes nommées ; les plans réduits sont explicitement sans échelle.
 
 Les épingles 135° sont systématiques sur ces plots, même lorsque la dispense des maintiens courants serait possible : le moteur réserve leur diamètre avant le calcul de la hauteur utile. L'enveloppe constante des aciers est conservée. Les attentes et recouvrements sont ajoutés au métré. Les valeurs de préparation manquantes sont des **hypothèses de projet à valider**, pas des valeurs universelles de l'Eurocode. La planche reste « non libérée pour exécution » tant que la poussée au vide, la pression sous coudes, les interfaces, la durabilité et les zones de recouvrement n'ont pas été justifiées. Un ajustement géométrique ne ferme jamais ces contrôles.

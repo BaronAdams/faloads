@@ -1,7 +1,7 @@
 {
   "kind": "rc-retaining",
   "plan": {
-    "plotLength": 5.5,
+    "plotLength": 6,
     "stockLength": 12,
     "exposure": "XC2",
     "coverConfirmed": true,

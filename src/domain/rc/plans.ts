@@ -13,7 +13,14 @@ import { typography, escapeTextTex } from "../report-typography";
 export type PlanPrimitive =
   | { kind: "polygon"; points: [number, number][]; layer: string }
   | { kind: "line"; points: [number, number][]; layer: string; dash?: boolean }
-  | { kind: "circle"; x: number; y: number; r: number; layer: string }
+  | {
+      kind: "circle";
+      x: number;
+      y: number;
+      r: number;
+      layer: string;
+      filled?: boolean;
+    }
   | {
       kind: "text";
       x: number;
@@ -1373,7 +1380,7 @@ export function planTikz(
       if (p.kind === "line")
         return `\\draw[${style}] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")};`;
       if (p.kind === "circle")
-        return `\\draw[${style}${["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
+        return `\\draw[${style}${p.filled || ["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
       const type = typography(p.text, { latex: p.latex });
       const content = renderText
         ? renderText(p)

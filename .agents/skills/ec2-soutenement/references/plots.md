@@ -21,3 +21,12 @@ Pas de bêche, barbacane, chaînage ou joint fictif : leur géométrie n'existe 
 ## Contrôles
 
 `plot-plan.test.ts` : valeurs indépendantes d'adhérence, arcs exacts, extension au-delà des faces opposées, masses, folios, cohérence des repères, taille du cadre, grands murs, formes impossibles et suspension géotechnique. `tools/verify-retaining-plot-plans.mjs` : export PDF réel Arial/LaTeX, T/L. Inspecter les rendus des planches et du PDF complet, y compris le pied intégré au cartouche.
+
+
+## Présentation en deux pages et espacements entiers
+
+Le contrat courant impose exactement deux planches : dessins et notes à puces rondes noires, puis nomenclature pleine largeur. Les annotations des repères sont cerclées individuellement, y compris les couples de nappes. La colonne « Nomenclature » porte le nombre de pièces HA et le diamètre (ex. 28 HA12), à côté de leur zone et rôle ; « Nb/plot » reste explicite. Les longueurs unitaires sont affichées au centième de mètre, comme les formes cotées ; totaux et masses utilisent les longueurs développées avant arrondi, avec cette convention indiquée en pied de tableau.
+
+Le pas nominal est un maximum entier en cm, arrondi vers le bas à un multiple de 5 cm si compatible avec l’espacement libre minimal ; sinon à un cm entier compatible. Aucun pas n’est arrondi vers le haut au-delà de la limite issue du calcul. Recalculer N et les positions exactes à partir du pas retenu, puis les quantités et masses. Contrôler l’espacement libre réellement obtenu ; si aucun pas entier n’est admissible, demander de revoir diamètre ou géométrie plutôt que produire une cote fausse. Le taux réel des verticales après choix du pas signale les besoins de cadres au-delà de 2 % et un dépassement de 4 %. Les contraintes de site et nœuds restent hors validation automatique.
+
+La définition du plot (tronçon de voile et semelle correspondante), Lmur et Lplot figurent dans la note et les notes de plan. Les masses sont celles du seul plot. Le plan de joints, la continuité des armatures et le traitement des tronçons restants sont des données du projet ; la longueur du plot n’est pas une valeur prescrite par l’Eurocode.

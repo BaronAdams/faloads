@@ -2,10 +2,12 @@
 
 ## Planches de plot T/L
 
-La révision courante du PDF des murs en T/L utilise `src/domain/retaining/plot-detailing.ts` (barres, formes, quantités et masses) et `plot-plan.ts` (gabarit A4 paysage à 10 mm). Les poids et contreforts gardent MS-01. La saisie Armatures comporte les enrobages distincts voile/semelle, les longueurs de plot et de stock, l’exposition et le cartouche. Le moteur réserve les épingles systématiques avant la hauteur utile ; les anciennes études conservent leur enrobage commun en repli. Les références métier sont dans `ec2-soutenement` 1.4.0, avec copie embarquée et manifeste alignés.
+La révision courante du PDF des murs en T/L utilise `src/domain/retaining/plot-detailing.ts` (barres, formes, quantités et masses) et `plot-plan.ts` (gabarit A4 paysage à 10 mm). Les poids et contreforts gardent MS-01. La saisie Armatures comporte les enrobages distincts voile/semelle, les longueurs de plot et de stock, l’exposition et le cartouche. Le moteur réserve les épingles systématiques avant la hauteur utile ; les anciennes études conservent leur enrobage commun en repli. Les références métier sont dans `ec2-soutenement` 1.5.0, avec copie embarquée et manifeste alignés.
 
 Les [exemples T/L](retaining-plot-plans/README.md) joignent plans et notes complètes. Les plans portent leur horodatage et leur folio dans le cartouche, sans pied extérieur au cadre. Ancrages de préparation conservateurs, mandrins minimaux et place disponible ne valident ni les nœuds en ouverture, ni le confinement, ni la pression sous coudes. Les plans restent non libérés pour exécution. Les hypothèses de site et les géométries singulières absentes ne sont pas inventées.
 
+
+Les plans T/L comportent maintenant exactement deux A4 paysage : dessins et notes à puces sur le premier, nomenclature pleine largeur sur le second. Repères de dessin cerclés, nombre HA/diamètre dans la nomenclature, espacements maximaux entiers et longueurs unitaires au centième. Les effectifs/masses suivent les pas retenus. La note définit le plot et distingue longueur totale/longueur étudiée ; les exemples ont Lmur=12 m et Lplot=6 m, phasage/joints à valider.
 
 ## Révision courante des plans de répartition
 

@@ -46,7 +46,7 @@ try {
           depth: 0.85,
         });
       m.plan = {
-        plotLength: 5.5,
+        plotLength: 6,
         exposure: "XC2",
         stockLength: 12,
         coverConfirmed: true,
@@ -65,7 +65,7 @@ try {
       const date = new Date().toISOString(),
         project = {
           id: type,
-          name: `Mur ${type === "t" ? "en T" : "en L"} · plot de 5,50 m · exemple synthétique`,
+          name: `Mur ${type === "t" ? "en T" : "en L"} · plot de 6,00 m · exemple synthétique`,
           type: "retaining",
           createdAt: date,
           updatedAt: date,

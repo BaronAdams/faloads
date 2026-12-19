@@ -4,6 +4,7 @@ import type { RCResult } from "@/lib/rc-engine";
 import { doubleArrow, type Pen } from "../rc/distribution-plan";
 import {
   retainingPlotDetailing,
+  retainingPlotContext,
   type RetainingPlotDetailing,
   type PlotBar,
   type P2,
@@ -77,6 +78,34 @@ function boxText(
 }
 const route = (d: Pen, p: P2[], layer = "STEEL", dash = false) =>
   d.line(p, layer, dash);
+/** Every annotation uses an individual circle, including paired marks. */
+function circledMarks(
+  d: Pen,
+  marks: string[],
+  x: number,
+  y: number,
+  right = false,
+  radius = 3.2,
+) {
+  const step = 2 * radius + 1;
+  const first = right ? x - (marks.length - 1) * step : x;
+  const left = first - radius - 0.2,
+    last = first + (marks.length - 1) * step + radius + 0.2;
+  d.polygon(
+    [
+      [left, y - radius - 0.2],
+      [last, y - radius - 0.2],
+      [last, y + radius + 0.2],
+      [left, y + radius + 0.2],
+    ],
+    "PAPER",
+  );
+  marks.forEach((mark, i) => {
+    const xx = first + i * step;
+    d.circle(xx, y, radius, "TEXT");
+    d.text(xx, y, mark, radius < 3 ? 1.8 : 2.3, undefined, "center");
+  });
+}
 export function orderedCalloutLeaders(
   entries: { at: P2; text: string }[],
   right: boolean,
@@ -93,7 +122,16 @@ export function orderedCalloutLeaders(
       ...entry,
       x,
       y,
-      points: [entry.at, [rail, entry.at[1]], [x, y]] as P2[],
+      points: [
+        entry.at,
+        [rail, entry.at[1]],
+        [
+          right
+            ? x - (entry.text.split(" / ").length - 1) * 7.4 - 3.2
+            : x + (entry.text.split(" / ").length - 1) * 7.4 + 3.2,
+          y,
+        ],
+      ] as P2[],
     };
   });
 }
@@ -259,14 +297,7 @@ function cut(d: Pen, m: RetainingModel, data: RetainingPlotDetailing) {
   for (const side of [left, right])
     for (const leader of orderedCalloutLeaders(side.entries, side.right)) {
       route(d, leader.points, "DIMENSIONS");
-      d.text(
-        leader.x,
-        leader.y - 1.5,
-        leader.text,
-        2.1,
-        undefined,
-        side.right ? "right" : "left",
-      );
+      circledMarks(d, leader.text.split(" / "), leader.x, leader.y, side.right);
     }
   dimension(d, x, x + data.B * scale, 106, `B = ${f(data.B)} m`);
   d.text(
@@ -365,7 +396,7 @@ function node(d: Pen, m: RetainingModel, data: RetainingPlotDetailing) {
   d.text(
     14,
     162,
-    `${data.bars[1].mark}/${data.bars[4].mark} : attentes adjacentes aux verticales, hors du plan de coupe.`,
+    "Attentes adjacentes aux verticales, hors du plan de coupe.",
     2.05,
   );
   return denom;
@@ -431,28 +462,17 @@ function reducedPlan(
       );
     }
     const center = yy((start + end) / 2);
-    d.polygon(
-      [
-        [x + w / 2 - 6, center - 1.5],
-        [x + w / 2 + 6, center - 1.5],
-        [x + w / 2 + 6, center + 1.5],
-        [x + w / 2 - 6, center + 1.5],
-      ],
-      "PAPER",
-    );
-    boxText(
+    circledMarks(
       d,
-      group.map((b) => b.mark).join(" / "),
-      x + 2,
-      center - 1.2,
-      w - 4,
-      3,
-      1.9,
-      true,
+      group.map((b) => b.mark),
+      x + w / 2 - 2.7,
+      center,
+      false,
+      2.2,
     );
   }
   const u = data.bars.find((b) => b.role === "Cavaliers en U")!;
-  d.text(x - 5, y + 2, u.mark, 1.9, undefined, "right");
+  circledMarks(d, [u.mark], x - 6, y + 2, false, 2.2);
   route(
     d,
     [
@@ -474,88 +494,112 @@ function reducedPlan(
   );
   doubleArrow(d, [x - 2, y + 1], [x - 2, y + h - 1]);
 }
-function notes(
-  d: Pen,
-  m: RetainingModel,
-  data: RetainingPlotDetailing,
-  folio: number,
-) {
-  d.text(185, 14, "Notes techniques · à valider avant exécution", 2.8);
+function notes(d: Pen, m: RetainingModel, data: RetainingPlotDetailing) {
+  d.text(185, 15, "Notes techniques", 3);
   const texts = [
-    "EN 1992-1-1:2004 + AN applicable ; EN 1997-1. Hors séisme.",
-    ...data.issues.filter((t) => t.includes("métré partiel")),
+    ...retainingPlotContext(m),
+    `EN 1992-1-1:2004 + annexe nationale applicable ; EN 1997-1. Hors séisme.`,
     `Béton C${m.materials.fck}/${({ 20: 25, 25: 30, 30: 37, 35: 45 } as const)[m.materials.fck]} ; acier B500B, fyk = 500 MPa.`,
-    `Exposition ${m.plan?.exposure ?? "XC2"} ; enrobage voile ${data.coverStem} mm ; semelle ${data.coverBase} mm.`,
-    `σsd = fyd = ${f(500 / 1.15, 1)} MPa ; α1…α5 = 1 ; α6 = 1,5 (100 %).`,
-    `lbd vert./inf. ${f(data.good.lbd)} m ; sup./horiz. ${f(data.poor.lbd)} m (η1 = 0,7).`,
-    `l0 vert. ${f(data.good.lap)} m ; horiz. ${f(data.poor.lap)} m ; adhérence à confirmer.`,
-    `Mandrin ≥ 4Ø si Ø ≤ 16 mm ; sinon 7Ø. Épingles 135°, queue ≥ max(5Ø, 50 mm).`,
-    `Plot ${f(data.length)} m ; stock ${f(data.stock)} m. Façonnage à l’axe ; cotes en m.`,
-    `Épingles ${data.pins.mark} : ${f(data.pins.count / (data.length * m.geometry.height), 2)} /m² ; ligatures aux croisements.`,
-    "Reprise au-dessus de semelle : surface à préparer ; cisaillement d’interface à vérifier.",
-    "Assise et drainage à valider sur site ; barbacanes, joints et bêche non définis.",
+    `Exposition ${m.plan?.exposure ?? "XC2"}. Enrobage du voile : ${data.coverStem} mm. Enrobage de la semelle : ${data.coverBase} mm.`,
+    `Ancrages : lbd = ${f(data.good.lbd)} m pour les verticales/nappes inférieures ; ${f(data.poor.lbd)} m pour les horizontales/nappes supérieures.`,
+    `Recouvrements : l0 = ${f(data.good.lap)} m (verticales), ${f(data.poor.lap)} m (horizontales). Adhérence et confinement à confirmer.`,
+    `σsd = fyd = ${f(500 / 1.15, 1)} MPa ; α1…α5 = 1 ; α6 = 1,5 (100 % des barres recouvertes).`,
+    `Mandrin minimum : 4Ø si Ø ≤ 16 mm ; 7Ø au-delà. Épingles 135°, queue droite ≥ max(5Ø, 50 mm).`,
+    `Épingles ${data.pins.mark} : pas x ≤ ${data.pins.nominalXSpacingCm} cm et z ≤ ${data.pins.nominalSpacingCm} cm ; ${f(data.pins.count / (data.length * m.geometry.height))} /m². Ligatures aux croisements.`,
+    `Espacements indiqués : maxima entiers en cm. Les effectifs tiennent compte des enrobages et du pas retenu.`,
+    `Stock des barres : ${f(data.stock)} m. Recouvrements inclus dans les quantités ; ligatures et chutes exclues des masses.`,
+    "Reprise de bétonnage au-dessus de la semelle : préparation du support et cisaillement d’interface à vérifier.",
+    "Assise, drainage et joints à définir au projet. Bêche, barbacanes et chaînage non définis dans cette géométrie.",
+    ...data.hypotheses,
+    ...data.issues,
   ];
-  texts.push(
-    `Mandrin retenu : D = ${(m.detailing.phi <= 16 ? 4 : 7) * m.detailing.phi} ≥ ${(m.detailing.phi <= 16 ? 4 : 7) * m.detailing.phi} mm (minimum géométrique).`,
-  );
-  if (folio === 0) texts.push(...data.hypotheses.slice(0, 3));
-  else texts.push(...data.hypotheses.slice(3), ...data.issues.slice(0, 2));
-  let y = 18;
-  for (const t of texts) {
-    const rows = lines(t, 99, 2.05);
-    rows.forEach((v) => {
-      d.text(185, y, v, 2.05);
-      y += 2.65;
+  const width = 97,
+    size = 2.15,
+    lineHeight = 2.8;
+  let y = 21;
+  for (const text of texts) {
+    const wrapped = lines(text, width, size);
+    d.plan.items.push({
+      kind: "circle",
+      x: 185.5,
+      y: y - 0.1,
+      r: 0.36,
+      layer: "TEXT",
+      filled: true,
     });
+    for (const row of wrapped) {
+      d.text(187, y, row, size);
+      y += lineHeight;
+    }
+    y += 1;
   }
+  if (y > 175)
+    throw Error(
+      "Le bloc de notes techniques dépasse la page : réduire le texte avant export.",
+    );
 }
 function shapeCell(d: Pen, b: PlotBar, x: number, y: number, w: number) {
   const points = b.shape.points,
     xs = points.map((p) => p[0]),
     ys = points.map((p) => p[1]);
-  const minx = Math.min(...xs),
-    miny = Math.min(...ys),
-    dx = Math.max(...xs) - minx,
-    dy = Math.max(...ys) - miny;
-  const sc = Math.min((w - 4) / Math.max(dx, 0.01), 4 / Math.max(dy, 0.01));
+  const xmin = Math.min(...xs),
+    ymin = Math.min(...ys),
+    dx = Math.max(...xs) - xmin,
+    dy = Math.max(...ys) - ymin;
+  const scale = Math.min(
+    (w - 8) / Math.max(dx, 0.01),
+    2.4 / Math.max(dy, 0.01),
+  );
+  const origin = x + (w - dx * scale) / 2;
   route(
     d,
-    points.map(([a, z]) => [x + 2 + (a - minx) * sc, y + 1 + (z - miny) * sc]),
+    points.map(([xx, yy]) => [
+      origin + (xx - xmin) * scale,
+      y + 0.7 + (yy - ymin) * scale,
+    ]),
     b.fit ? "STEEL" : "DEMAND",
     !b.fit,
   );
-  const dims = b.shape.dimensions.map((v) => f(v, 2)).join(" / ");
-  boxText(
-    d,
-    `${dims}${b.shape.mandrel ? ` ; D${b.shape.mandrel}` : ""}`,
-    x + 0.8,
-    y + 6,
-    w - 1.6,
-    5.4,
-    1.85,
-    true,
+  const dimensions = b.shape.dimensions.map((v) => f(v)).join(" / ");
+  d.text(
+    x + w / 2,
+    y + 5.25,
+    `${dimensions}${b.shape.mandrel ? ` ; D${b.shape.mandrel}` : ""}`,
+    2.1,
+    undefined,
+    "center",
   );
 }
-function schedule(
-  d: Pen,
-  data: RetainingPlotDetailing,
-  rows: PlotBar[],
-  index: number,
-  total: number,
-) {
-  const widths = [9, 20, 12, 11, 14, 8, 10, 10, 11],
-    edges = [182];
-  widths.forEach((w) => edges.push(edges.at(-1)! + w));
+function schedule(d: Pen, data: RetainingPlotDetailing, m: RetainingModel) {
+  d.text(14, 16, "Nomenclature des armatures par repère", 3.6);
   d.text(
-    185,
-    77.5,
-    `Nomenclature · ${index + 1}/${total} · quantités par plot`,
+    14,
+    22,
+    `Quantités pour un plot de ${f(data.length)} m · longueur totale du mur ${f(m.geometry.length)} m · acier B500B`,
     2.45,
   );
-  const top = 80,
-    head = 12,
-    rowHeight = 12.5,
-    bottom = top + head + 5 * rowHeight;
+  const widths = [14, 48, 32, 22, 53, 17, 28, 30, 33],
+    edges = [10];
+  widths.forEach((w) => edges.push(edges.at(-1)! + w));
+  const top = 26,
+    head = 10,
+    rowHeight = 7.6,
+    bottom = top + head + data.bars.length * rowHeight;
+  if (bottom > 158)
+    throw Error(
+      "La nomenclature dépasse la seconde planche : données de ferraillage à contrôler.",
+    );
+  const headers = [
+    "Repère",
+    "Zone / Rôle",
+    "Nomenclature",
+    "Espacement (cm)",
+    "Forme cotée¹",
+    "Nb / plot",
+    "L. unitaire (m)",
+    "L. totale (m)",
+    "Masse (kg)",
+  ];
   for (const x of edges)
     d.line(
       [
@@ -566,93 +610,85 @@ function schedule(
     );
   d.line(
     [
-      [182, top],
+      [10, top],
       [287, top],
     ],
     "DIMENSIONS",
   );
-  const headers = [
-    "Repère",
-    "Zone / Rôle",
-    "Nuance & Ø",
-    "Espace- ment",
-    "Forme cotée¹",
-    "Nb / plot",
-    "L. unit. (m)",
-    "L. tot. (m)",
-    "Masse (kg)",
-  ];
-  headers.forEach((s, i) =>
-    boxText(d, s, edges[i] + 0.6, top + 1, widths[i] - 1.2, head - 1, 2, true),
+  headers.forEach((text, j) =>
+    boxText(d, text, edges[j] + 1, top + 1, widths[j] - 2, head - 2, 2.5, true),
   );
-  for (let i = 0; i <= 5; i++)
+  for (let i = 0; i <= data.bars.length; i++)
     d.line(
       [
-        [182, top + head + i * rowHeight],
+        [10, top + head + i * rowHeight],
         [287, top + head + i * rowHeight],
       ],
       "DIMENSIONS",
     );
-  rows.forEach((b, i) => {
-    const y = top + head + i * rowHeight;
-    const vals = [
+  data.bars.forEach((b, i) => {
+    const y = top + head + i * rowHeight,
+      zone = `${b.zone} · ${b.role}${b.segments > 1 ? ` (${b.count / b.segments} files × ${b.segments} tronçons)` : ""}`;
+    const values = [
       b.mark,
-      `${b.zone} / ${b.role}`,
-      `B500B Ø${b.phi}`,
-      `≈ ${f(b.pitch * 100, 1)} cm`,
+      zone,
+      `${b.count} HA${b.phi}`,
+      `≤ ${b.nominalSpacingCm}`,
       null,
       String(b.count),
-      f(b.shape.length, 3),
-      f(b.total, 2),
+      f(b.shape.length),
+      f(b.total),
       f(b.mass, 1),
     ];
-    vals.forEach((v, j) => {
-      if (j === 3) {
+    values.forEach((text, j) => {
+      if (j === 0)
+        circledMarks(
+          d,
+          [b.mark],
+          edges[0] + widths[0] / 2,
+          y + rowHeight / 2,
+          false,
+          2.75,
+        );
+      else if (j === 3)
         d.text(
           edges[j] + widths[j] / 2,
-          y + 4,
-          `≈ ${f(b.pitch * 100, 1)} cm`,
-          1.9,
-          `$\\approx ${f(b.pitch * 100, 1).replace(",", "{,}")}\\,\\mathrm{cm}$`,
+          y + rowHeight / 2,
+          `≤ ${b.nominalSpacingCm}`,
+          2.5,
+          `$\\leq ${b.nominalSpacingCm}$`,
           "center",
         );
-      } else if (v !== null)
+      else if (text !== null)
         boxText(
           d,
-          v,
-          edges[j] + 0.6,
+          text,
+          edges[j] + 1,
           y + 1,
-          widths[j] - 1.2,
-          rowHeight - 1.6,
-          2.05,
+          widths[j] - 2,
+          rowHeight - 1.4,
+          2.4,
           j !== 1,
         );
     });
-    shapeCell(d, b, edges[4], y + 0.5, widths[4]);
+    shapeCell(d, b, edges[4], y + 0.3, widths[4]);
   });
-  let y = bottom + 3;
-  d.text(185, y, "Récapitulatif global · tous repères et recouvrements", 2.05);
-  y += 3;
-  for (const mass of data.masses) {
+  d.text(14, 163, "Récapitulatif des masses par diamètre", 2.6);
+  data.masses.forEach((v, i) =>
     d.text(
-      185,
-      y,
-      `HA${mass.phi} : ${f(mass.length)} m × ${f(mass.unit, 3)} = ${f(mass.mass, 1)} kg`,
-      2.05,
-    );
-    y += 2.8;
-  }
-  d.text(
-    185,
-    y + 1,
-    `Total : ${f(data.totalMass, 1)} kg/plot · ${f(data.massPerMetre, 1)} kg/ml`,
-    2.45,
+      14 + i * 95,
+      168,
+      `HA${v.phi} : ${f(v.length)} m × ${f(v.unit, 3)} = ${f(v.mass, 1)} kg`,
+      2.3,
+    ),
   );
+  d.text(214, 163, `Total : ${f(data.totalMass, 1)} kg/plot`, 2.6);
+  d.text(214, 168, `${f(data.massPerMetre, 1)} kg/ml de mur`, 2.6);
   d.text(
-    185,
-    175,
-    "¹ A / B / C à l’axe (m) ; D : mandrin (mm). Hors chutes et fil.",
-    1.95,
+    14,
+    174,
+    "¹ A/B/C à l’axe en m ; D en mm. Longueurs affichées au centième ; totaux et masses calculés avant arrondi.",
+    2.1,
   );
 }
 function titleBlock(
@@ -684,7 +720,7 @@ function titleBlock(
     [
       t.projectTitle || project,
       `Mur ${m.geometry.type === "t" ? "en T renversé" : "en L"} · plot type`,
-      `Plan de ferraillage · étude à valider`,
+      `Plan de ferraillage · non libéré pour exécution`,
     ],
     [
       `Phase ${m.plan?.phase ?? "PRO"} · A4 Paysage`,
@@ -716,87 +752,6 @@ function titleBlock(
     ),
   );
 }
-function barDetails(d: Pen, data: RetainingPlotDetailing, rows: PlotBar[]) {
-  d.text(14, 16, "Détails de façonnage · formes sans échelle", 3);
-  rows.forEach((b, i) => {
-    const y = 25 + i * 28;
-    d.text(15, y, `${b.mark} · ${b.zone} · ${b.role}`, 2.8);
-    const pts = b.shape.points,
-      xs = pts.map((p) => p[0]),
-      zs = pts.map((p) => p[1]);
-    const xmin = Math.min(...xs),
-      zmin = Math.min(...zs),
-      dx = Math.max(...xs) - xmin,
-      dz = Math.max(...zs) - zmin;
-    const sc = Math.min(55 / Math.max(dx, 0.01), 12 / Math.max(dz, 0.01));
-    route(
-      d,
-      pts.map(([x, z]) => [119 + (x - xmin) * sc, y + 5 + (z - zmin) * sc]),
-      b.fit ? "STEEL" : "DEMAND",
-      !b.fit,
-    );
-    b.shape.vertices.slice(1).forEach((point, j) => {
-      const before = b.shape.vertices[j],
-        vx = point[0] - before[0],
-        vz = point[1] - before[1],
-        len = Math.hypot(vx, vz) || 1;
-      d.text(
-        119 + ((point[0] + before[0]) / 2 - xmin) * sc - (2 * vz) / len,
-        y + 5 + ((point[1] + before[1]) / 2 - zmin) * sc + (2 * vx) / len,
-        String.fromCharCode(65 + j),
-        2,
-        undefined,
-        "center",
-      );
-    });
-    const dimensions = b.shape.dimensions
-      .map((v, j) => `${String.fromCharCode(65 + j)} = ${f(v, 3)} m`)
-      .join(" ; ");
-    boxText(
-      d,
-      dimensions +
-        (b.shape.mandrel ? ` ; mandrin D = ${b.shape.mandrel} mm` : ""),
-      15,
-      y + 4,
-      100,
-      6,
-      2.2,
-    );
-    boxText(
-      d,
-      `${b.count} barres ; longueur unitaire ${f(b.shape.length, 3)} m ; ${b.segments} tronçon(s)/file.`,
-      15,
-      y + 11,
-      100,
-      5.5,
-      2.1,
-    );
-    boxText(
-      d,
-      `${b.fit ? "Place disponible : compatible." : "FORME INCOMPATIBLE : détail à revoir."} ${b.comment ?? "Ancrages et jonctions aux extrémités à justifier."}`,
-      15,
-      y + 17,
-      160,
-      8,
-      2.1,
-    );
-    if (i < rows.length - 1)
-      route(
-        d,
-        [
-          [14, y + 25],
-          [178, y + 25],
-        ],
-        "DIMENSIONS",
-      );
-  });
-  d.text(
-    14,
-    173,
-    "Nœud en ouverture et confinement : à justifier. Plan non libéré pour exécution.",
-    2.2,
-  );
-}
 export function retainingPlotPlans(
   m: RetainingModel,
   r: RCResult,
@@ -804,16 +759,14 @@ export function retainingPlotPlans(
   author: string,
   date: string,
 ): RCPlan[] {
-  const data = retainingPlotDetailing(m, r),
-    total = Math.ceil(data.bars.length / 5);
-  return Array.from({ length: total }, (_, index) => {
-    const d = drawing(
-      "Mur de soutènement — plot type",
-      `MS-PL-${index + 1}`,
-      "",
-      { project, author, date },
-    );
-    d.plan.items.length = 0; // This sheet owns its exact 10 mm frame and title block.
+  const data = retainingPlotDetailing(m, r);
+  const create = (number: number) => {
+    const d = drawing("Mur de soutènement — plot type", `MS-PL-${number}`, "", {
+      project,
+      author,
+      date,
+    });
+    d.plan.items.length = 0;
     (d.plan as RCPlan).footer = "embedded";
     d.rect(10, 10, 277, 190, "FRAME");
     d.line(
@@ -823,75 +776,65 @@ export function retainingPlotPlans(
       ],
       "FRAME",
     );
-    d.line(
-      [
-        [182, 10],
-        [182, 178],
-      ],
-      "FRAME",
-    );
-    d.line(
-      [
-        [182, 74],
-        [287, 74],
-      ],
-      "FRAME",
-    );
-    const rows = data.bars.slice(index * 5, index * 5 + 5);
-    let scale: number, detailScale: number;
-    if (index === 0) {
-      scale = cut(d, m, data);
-      detailScale = node(d, m, data);
-      reducedPlan(d, m, data, true);
-      reducedPlan(d, m, data, false);
-      d.text(
-        118,
-        166,
-        `${data.bars[1].mark}/${data.bars[4].mark} : bande d’attentes · plans sans échelle`,
-        1.9,
-      );
-    } else {
-      const temp = drawing("", "", "", { project, author, date });
-      temp.plan.items.length = 0;
-      scale = cut(temp, m, data);
-      detailScale = node(temp, m, data);
-      barDetails(d, data, rows);
-    }
-    if (index === 0) {
-      boxText(
-        d,
-        `Formes/ancrages incompatibles : ${
-          data.bars
-            .filter((b) => !b.fit)
-            .map((b) => b.mark)
-            .join(", ") || "aucun défaut de place détecté"
-        }.`,
-        14,
-        166,
-        100,
-        5,
-        2,
-      );
-      d.text(
-        14,
-        173,
-        "Nœud en ouverture et confinement : à justifier. Plan non libéré pour exécution.",
-        2.2,
-      );
-    }
-    notes(d, m, data, index);
-    schedule(d, data, data.bars.slice(index * 5, index * 5 + 5), index, total);
-    titleBlock(
-      d,
-      m,
-      project,
-      author,
-      date,
-      `1:${scale} · nœud 1:${detailScale}${index ? " (f.1)" : ""}`,
-      index + 1,
-      total,
-    );
-    d.plan.scale = `Coupe 1:${scale} ; nœud 1:${detailScale} ; plans sans échelle`;
-    return d.plan;
-  });
+    return d;
+  };
+  const first = create(1);
+  first.line(
+    [
+      [182, 10],
+      [182, 178],
+    ],
+    "FRAME",
+  );
+  const scale = cut(first, m, data),
+    detailScale = node(first, m, data);
+  reducedPlan(first, m, data, true);
+  reducedPlan(first, m, data, false);
+  first.text(118, 166, "Bande d’attentes · plans sans échelle", 1.9);
+  boxText(
+    first,
+    `Formes/ancrages incompatibles : ${
+      data.bars
+        .filter((b) => !b.fit)
+        .map((b) => b.mark)
+        .join(", ") || "aucun défaut de place détecté"
+    }.`,
+    14,
+    166,
+    100,
+    5,
+    2,
+  );
+  first.text(
+    14,
+    173,
+    "Nœud et confinement à justifier. Plan non libéré pour exécution.",
+    2.2,
+  );
+  notes(first, m, data);
+  titleBlock(
+    first,
+    m,
+    project,
+    author,
+    date,
+    `1:${scale} · nœud 1:${detailScale}`,
+    1,
+    2,
+  );
+  first.plan.scale = `Coupe 1:${scale} ; nœud 1:${detailScale} ; plans sans échelle`;
+  const second = create(2);
+  schedule(second, data, m);
+  titleBlock(
+    second,
+    m,
+    project,
+    author,
+    date,
+    "voir folio 1 · formes sans échelle",
+    2,
+    2,
+  );
+  second.plan.scale = "Formes sans échelle";
+  return [first.plan, second.plan];
 }

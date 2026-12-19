@@ -24,6 +24,8 @@ export type PlotBar = {
   phi: number;
   count: number;
   pitch: number;
+  nominalSpacingCm: number;
+  nominalXSpacingCm?: number;
   shape: BarShape;
   total: number;
   mass: number;
@@ -132,6 +134,37 @@ export function splitStraight(length: number, stock: number, lap: number) {
     fit: true,
   };
 }
+/** Integer maximum in cm; the number and exact positions follow this limit. */
+export function roundPlotDistribution(
+  length: number,
+  axis: number,
+  maximum: number,
+  minimum = 0,
+) {
+  const integer = Math.floor(maximum * 100 + 1e-8);
+  const usual = Math.floor(integer / 5) * 5;
+  const cm = usual >= Math.max(1, minimum * 100) ? usual : integer;
+  if (cm < 1 || cm / 100 + 1e-10 < minimum)
+    throw Error(
+      "Aucun espacement entier compatible avec la limite calculée et l’espacement libre : revoir la section ou le diamètre.",
+    );
+  const layout = barDistribution(length, axis, cm / 100);
+  if (layout.count > 1 && layout.pitch + 1e-10 < minimum)
+    throw Error(
+      "Espacement libre insuffisant sur la longueur disponible : revoir le diamètre ou la géométrie.",
+    );
+  return { ...layout, nominalCm: cm };
+}
+export function retainingPlotContext(m: RetainingModel) {
+  const length = m.plan?.plotLength ?? Math.min(6, m.geometry.length);
+  const f = (n: number) =>
+    n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  return [
+    "Un plot est un tronçon du voile avec la portion correspondante de semelle. Il sert à organiser le bétonnage et le métré des armatures ; les joints et la continuité des aciers sont définis au projet.",
+    `Longueur totale du mur : ${f(m.geometry.length)} m. Longueur du plot étudié : ${f(length)} m. Les quantités d’armatures et les masses sont données pour ce seul plot, et non pour le mur entier.`,
+    "La longueur du plot est une donnée de phasage à valider ; elle n’est pas une prescription de l’Eurocode. Le plan de joints et le traitement des tronçons restants doivent être définis avant exécution.",
+  ];
+}
 export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
   if (
     !["t", "l"].includes(m.geometry.type) ||
@@ -159,6 +192,10 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
   const good = anchorageLengths(phi, m.materials.fck, true),
     poor = anchorageLengths(phi, m.materials.fck, false);
   const bars: PlotBar[] = [];
+  const minimumPitch =
+    (phi + Math.max(phi, 20, m.detailing.aggregate + 5)) / 1000;
+  const distribute = (length: number, axis: number, maximum: number) =>
+    roundPlotDistribution(length, axis, maximum, minimumPitch);
   const add = (
     zone: string,
     role: string,
@@ -176,6 +213,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
       phi: dia,
       count,
       pitch,
+      nominalSpacingCm: Math.ceil(pitch * 100 - 1e-8),
       shape,
       total: count * safeLength,
       mass: count * safeLength * nominalMass[dia],
@@ -224,7 +262,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     );
   };
   const along = (pitch: number, axis = Math.max(a, ab)) =>
-    barDistribution(length, axis, pitch / 1000);
+    distribute(length, axis, pitch / 1000);
   const stemMarks: string[] = [];
   for (const [rear, vertical] of [
     [true, s.primary.main],
@@ -241,6 +279,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
       g.height - a,
       good.lap,
       {
+        nominalSpacingCm: q.nominalCm,
         cross: [
           [y, g.base],
           [y, H - a],
@@ -268,15 +307,16 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
         z <= H - a + 1e-9,
     );
     const starter = add(zone, "Attentes en L", phi, q.count, q.pitch, shape, {
+      nominalSpacingCm: q.nominalCm,
       cross: shape.points,
       fit:
         inside &&
         shape.valid &&
         Number.isFinite(shape.length) &&
         shape.length <= stock,
-      comment: `l0 = ${good.lap.toFixed(2).replace(".", ",").replace(".", ",")} m ; lbd = ${good.lbd.toFixed(2).replace(".", ",")} m`,
+      comment: `l0 = ${good.lap.toFixed(2).replace(".", ",")} m ; lbd = ${good.lbd.toFixed(2).replace(".", ",")} m`,
     });
-    const levels = barDistribution(
+    const levels = distribute(
       g.height,
       ah,
       s.horizontal.secondary.spacing / 1000,
@@ -289,6 +329,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
       length - 2 * a,
       poor.lap,
       {
+        nominalSpacingCm: levels.nominalCm,
         dots: Array.from({ length: levels.count }, (_, i) => i).map(
           (i) =>
             [
@@ -318,8 +359,8 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     dp,
     135,
   );
-  const nx = barDistribution(length, a, rule.sx),
-    nz = barDistribution(g.height, a, rule.sy);
+  const nx = distribute(length, a, rule.sx),
+    nz = distribute(g.height, a, rule.sy);
   const pins = add(
     "Voile",
     "Épingles 135°",
@@ -328,6 +369,8 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     nz.pitch,
     pin,
     {
+      nominalSpacingCm: nz.nominalCm,
+      nominalXSpacingCm: nx.nominalCm,
       cross: pin.points.map(([y, z]) => [
         g.toe + coverStem / 1000 + dp / 2000 + y,
         g.base + g.height * 0.55 + z,
@@ -395,6 +438,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
         q.pitch,
         shape,
         {
+          nominalSpacingCm: q.nominalCm,
           cross: shape.points,
           fit:
             fit &&
@@ -411,7 +455,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
         .reduce((v, w) =>
           v.secondary.area_mm2 >= w.secondary.area_mm2 ? v : w,
         );
-      const across = barDistribution(
+      const across = distribute(
         end - start,
         abh,
         section.secondary.spacing / 1000,
@@ -424,6 +468,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
         length - 2 * ab,
         poor.lap,
         {
+          nominalSpacingCm: across.nominalCm,
           dots: Array.from({ length: across.count }, (_, i) => i).map(
             (i) =>
               [
@@ -449,7 +494,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     ],
     phi,
   );
-  const levels = barDistribution(
+  const levels = distribute(
     g.height,
     ah,
     s.horizontal.secondary.spacing / 1000,
@@ -462,6 +507,7 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     levels.pitch,
     u,
     {
+      nominalSpacingCm: levels.nominalCm,
       fit: u.valid && Number.isFinite(u.length) && returnLeg <= length - 2 * a,
       comment: "Deux rives ; maintien des nappes",
     },
@@ -479,8 +525,24 @@ export function retainingPlotDetailing(m: RetainingModel, r: RCResult) {
     }))
     .filter((v) => v.length > 0);
   const totalMass = bars.reduce((s, b) => s + b.mass, 0);
+  const wallSteel = bars
+    .filter((b) => b.role === "Verticales")
+    .reduce(
+      (sum, b) => sum + (Math.PI * phi ** 2) / 4 / Math.max(b.pitch, 1e-9),
+      0,
+    );
+  const denseLayout = wallSteel > 0.02 * 1e6 * g.stem;
+  const excessiveSteel = wallSteel > 0.04 * 1e6 * g.stem;
+  if (excessiveSteel)
+    for (const bar of bars.filter((b) => b.zone.startsWith("Voile")))
+      bar.fit = false;
   const issues = [
-    ...(s.sections.some((v) => v.links?.dense)
+    ...(excessiveSteel
+      ? [
+          "Armatures du voile après choix des espacements : maximum 4 % dépassé, section à revoir.",
+        ]
+      : []),
+    ...(denseLayout || s.sections.some((v) => v.links?.dense)
       ? [
           "Taux d’acier élevé : cadres fermés à compléter ; métré partiel des maintiens.",
         ]
