@@ -95,7 +95,7 @@ export function standardRCPlans(
     if (pins)
       rows.push({
         mark: "E",
-        role: "Épingles des barres intermédiaires",
+        role: "Épingles à deux crochets 135°",
         count: pins * positions.length,
         phi: m.detailing.phi_t_mm,
         length: null,
@@ -115,7 +115,7 @@ export function standardRCPlans(
               `Recouvrement indicatif l0 = ${f(r.reinforcement.lap.l0_cm / 100)} m ; position et continuité à confirmer.`,
             ]
           : []),
-        "Confinement, durabilité et nœuds à justifier avant exécution.",
+        "Cadre général et épingles à crochets 135° vers le cœur du béton ; retours retenus max(10φ ; 75 mm). Les barres non tenues doivent rester à 150 mm au plus d’une barre tenue. Confinement, nœuds et débit à justifier.",
       ],
       (d) => {
         d.text(16, 17, "ÉLÉVATION ET COUPE DU POTEAU", 3.4);

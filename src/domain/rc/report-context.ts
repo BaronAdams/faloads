@@ -96,7 +96,9 @@ export function generalReportData(
         "Acier",
         "Nuance",
         col
-          ? `B${m.materials.fyk} — ductilité à confirmer`
+          ? m.materials.steelClass
+            ? `S${m.materials.fyk}${m.materials.steelClass}`
+            : `S${m.materials.fyk} — ductilité à confirmer`
           : `B${m.materials.fyk}${m.materials.steelClass}`,
       ],
       ["Acier", "fyk (MPa)", m.materials.fyk],
@@ -159,7 +161,7 @@ export function generalReportData(
   }
   t(
     b,
-    "Les applications numériques et résultats affichés comportent au plus trois décimales. Les petites valeurs utilisent une notation scientifique ; les calculs et les verdicts conservent leur précision interne complète.",
+    "Les tableaux et résultats usuels sont arrondis à trois décimales. Les applications numériques conservent davantage de chiffres lorsque nécessaire pour les aires et les différences de forces. Les petites valeurs utilisent une notation scientifique ; les calculs et verdicts gardent leur précision interne complète.",
   );
   if (full) {
     normativeBasis(b, col);
@@ -256,25 +258,82 @@ export function geometryReportData(
         ["Hauteur libre (m)", m.geometry.l_m],
         [
           "Conditions d’extrémité",
-          {
-            articule_articule: "Articulé – articulé",
-            encastre_articule: "Encastré – articulé",
-            encastre_encastre: "Encastré – encastré",
-            encastre_libre: "Encastré – libre",
-            encastre_guide: "Encastré – guidé",
-          }[m.geometry.end_conditions],
+          m.geometry.effective === "frame"
+            ? "Deux planchers ; nœuds non déplaçables"
+            : m.geometry.effective === "lengths"
+              ? "Longueurs imposées, appuis à préciser"
+              : {
+                  articule_articule: "Articulé – articulé",
+                  encastre_articule: "Encastré – articulé",
+                  encastre_encastre: "Encastré – encastré",
+                  encastre_libre: "Encastré – libre",
+                  encastre_guide: "Encastré – guidé",
+                }[m.geometry.end_conditions],
         ],
         [
           "Origine de l0",
           {
             end: "Liaisons d’extrémité",
             lengths: "Longueurs efficaces imposées",
-            frame: "Coefficients du cadre",
+            frame: "Poteau entre 2 planchers — EC2 5.15",
           }[m.geometry.effective],
         ],
         ["Structure contreventée", m.geometry.braced ? "Oui" : "Non"],
       ],
     );
+    if (m.geometry.effective === "frame") {
+      table(
+        b,
+        ["Souplesse d’extrémité", "Valeur"],
+        [
+          ["k₁", m.geometry.k1],
+          ["k₂", m.geometry.k2],
+        ],
+      );
+      formula(
+        b,
+        "l_0=0.5l\\sqrt{\\left(1+\\frac{k_1}{0.45+k_1}\\right)\\left(1+\\frac{k_2}{0.45+k_2}\\right)}",
+      );
+      formula(
+        b,
+        `l_0=0.5\\times ${m.geometry.l_m}\\sqrt{(1+${m.geometry.k1}/(0.45+${m.geometry.k1}))(1+${m.geometry.k2}/(0.45+${m.geometry.k2}))}=${Number(rows[0][1]).toFixed(3)}\\,\\mathrm{m}`,
+      );
+      t(
+        b,
+        "L’élément ne participe pas au contreventement ; le bâtiment doit être contreventé par ailleurs. k₁ = k₂ = 0,10 représente l’hypothèse favorable de planchers très rigides, à confirmer par leurs raideurs réelles.",
+      );
+    }
+    if (m.preliminary?.enabled) {
+      const sigma = Math.min(r.materials.fyd, 400),
+        area = Ac / 10000;
+      const N0 =
+        (m.loads.mode === "direct"
+          ? m.loads.direct.NEd_kN
+          : m.loads.actions.reduce(
+              (sum, a) =>
+                sum +
+                (a.category === "G" ? 1.35 : 1.5) *
+                  (Math.max(0, a.N_kN) +
+                    a.axial.reduce((v, p) => v + Math.max(0, p.N_kN), 0)),
+              0,
+            )) + (m.loads.self_weight ? 1.35 * 25 * area * m.geometry.l_m : 0);
+      const required = N0 / (1000 * (r.materials.fcd + 0.01 * sigma));
+      b.push({
+        kind: "calculation",
+        preservePrecision: true,
+        title: "Prédimensionnement de la section",
+        reference:
+          "Compression conventionnelle ; critère d’élancement EC2 5.8.3.1",
+        explanation:
+          "Un taux d’acier de départ de 1 % sert uniquement au coffrage. La première section arrondie à 5 cm satisfaisant compression et élancement est retenue ; le calcul d’aciers suit séparément.",
+        formula:
+          "A_{c,0}\\ge\\frac{N_{pre}}{1000(f_{cd}+0.01\\sigma_{s,0})},\\quad\\sigma_{s,0}=\\min(f_{yd};400)",
+        substitution: `A_{c,0}\\ge\\frac{${Number(N0.toFixed(3))}}{1000(${m.materials.fck}/1.5+0.01\\times ${Number(sigma.toFixed(3))})}`,
+        result: `A_{c,0}=${required.toFixed(4)}\\,\\mathrm{m^2},\\quad A_{c,retenu}=${area.toFixed(4)}\\,\\mathrm{m^2}`,
+        conclusion:
+          "La géométrie retenue figure ci-dessus. Le taux de 1 % ne représente pas le ferraillage nécessaire ni le ferraillage réellement choisi.",
+      });
+    }
     if (full) {
       formula(
         b,

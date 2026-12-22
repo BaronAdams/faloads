@@ -177,7 +177,7 @@ test("horizontal forces are directly discoverable, drawn in the chosen plane and
     .first()
     .click();
   await dialog
-    .getByLabel("Intensité horizontale 1 — action 1", { exact: true })
+    .getByLabel("Intensité horizontale 1", { exact: true })
     .fill("20");
   await capture(page, `column-parameters-${info.project.name}`);
   await dialog

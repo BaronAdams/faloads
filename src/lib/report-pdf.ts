@@ -322,7 +322,26 @@ export function reportDocument(
       continue;
     }
     content.push(heading);
-    for (const block of s.blocks) {
+    for (let j = 0; j < s.blocks.length; j++) {
+      const block = s.blocks[j],
+        next = s.blocks[j + 1];
+      if (
+        block.kind === "heading" &&
+        (next?.kind === "calculation" || next?.kind === "text")
+      ) {
+        const title = blockContent(block, supports) as ContentText & {
+          headlineLevel?: number;
+        };
+        // Reserve both together. A page-break callback on the nested title can
+        // discard pdfmake's temporary unbreakable layout, so the group owns it.
+        delete title.headlineLevel;
+        content.push({
+          unbreakable: true,
+          stack: [title, blockContent(next, supports)],
+        });
+        j++;
+        continue;
+      }
       if (block.kind === "plan") {
         sheets.push(block);
         continue;

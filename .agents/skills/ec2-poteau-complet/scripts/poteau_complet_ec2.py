@@ -106,9 +106,14 @@ def action_effect(a, l):
     for t in a.get("transverse", []):
         p = t.get("plane", "y")
         if t.get("type", "point") == "point":
+            if not 0 <= float(t["z_m"]) <= l:
+                raise ValueError("Charge ponctuelle en dehors du poteau.")
             e[p]["trans"].append({"type": "point", "z": float(t["z_m"]), "F": float(t["F_kN"])})
         else:
-            e[p]["trans"].append({"type": "uniform", "q": float(t["q_kN_m"])})
+            a, b = float(t.get("z_start_m", 0)), float(t.get("z_end_m", l))
+            if not 0 <= a < b <= l:
+                raise ValueError("Charge répartie : imposer 0 ≤ début < fin ≤ hauteur du poteau.")
+            e[p]["trans"].append({"type": "uniform", "q": float(t["q_kN_m"]), "a": a, "b": b})
     return e
 
 
@@ -190,19 +195,40 @@ def build_combinations(loads, Ac_cm2, l, warn, notes):
 
 # ------------------------------------------------------------------ 2. Moments du 1er ordre
 def moment_profile(pl, l, scheme, n=101):
-    zs = [l * i / (n - 1) for i in range(n)]
+    # Keep discontinuities and analytical extrema in addition to the display grid.
+    breaks = sorted({0.0, l} | {t["z"] for t in pl["trans"] if t["type"] == "point"}
+                    | {v for t in pl["trans"] if t["type"] != "point" for v in (t.get("a", 0.0), t.get("b", l))})
+    zs = set(l * i / (n - 1) for i in range(n)) | set(breaks)
+    def shear(z):
+        value = (pl["Mtop"] - pl["Mbot"]) / l
+        for t in pl["trans"]:
+            if t["type"] == "point":
+                value += (-t["F"] if z < t["z"] else 0) if scheme == "console" else t["F"] * ((l-t["z"])/l - (1 if z > t["z"] else 0))
+            else:
+                a, b, q = t.get("a", 0.0), t.get("b", l), t["q"]
+                value += -q * (max(b-z, 0)-max(a-z, 0)) if scheme == "console" else q*(b-a)*(l-(a+b)/2)/l - q*(max(z-a, 0)-max(z-b, 0))
+        return value
+    for a, b in zip(breaks, breaks[1:]):
+        mid = (a+b)/2
+        slope = sum(t["q"] for t in pl["trans"] if t["type"] != "point" and t.get("a", 0) < mid < t.get("b", l)) * (1 if scheme == "console" else -1)
+        if abs(slope) > 1e-12:
+            critical = mid - shear(mid)/slope
+            if a < critical < b:
+                zs.add(critical)
+    zs = sorted(zs)
     out = []
     for z in zs:
         M = pl["Mbot"] + (pl["Mtop"] - pl["Mbot"]) * z / l
         for t in pl["trans"]:
             if scheme == "console":
-                M += t["F"] * max(t["z"] - z, 0.0) if t["type"] == "point" else t["q"] * (l - z) ** 2 / 2.0
+                M += t["F"] * max(t["z"] - z, 0.0) if t["type"] == "point" else t["q"] * (max(t.get("b", l)-z, 0)**2 - max(t.get("a", 0)-z, 0)**2)/2
             else:
                 if t["type"] == "point":
                     a = t["z"]
                     M += t["F"] * (l - a) * z / l if z <= a else t["F"] * a * (l - z) / l
                 else:
-                    M += t["q"] * z * (l - z) / 2.0
+                    a, b, q = t.get("a", 0.0), t.get("b", l), t["q"]
+                    M += q*(b-a)*(l-(a+b)/2)*z/l - q*(max(z-a, 0)**2-max(z-b, 0)**2)/2
         out.append(M)
     return zs, out
 

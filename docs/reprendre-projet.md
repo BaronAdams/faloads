@@ -1,5 +1,13 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Poteau BA : G/Q communs et exemple entre planchers
+
+Le ruban affiche h pour la hauteur du fût (donnée de calcul l_m inchangée). Les schémas de saisie G/Q sont fixes : élévation commune, repère O au centre et point P(e_z,e_y) avec labels LaTeX MathJax précompilés. G, Q et les excentricités communes sont dessous ; les charges H conservent leur catégorie G/Q et leurs positions ou bornes. La limite de trente charges H est retirée. Les anciennes études avec moments, efforts locaux ou excentricités distinctes gardent leur éditeur détaillé.
+
+Le moteur du skill Poteau traite exactement les charges uniformes sur intervalle, avec discontinuités et extrema analytiques ajoutés à la grille de tracé. Les schémas et limites simple/console restent inchangés. Les choix de flambement sont nommés « Poteau entre 2 appuis classiques » et « Poteau entre 2 planchers » ; la seconde vue montre les planchers et k₁/k₂. Les cadres et épingles nécessaires ont des crochets 135° tournés vers le cœur dans l’app et le PDF ; les quantités et réserves de débit restent explicites.
+
+Le [cas PC-210](poteau-PC210/README.md) conserve le modèle, le résultat du worker et la note exportée : 45 × 45 cm et 4 HA20, sous les hypothèses favorables k₁ = k₂ = 0,10 et un enrobage de départ de 35 mm. Les substitutions sensibles conservent la précision de Ac = 0,2025 m² ; les sous-titres PDF restent avec leur premier bloc. Validation : 320 tests TypeScript, 102 tests Python et références, 39 vérifications du skill, parcours ciblés et audit du paquet construit sous CSP Tauri. La revue graphique ne constitue pas une certification structurelle ni un essai sur matériel natif.
+
 ## Poteau BA et ergonomie des formulaires
 
 Le Poteau n'a plus d'onglet Note et plans : durabilité/exigences sont dans

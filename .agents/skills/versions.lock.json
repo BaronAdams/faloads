@@ -211,11 +211,11 @@
         "ec2-compression-simple",
         "ec2-flexion-composee"
       ],
-      "content_sha256": "aae78d9ca05902328976401926dcd672b04e5839ff5aa3b162da78139ccf9f06",
+      "content_sha256": "d2d3b76bc9ea00fd08429925c069d01455769e8ce2d9adef17221e255f2a0f3e",
       "files": {
         "SKILL.md": {
-          "sha256": "02fb14771ec669bcb18e9d553cd49b4a39450091c381aed9eb93c83b6cb65a9a",
-          "bytes": 12178
+          "sha256": "3af0599b6859b3b23f8e596e56450be5d43b3ba5441faf0d50e12cf3e644f1ed",
+          "bytes": 12711
         },
         "assets/form-elicitation.html": {
           "sha256": "349216666450f5ec7fc3c26eb6b74cb319cc74894344e4d27afd439f3e48eac5",
@@ -226,8 +226,8 @@
           "bytes": 7946
         },
         "references/modele-de-charges.md": {
-          "sha256": "6897f473eac544de26923dcad533e27125882567ee6061daebe00f4cd95d7802",
-          "bytes": 7083
+          "sha256": "2542b33cc30085aaeab6545913c4f9bb169a2f658cb61d8ad39af93f531c2db7",
+          "bytes": 7768
         },
         "references/test-cases.md": {
           "sha256": "ce6a3b16a165af35d9a88ef92bd19ab9e258776c67e6ec86ffdbeb969b65c2e0",
@@ -270,8 +270,8 @@
           "bytes": 603
         },
         "scripts/poteau_complet_ec2.py": {
-          "sha256": "aa65e8bff324f9aaf4373ac5a13750c57ef68f51428c820d01fcf2cb0475e579",
-          "bytes": 44510
+          "sha256": "5c462a52f58cd51364a4fc08f6de808a62f192223a4d7d7f34a7a9c16313d5f5",
+          "bytes": 46190
         },
         "scripts/selftest.py": {
           "sha256": "d97620d6fd787d4c475b0c2c12c00c75d5c4e1bcdbe239f9ffe6a6ac3181bf41",

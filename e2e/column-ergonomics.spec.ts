@@ -110,13 +110,9 @@ test("column dimensions, field tooltip and illustrated parameters stay usable", 
   await capture(page, "materials");
   await noNestedScroll(page);
   await dialog.getByRole("button", { name: "Actions", exact: true }).click();
-  await dialog
-    .getByText(/Excentricités et charges locales/)
-    .first()
-    .click();
   await expect(
     dialog.getByRole("textbox", {
-      name: "Excentricité y — action 1",
+      name: "Excentricité ey de G et Q",
       exact: true,
     }),
   ).toBeVisible();

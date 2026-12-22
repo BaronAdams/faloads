@@ -11,6 +11,12 @@ const n = (x: number) => {
     throw Error("Trace de calcul incomplète ou non finie.");
   return reportNumber(x, true);
 };
+// Areas and concrete strength must not lose the small axial-force remainder.
+const precise = (x: number) => {
+  if (!Number.isFinite(x))
+    throw Error("Trace de calcul incomplète ou non finie.");
+  return String(Number(x.toPrecision(10)));
+};
 const plain = (x: number) => reportNumber(x);
 const heading = (b: ReportBlock[], text: string) =>
   b.push({ kind: "heading", text });
@@ -31,6 +37,7 @@ function calc(
     if (b[i].kind === "calculation") index++;
   b.push({
     kind: "calculation",
+    preservePrecision: true,
     title: `${index}. ${title.replace(/^\d+[a-z]?\.\s*/, "")}`,
     reference,
     explanation,
@@ -504,7 +511,7 @@ export function columnFlexureDetails(
     "EC2 3.1.7, 3.2.7 et 6.1 ; déformation uniforme",
     "L’effort normal de calcul est comparé à la résultante du béton. Sous la déformation uniforme de 2 ‰, la contrainte de l’acier vaut au plus 400 MPa : elle n’est pas automatiquement égale à fyd. Cette étape n’est retenue que si la cascade autorise la compression simple ; sinon elle reste informative.",
     "F_c=10^3A_cf_{cd},\\quad\\sigma_s=\\min(E_s\\varepsilon_{c2};f_{yd})",
-    `F_c=10^3\\times${n(Ac)}\\times${n(mat.fcd)},\\quad\\sigma_s=\\min(200000\\times0.002;${n(mat.fyd)})`,
+    `F_c=10^3\\times${precise(Ac)}\\times${precise(mat.fcd)},\\quad\\sigma_s=\\min(200000\\times0.002;${n(mat.fyd)})`,
     `F_c=${n(Fc)}\\,\\mathrm{kN},\\quad\\sigma_s=${n(sigma)}\\,\\mathrm{MPa}`,
     `Niveau final de la cascade : ${r.circular ? "compression centrée, section circulaire" : r.final_stage}. Le ferraillage final reste celui indiqué dans la synthèse.`,
   );
@@ -523,7 +530,7 @@ export function columnFlexureDetails(
     "EC2 9.5.2 (9.12N)",
     "Les deux termes du minimum sont calculés séparément, puis comparés au besoin de résistance. Ac est exprimée en m² et les sections d’acier en cm². La limite courante de 4 % du béton reste distincte du maximum en recouvrement.",
     "A_{s,min}=\\max\\left(\\frac{N_{Ed}}{f_{yd}};20A_c\\right),\\quad A_{s,req,comp}=\\max(A_{s,calc};A_{s,min})",
-    `A_{s,min}=\\max\\left(${n(N)}/${n(mat.fyd)};20\\times${n(Ac)}\\right)=\\max(${n(AsMinN)};${n(AsMinConcrete)})`,
+    `A_{s,min}=\\max\\left(${n(N)}/${n(mat.fyd)};20\\times${precise(Ac)}\\right)=\\max(${n(AsMinN)};${n(AsMinConcrete)})`,
     `A_{s,min}=${n(AsMin)}\\,\\mathrm{cm^2},\\quad A_{s,req,comp}=${n(AsCompression)}\\,\\mathrm{cm^2}`,
     "Ce besoin de compression simple ne remplace pas le dimensionnement sous N et M lorsque la cascade passe en flexion composée.",
   );
@@ -851,7 +858,7 @@ function columnInteractionDetails(b: ReportBlock[], r: RCResult, Ac: number) {
     "EC2 9.5.2 ; limite courante, recouvrement traité séparément",
     "La section réelle est comparée à la limite de 4 % du béton. Les longueurs sont en m et les aires d’acier en cm². La présence de plus d’acier que le minimum ne suffit pas : les vérifications de résistance et de stabilité doivent également être satisfaites.",
     "A_{s,max}=400A_c,\\qquad\\rho=\\frac{10^{-4}A_{s,reel}}{A_c}",
-    `A_{s,max}=400\\times${n(Ac)},\\quad\\rho=10^{-4}\\times${n(layout.As_prov)}/${n(Ac)}`,
+    `A_{s,max}=400\\times${precise(Ac)},\\quad\\rho=10^{-4}\\times${n(layout.As_prov)}/${precise(Ac)}`,
     `A_{s,max}=${n(400 * Ac)}\\,\\mathrm{cm^2},\\quad\\rho=${n((layout.As_prov / (10000 * Ac)) * 100)}\\,\\%`,
   );
 }

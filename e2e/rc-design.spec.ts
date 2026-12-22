@@ -259,7 +259,7 @@ test("RC calculations also work in a native WebView without module workers", asy
     .click();
   const file = await download;
   expect(await file.failure()).toBeNull();
-  expect(file.suggestedFilename()).toContain("BA-P01.pdf");
+  expect(file.suggestedFilename()).toContain("ferraillage-complet.pdf");
 });
 test("BA forms retain confirmations and fit the mobile viewport", async ({
   page,

@@ -1,3 +1,4 @@
+import { columnTiePaths } from "@/domain/rc/column-ties";
 import type { RCModel } from "@/domain/rc/model";
 import type { RCResult } from "@/lib/rc-engine";
 import { useCanvasGeometry } from "@/components/playground";
@@ -150,6 +151,30 @@ export function ReinforcedSection({
             stroke={green}
             strokeWidth={1.25 * scale}
           />
+        ) : column ? (
+          <g
+            data-testid="column-tie-hooks"
+            fill="none"
+            stroke={green}
+            strokeWidth={1.25 * scale}
+          >
+            {[
+              ...columnTiePaths(b, h, det.cnom_mm, det.phi_t_mm, lay).outer,
+              ...columnTiePaths(b, h, det.cnom_mm, det.phi_t_mm, lay)
+                .supplementary,
+            ].map((points, j) => (
+              <polyline
+                key={j}
+                points={points
+                  .map(([xx, yy]) => `${webx + xx * k},${top + yy * k}`)
+                  .join(" ")}
+              />
+            ))}
+            <title>
+              Cadre général et épingles nécessaires, crochets à 135° vers le
+              cœur du béton
+            </title>
+          </g>
         ) : !column && r.stirrup_detail ? (
           <g
             data-testid="rc-link-hooks"
@@ -187,31 +212,6 @@ export function ReinforcedSection({
             strokeWidth={1.25 * scale}
           />
         ))}
-      {column &&
-        !circ &&
-        r &&
-        (lay.pins_b?.length > 0 || lay.pins_h?.length > 0) && (
-          <g stroke={green} strokeWidth={1.5 * scale}>
-            {lay.pins_b?.map((j: number) => (
-              <line
-                key={`b${j}`}
-                x1={webx + e * k + ((b - 2 * e) * k * j) / (lay.k - 1)}
-                x2={webx + e * k + ((b - 2 * e) * k * j) / (lay.k - 1)}
-                y1={top + e * k}
-                y2={top + H - e * k}
-              />
-            ))}
-            {lay.pins_h?.map((j: number) => (
-              <line
-                key={`h${j}`}
-                y1={top + e * k + ((h - 2 * e) * k * j) / (lay.m + 1)}
-                y2={top + e * k + ((h - 2 * e) * k * j) / (lay.m + 1)}
-                x1={webx + e * k}
-                x2={webx + (b - e) * k}
-              />
-            ))}
-          </g>
-        )}
       {rods.map((v, i) => (
         <circle
           key={i}
@@ -416,6 +416,9 @@ export function RCScene({
                       const tip = amount > 0 ? ex - ew / 2 : ex + ew / 2;
                       const start = tip + (amount > 0 ? -65 : 65) * u;
                       const yy = et + eh - load.z_m * scaleY;
+                      const upper =
+                        et + eh - (load.z_end_m ?? m.geometry.l_m) * scaleY;
+                      const lower = et + eh - (load.z_start_m ?? 0) * scaleY;
                       const arrow = (y: number) => (
                         <path
                           d={`M${start},${y}H${tip}m${(amount > 0 ? -7 : 7) * u},${-4 * u}l${(amount > 0 ? 7 : -7) * u},${4 * u}l${(amount > 0 ? -7 : 7) * u},${4 * u}`}
@@ -430,13 +433,17 @@ export function RCScene({
                           {load.type === "point"
                             ? arrow(yy)
                             : Array.from({ length: 7 }, (_, j) => (
-                                <g key={j}>{arrow(et + (eh * j) / 6)}</g>
+                                <g key={j}>
+                                  {arrow(upper + ((lower - upper) * j) / 6)}
+                                </g>
                               ))}
                           {annotations && (
                             <text
                               x={start + (amount > 0 ? -8 : 8) * u}
                               y={
-                                (load.type === "point" ? yy : et + eh / 2) +
+                                (load.type === "point"
+                                  ? yy
+                                  : (upper + lower) / 2) +
                                 (ai * 18 + li * 16) * u
                               }
                               fill={color}
@@ -448,7 +455,7 @@ export function RCScene({
                               {load.type === "point" ? "kN" : "kN/m"}
                             </text>
                           )}
-                          <title>{`${a.name} · ${amount} ${load.type === "point" ? "kN" : "kN/m"} · ${load.type === "point" ? `hauteur ${load.z_m} m` : "sur toute la hauteur"} · plan M${loadPlane}`}</title>
+                          <title>{`${a.name} · ${amount} ${load.type === "point" ? "kN" : "kN/m"} · ${load.type === "point" ? `hauteur ${load.z_m} m` : `hauteurs ${load.z_start_m ?? 0} à ${load.z_end_m ?? m.geometry.l_m} m`} · plan M${loadPlane}`}</title>
                         </g>
                       );
                     }),

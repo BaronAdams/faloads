@@ -129,3 +129,12 @@
 :where([data-slot="sheet-content"]) {
   max-height: 100dvh;
 }
+
+/* A form nested in the common body must retain its own fixed footer. */
+.editor-sheet [data-slot="panel-scroll-body"] > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}

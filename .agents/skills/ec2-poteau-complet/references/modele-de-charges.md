@@ -124,3 +124,14 @@ un cas de calcul par plan ; le dimensionnement retient l'enveloppe.
 ## 6. Exemples
 Les fichiers `scripts/examples/ex_12_*.json` sont des entrées complètes (mode direct : 12.7.3.3 et 12.9.3 ;
 mode actions : 12.7.3.4, 12.7.3.6, 12.9.1, 12.9.2 avec charge horizontale à mi-hauteur).
+
+## Charges réparties sur une partie de la hauteur (extension CaliSigma)
+
+`transverse[].z_start_m` / `z_end_m` définissent les bornes a/b de la charge
+uniforme (défaut 0/l). Pour q sur [a,b], le moment de console est
+q/2·[max(b−z;0)²−max(a−z;0)²]. Entre appuis, la réaction basse est
+R0=q(b−a)[l−(a+b)/2]/l et M(z)=R0·z−q/2·[max(z−a;0)²−max(z−b;0)²].
+Les charges ponctuelles et les moments d'extrémité s'ajoutent par superposition.
+Les extrema sur chaque intervalle sont évalués aux discontinuités et aux z
+annulant l'effort tranchant ; la grille sert au tracé. Même périmètre statique
+que précédemment, sans nouveau modèle de portique global.

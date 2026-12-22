@@ -155,3 +155,13 @@ l'enrobage, les limites de taux et le nombre pair sont conservés. En son absenc
 la plage historique min/max reste applicable. La cascade reste inchangée :
 l'arrêt au niveau 1 exige la revérification avec l'acier réel et le contrôle
 EC2 de l'excentricité minimale. L'interface ne désactive pas ce dernier.
+
+## Charges horizontales localisées
+
+Une charge répartie uniforme accepte `z_start_m` et `z_end_m` (m depuis le pied),
+avec 0 ≤ début < fin ≤ l. Sans ces champs, elle porte sur toute la hauteur.
+Le profil applique l'équilibre exact des charges sur leur intervalle, pour
+les schémas simple/console existants. Les positions ponctuelles, bornes des
+intervalles et extrema analytiques complètent la grille d'affichage ; le
+maximum de calcul n'est pas réduit à la grille. Cela ne remplace pas une
+analyse globale de portique.

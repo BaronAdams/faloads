@@ -23,7 +23,9 @@ try {
     await page.evaluate(async () => {
       const { rcColumnDefaults } = await import("/src/domain/rc/model.ts");
       const m = rcColumnDefaults();
-      m.loads.actions[0].eccentricity_m = { y: 0.07, z: -0.03 };
+      m.loads.actions.forEach(
+        (a) => (a.eccentricity_m = { y: 0.07, z: -0.03 }),
+      );
       m.loads.actions[0].transverse = [
         { id: "h1", type: "point", plane: "y", F_kN: 30, z_m: 1.8, q_kN_m: 0 },
         {
@@ -62,13 +64,13 @@ try {
     await dialog.getByRole("button", { name: "Actions", exact: true }).click();
     const fig = dialog.locator("figure").first();
     await (
-      name === "mobile" ? fig.locator("svg").first() : fig
+      name === "mobile" ? fig.locator(".rc-action-views > svg").first() : fig
     ).scrollIntoViewIfNeeded();
     await expect(fig).toBeVisible();
     await page.screenshot({ path: `${out}/${name}-forces.png` });
     if (name === "mobile") {
       await fig
-        .locator("svg")
+        .locator(".rc-action-views > svg")
         .nth(1)
         .evaluate((el) => {
           const body = el.closest(".rc-parameter-body");
@@ -98,12 +100,14 @@ try {
       .click();
     const lightFigure = page.getByRole("dialog").locator("figure").first();
     await (
-      name === "mobile" ? lightFigure.locator("svg").first() : lightFigure
+      name === "mobile"
+        ? lightFigure.locator(".rc-action-views > svg").first()
+        : lightFigure
     ).scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/${name}-forces-light.png` });
     if (name === "mobile") {
       await lightFigure
-        .locator("svg")
+        .locator(".rc-action-views > svg")
         .nth(1)
         .evaluate((el) => {
           const body = el.closest(".rc-parameter-body");

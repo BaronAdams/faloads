@@ -76,6 +76,8 @@ export type ReportBlock =
   | { kind: "heading"; text: string; number?: string }
   | {
       kind: "calculation";
+      /** Author-formatted critical operands, e.g. areas used in near-cancelling forces. */
+      preservePrecision?: boolean;
       number?: string;
       title: string;
       reference: string;

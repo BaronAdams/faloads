@@ -1,3 +1,7 @@
+import {
+  ColumnCharacteristicLoads,
+  commonColumnActions,
+} from "./column-characteristic-loads";
 import { ColumnLengthSketch, ColumnActionSketch } from "./column-input-sketch";
 import { PreliminaryControl } from "@/components/preliminary-control";
 import { resolvePreliminary } from "@/domain/preliminary-models";
@@ -244,6 +248,21 @@ export function RCParameters({
                 value: String(v),
                 label: `S${v}`,
               })),
+            )}
+            {m.kind === "rc-column" && (
+              <Choice
+                label="Classe de ductilité de l’acier"
+                value={m.materials.steelClass ?? "unset"}
+                options={[
+                  { value: "unset", label: "À confirmer" },
+                  "A",
+                  "B",
+                  "C",
+                ]}
+                onChange={(v) =>
+                  set("materials.steelClass", v === "unset" ? undefined : v)
+                }
+              />
             )}
           </FormGrid>
           <p className="hint">
@@ -523,9 +542,9 @@ export function RCParameters({
             </Group>
             <Group title="Longueurs de flambement">
               {choice("geometry.effective", "Définition de l₀", [
-                { value: "end", label: "Liaisons classiques" },
+                { value: "end", label: "Poteau entre 2 appuis classiques" },
                 { value: "lengths", label: "Longueurs imposées par plan" },
-                { value: "frame", label: "Souplesses du portique contreventé" },
+                { value: "frame", label: "Poteau entre 2 planchers" },
               ])}
               {m.geometry.effective === "end" ? (
                 choice("geometry.end_conditions", "Liaisons", [
@@ -752,7 +771,7 @@ export function RCParameters({
                 "loads.self_weight",
                 m.loads.mode === "direct"
                   ? "Ajouter le poids propre au NEd fourni en tête"
-                  : "Inclure le poids propre du poteau",
+                  : "Ajouter le poids propre s’il n’est pas déjà dans G",
               )}
               <p className="hint">
                 Compression positive. Les moments sont calculés à partir des
@@ -767,18 +786,7 @@ export function RCParameters({
             </Group>
             {m.loads.mode === "direct" ? (
               <Group title="Efforts imposés">
-                <ColumnActionSketch
-                  model={m}
-                  verticalLabel="NEd"
-                  action={{
-                    ...newRCAction("G"),
-                    N_kN: m.loads.direct.NEd_kN,
-                    eccentricity_m: m.loads.direct.eccentricity_m ?? {
-                      y: 0,
-                      z: 0,
-                    },
-                  }}
-                />
+                <ColumnActionSketch />
                 {num(
                   "loads.direct.NEd_kN",
                   "Effort normal NEd",
@@ -831,46 +839,63 @@ export function RCParameters({
               </Group>
             ) : (
               <Group title="Actions caractéristiques">
-                {m.loads.actions.map((a, i) => (
-                  <ActionEditor
-                    key={a.id}
-                    action={a}
+                {commonColumnActions(m.loads.actions) ? (
+                  <ColumnCharacteristicLoads
                     model={m}
-                    circular={m.section.type === "circ"}
-                    height={m.geometry.l_m}
-                    index={i}
-                    onChange={(v) => set(`loads.actions.${i}`, v)}
-                    onDuplicate={() =>
-                      set("loads.actions", [
-                        ...m.loads.actions,
-                        {
-                          ...structuredClone(a),
-                          id: uid(),
-                          name: `${a.name} (copie)`,
-                        },
-                      ])
-                    }
-                    onRemove={() =>
-                      set(
-                        "loads.actions",
-                        m.loads.actions.filter((v) => v.id !== a.id),
-                      )
-                    }
-                    removable={m.loads.actions.length > 1}
-                    duplicable={m.loads.actions.length < 12}
+                    onChange={(actions) => set("loads.actions", actions)}
                   />
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={m.loads.actions.length >= 12}
-                  onClick={() =>
-                    set("loads.actions", [...m.loads.actions, newRCAction("Q")])
-                  }
-                >
-                  <Plus />
-                  Ajouter une action
-                </Button>
+                ) : (
+                  <>
+                    <p className="hint">
+                      Cette étude conserve ses actions détaillées et leurs
+                      excentricités propres.
+                    </p>
+                    <ColumnActionSketch />
+                    {m.loads.actions.map((a, i) => (
+                      <ActionEditor
+                        key={a.id}
+                        action={a}
+                        model={m}
+                        circular={m.section.type === "circ"}
+                        height={m.geometry.l_m}
+                        index={i}
+                        onChange={(v) => set(`loads.actions.${i}`, v)}
+                        onDuplicate={() =>
+                          set("loads.actions", [
+                            ...m.loads.actions,
+                            {
+                              ...structuredClone(a),
+                              id: uid(),
+                              name: `${a.name} (copie)`,
+                            },
+                          ])
+                        }
+                        onRemove={() =>
+                          set(
+                            "loads.actions",
+                            m.loads.actions.filter((v) => v.id !== a.id),
+                          )
+                        }
+                        removable={m.loads.actions.length > 1}
+                        duplicable={m.loads.actions.length < 12}
+                      />
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={m.loads.actions.length >= 12}
+                      onClick={() =>
+                        set("loads.actions", [
+                          ...m.loads.actions,
+                          newRCAction("Q"),
+                        ])
+                      }
+                    >
+                      <Plus />
+                      Ajouter une action
+                    </Button>
+                  </>
+                )}
               </Group>
             )}
           </>
@@ -1485,7 +1510,7 @@ function ActionEditor({
           </IconButton>
         </div>
       </div>
-      <ColumnActionSketch model={model} action={a} />
+
       {Object.values(a.moments).some((p) =>
         Object.values(p).some((v) => Math.abs(v) > 1e-12),
       ) && (

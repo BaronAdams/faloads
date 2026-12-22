@@ -468,7 +468,7 @@ export function RCProjectPage({
                   <Numeric
                     compact
                     label="Hauteur du poteau"
-                    shortLabel="l"
+                    shortLabel="h"
                     value={model.geometry.l_m}
                     unit="m"
                     min={0.3}

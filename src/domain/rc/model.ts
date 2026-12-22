@@ -45,18 +45,18 @@ const action = z.object({
       }),
     )
     .max(30),
-  transverse: z
-    .array(
-      z.object({
-        id: z.string(),
-        plane: z.enum(["y", "z"]),
-        type: z.enum(["point", "uniform"]),
-        z_m: f.min(0).max(100),
-        F_kN: f.min(-1e5).max(1e5),
-        q_kN_m: f.min(-1e5).max(1e5),
-      }),
-    )
-    .max(30),
+  transverse: z.array(
+    z.object({
+      id: z.string(),
+      plane: z.enum(["y", "z"]),
+      type: z.enum(["point", "uniform"]),
+      z_m: f.min(0).max(100),
+      F_kN: f.min(-1e5).max(1e5),
+      q_kN_m: f.min(-1e5).max(1e5),
+      z_start_m: f.min(0).max(100).optional(),
+      z_end_m: f.min(0).max(100).optional(),
+    }),
+  ),
 });
 const common = {
   preliminary: preliminarySchema.optional(),
@@ -95,6 +95,7 @@ export const rcColumnSchema = z
       fck: f.min(12).max(50),
       fyk: z.union([z.literal(400), z.literal(500), z.literal(600)]),
       phi_inf_t0: f.min(0).max(10),
+      steelClass: z.enum(["A", "B", "C"]).optional(),
     }),
     detailing: z.object({
       cnom_mm: f.min(10).max(150),
@@ -159,14 +160,18 @@ export const rcColumnSchema = z
       m.loads.actions.some(
         (a) =>
           a.axial.some((v) => v.z_m > m.geometry.l_m) ||
-          a.transverse.some(
-            (v) => v.type === "point" && v.z_m > m.geometry.l_m,
+          a.transverse.some((v) =>
+            v.type === "point"
+              ? v.z_m > m.geometry.l_m
+              : (v.z_start_m ?? 0) >= (v.z_end_m ?? m.geometry.l_m) ||
+                (v.z_end_m ?? m.geometry.l_m) > m.geometry.l_m,
           ),
       )
     )
       ctx.addIssue({
         code: "custom",
-        message: "Une charge est placée au-delà de la hauteur du poteau.",
+        message:
+          "Les positions des charges doivent rester sur le poteau ; une charge répartie exige un début inférieur à sa fin.",
       });
   });
 export const rcBeamSchema = z
@@ -452,7 +457,7 @@ export function rcColumnDefaults(fck = 25): RCColumnModel {
       l_total_m: 3,
       m_elements: 1,
     },
-    materials: { fck, fyk: 500, phi_inf_t0: 2 },
+    materials: { fck, fyk: 500, phi_inf_t0: 2, steelClass: "B" },
     detailing: {
       cnom_mm: 35,
       coverDev_mm: 10,

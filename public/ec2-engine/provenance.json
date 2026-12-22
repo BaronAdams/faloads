@@ -1,7 +1,7 @@
 {
   "origin": "User-provided EC2 skill archives, 2026-11-26",
   "files": {
-    "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py": "aa65e8bff324f9aaf4373ac5a13750c57ef68f51428c820d01fcf2cb0475e579",
+    "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py": "5c462a52f58cd51364a4fc08f6de808a62f192223a4d7d7f34a7a9c16313d5f5",
     "skills/ec2-flexion-composee/scripts/flexion_composee_ec2.py": "6eca2185b722844243fccf85b5c6e0bea0a1d6571fee5a288b298e745a4cc0f4",
     "skills/ec2-compression-simple/scripts/compression_ec2.py": "f656d1e89edd76328daac88d4a9364bb64d24fe95acd20225ebfddb1e10cec50",
     "skills/ec2-torsion/scripts/torsion_ec2.py": "6226f877062bc524061b2138494de305b8048e2dd3dd5cb23d1f46433e25c11c"
@@ -19,6 +19,6 @@
     "skills/ec2-torsion/scripts/torsion_ec2.py": "6226f877062bc524061b2138494de305b8048e2dd3dd5cb23d1f46433e25c11c"
   },
   "local_changes": {
-    "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py": "Filtre optionnel des diamètres commerciaux explicitement autorisés ; cascade et formules conservées. Empreinte amont conservée dans upstream_files."
+    "skills/ec2-poteau-complet/scripts/poteau_complet_ec2.py": "Filtre des diamètres autorisés ; charges réparties sur intervalle, équilibre exact et extrema analytiques du profil du premier ordre. Cascade et solveurs de section conservés. Empreinte amont dans upstream_files."
   }
 }

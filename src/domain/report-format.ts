@@ -124,8 +124,12 @@ export function formatReport(input: CalculationReport): CalculationReport {
               number,
               title: reportTitle(b.title),
               reference: professionalReportText(b.reference),
-              substitution: reportPrecision(b.substitution, true),
-              result: reportPrecision(b.result, true),
+              substitution: b.preservePrecision
+                ? b.substitution
+                : reportPrecision(b.substitution, true),
+              result: b.preservePrecision
+                ? b.result
+                : reportPrecision(b.result, true),
               explanation: reportPrecision(
                 professionalReportText(b.explanation),
               ),

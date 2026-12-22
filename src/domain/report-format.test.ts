@@ -49,6 +49,55 @@ describe("Engineering reports: display precision and explicit verification state
     }
     expect(calculation.substitution).toBe("d=0.495678");
   });
+  it("preserves critical area operands through the final report formatting", () => {
+    const report: CalculationReport = {
+      project: "Poteau",
+      author: "",
+      type: "Note",
+      method: "EC2",
+      generatedAt: "2026-12-22T10:00:00Z",
+      sections: [
+        {
+          id: "longitudinal",
+          title: "Aciers",
+          detail: "full",
+          blocks: [
+            { kind: "heading", text: "Justification finale" },
+            {
+              kind: "calculation",
+              preservePrecision: true,
+              title: "Résistance",
+              reference: "EC2",
+              explanation: "Application",
+              formula: "F_c=1000A_cf_{cd}",
+              substitution: "F_c=1000*0.2025*16.66666667",
+              result: "F_c=3375",
+            },
+          ],
+        },
+      ],
+    };
+    const formatted = formatReport(report).sections[0].blocks[1];
+    expect(formatted).toMatchObject({
+      substitution: "F_c=1000*0.2025*16.66666667",
+    });
+    const content = reportDocument(report).content as any[];
+    const group = content.find(
+      (node) =>
+        node.unbreakable &&
+        node.stack?.some((child: any) =>
+          JSON.stringify(child.text).includes("Justification finale"),
+        ),
+    );
+    expect(group).toBeTruthy();
+    expect(group.stack).toHaveLength(2);
+    expect(group.stack[0].headlineLevel).toBeUndefined();
+    expect(
+      group.stack[1].stack.some(
+        (node: any) => node.text === "Application numérique",
+      ),
+    ).toBe(true);
+  });
   it("keeps extra digits when ordinary rounding would hide an exceeded limit", () => {
     const report: CalculationReport = {
       project: "Semelle",

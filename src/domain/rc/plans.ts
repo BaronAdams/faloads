@@ -1,3 +1,4 @@
+import { columnTiePaths } from "./column-ties";
 import { standardRCPlans } from "./standard-rc-plan";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
@@ -336,7 +337,14 @@ export function section(
     );
   else d.rect(web, y, b / s, h / s);
   if (circ) d.circle(cx, cy, (b / 2 - c - pt / 2) / s, "STIRRUPS");
-  else if (!col && r.stirrup_detail) {
+  else if (col) {
+    const links = columnTiePaths(b, h, c, pt, r.reinforcement.layout);
+    for (const path of [...links.outer, ...links.supplementary])
+      d.line(
+        path.map(([xx, yy]) => [web + xx / s, y + yy / s]),
+        "STIRRUPS",
+      );
+  } else if (!col && r.stirrup_detail) {
     const link = r.stirrup_detail;
     for (const path of linkPaths(
       b,
@@ -387,26 +395,6 @@ export function section(
             y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s,
             Math.max(0.35, lay.phi_i / 2 / s),
           );
-      for (const j of lay.pins_b ?? []) {
-        const xx = web + (e + ((b - 2 * e) * j) / (lay.k - 1)) / s;
-        d.line(
-          [
-            [xx, y + e / s],
-            [xx, y + (h - e) / s],
-          ],
-          "STIRRUPS",
-        );
-      }
-      for (const j of lay.pins_h ?? []) {
-        const yy = y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s;
-        d.line(
-          [
-            [web + e / s, yy],
-            [web + (b - e) / s, yy],
-          ],
-          "STIRRUPS",
-        );
-      }
     }
   } else {
     for (const [steel, bottom] of [

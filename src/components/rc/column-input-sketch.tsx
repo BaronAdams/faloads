@@ -1,5 +1,6 @@
 import { useId } from "react";
-import type { RCColumnModel, RCAction } from "@/domain/rc/model";
+import { columnMath } from "./column-sketch-math";
+import type { RCColumnModel } from "@/domain/rc/model";
 const f = (v: number) => Number(v.toFixed(3)).toLocaleString("fr-FR");
 export function ColumnLengthSketch({ model: m }: { model: RCColumnModel }) {
   const g = m.geometry,
@@ -13,7 +14,13 @@ export function ColumnLengthSketch({ model: m }: { model: RCColumnModel }) {
   const freeTop = !explicit && !frame && g.end_conditions === "encastre_libre";
   const support = (y: number, fixed: boolean, top = false) =>
     frame ? (
-      <path d={`M160 ${y}h-15l-4 -5l-6 10l-6 -10l-6 10l-4 -5h-16`} />
+      <g>
+        <rect x="104" y={y - 6} width="92" height="12" fill="var(--muted)" />
+        <path
+          d={`M104 ${y + 6}l12 -12m8 12l12 -12m8 12l12 -12m8 12l12 -12m8 12l12 -12`}
+        />
+        <path d={`M160 ${top ? y - 18 : y + 6}v12`} strokeWidth="4" />
+      </g>
     ) : explicit ? (
       <circle cx="160" cy={y} r="5" strokeDasharray="3 3" />
     ) : fixed ? (
@@ -39,7 +46,7 @@ export function ColumnLengthSketch({ model: m }: { model: RCColumnModel }) {
   const description = explicit
     ? "Appuis réels à préciser"
     : frame
-      ? "Souplesses du portique"
+      ? "Deux planchers ; bâtiment contreventé par ailleurs"
       : freeTop
         ? "Encastrement en pied, tête libre"
         : "Liaisons classiques";
@@ -74,14 +81,16 @@ export function ColumnLengthSketch({ model: m }: { model: RCColumnModel }) {
             {explicit
               ? `l₀,y = ${f(g.l0y_m)} m`
               : frame
-                ? `k₁ = ${f(g.k1)}`
+                ? g.braced
+                  ? `l₀ = ${f(0.5 * g.l_m * Math.sqrt((1 + g.k1 / (0.45 + g.k1)) * (1 + g.k2 / (0.45 + g.k2))))} m`
+                  : "l₀ à définir"
                 : `l₀ = ${f(factor * g.l_m)} m`}
           </p>
           <p>
             {explicit
               ? `l₀,z = ${f(g.l0z_m)} m`
               : frame
-                ? `k₂ = ${f(g.k2)}`
+                ? `k₁ = ${f(g.k1)} ; k₂ = ${f(g.k2)}`
                 : `l₀ / l = ${f(factor)}`}
           </p>
           <p>{description}</p>
@@ -91,43 +100,52 @@ export function ColumnLengthSketch({ model: m }: { model: RCColumnModel }) {
         {explicit
           ? "Les longueurs imposées ne définissent pas les appuis réels."
           : frame
-            ? "Les ressorts représentent les souplesses d’extrémité du portique."
+            ? "Les planchers limitent la rotation selon leurs raideurs relatives k₁ et k₂. Leur présence ne justifie pas à elle seule le contreventement du bâtiment."
             : "Schéma de principe des liaisons choisies."}
       </figcaption>
     </figure>
   );
 }
-export function ColumnActionSketch({
-  model: m,
-  action: a,
-  verticalLabel,
+function MathLabel({
+  name,
+  x,
+  y,
+  width = 24,
+  height = 20,
 }: {
-  model: RCColumnModel;
-  action: RCAction;
-  verticalLabel?: string;
+  name: keyof typeof columnMath;
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
 }) {
-  const id = useId(),
-    ey = a.eccentricity_m.y,
-    ez = a.eccentricity_m.z,
-    b = (m.section.type === "circ" ? m.section.a_cm : m.section.b_cm) / 100,
-    h = (m.section.type === "circ" ? m.section.a_cm : m.section.h_cm) / 100;
-  const k = Math.min(
-      90 / b,
-      80 / h,
-      65 / Math.max(Math.abs(ey), 0.01),
-      65 / Math.max(Math.abs(ez), 0.01),
-    ),
-    cx = 120,
-    cy = 108,
-    px = cx + ez * k,
-    py = cy - ey * k;
+  const math = columnMath[name];
   return (
-    <figure className="rc-input-figure">
+    <svg
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      viewBox={math.viewBox}
+      data-latex={math.tex}
+      aria-label={math.tex}
+      dangerouslySetInnerHTML={{ __html: math.body }}
+    />
+  );
+}
+/** A fixed reference: the entered values never move its point or load arrows. */
+export function ColumnActionSketch() {
+  const id = useId();
+  return (
+    <figure className="rc-input-figure" data-testid="column-load-reference">
       <div className="rc-action-views">
-        <svg viewBox="0 0 240 195" role="img" aria-labelledby={id}>
-          <title id={id}>
-            Charge {verticalLabel ?? a.category} et forces horizontales du
-            poteau
+        <svg
+          viewBox="0 0 240 240"
+          role="img"
+          aria-labelledby={id + "elevation"}
+        >
+          <title id={id + "elevation"}>
+            G et Q appliquées au même poteau ; forces ponctuelles et réparties
           </title>
           <defs>
             <marker
@@ -142,96 +160,66 @@ export function ColumnActionSketch({
               <path d="M0 0L10 5L0 10Z" fill="currentColor" />
             </marker>
           </defs>
-          <g stroke="currentColor" fill="none" strokeWidth="1.4">
-            <rect x="82" y="65" width="22" height="105" />
-            <path d="M75 170h36m-31 0l-7 8m17-8l-7 8m17-8l-7 8m17-8l-7 8" />
-            <path
-              d={a.N_kN < 0 ? "M93 52V21" : "M93 21V58"}
-              markerEnd={`url(#${id}arrow)`}
-            />
-            {a.transverse.length ? (
-              a.transverse.flatMap((v, i) => {
-                const value = v.type === "point" ? v.F_kN : v.q_kN_m;
-                return Array.from(
-                  { length: v.type === "uniform" ? 7 : 1 },
-                  (_, j) => (
-                    <path
-                      key={`${i}-${j}`}
-                      d={`M${value < 0 ? 150 : 40} ${v.type === "uniform" ? 72 + j * 15 : 170 - (105 * v.z_m) / m.geometry.l_m}h${value < 0 ? -42 : 40}`}
-                      opacity={value === 0 ? 0.35 : 1}
-                      markerEnd={`url(#${id}arrow)`}
-                    />
-                  ),
-                );
-              })
-            ) : (
+          <g stroke="currentColor" fill="none" strokeWidth="1.5">
+            <rect x="93" y="68" width="32" height="142" />
+            <path d="M86 210h46m-40 0l-7 8m17-8l-7 8m17-8l-7 8m17-8l-7 8" />
+            <path d="M100 28v34m18-34v34" markerEnd={`url(#${id}arrow)`} />
+            <path d="M35 150h52" markerEnd={`url(#${id}arrow)`} />
+            {[90, 112, 134, 156, 178].map((y) => (
               <path
-                d="M40 110h40"
-                strokeDasharray="4 3"
+                key={y}
+                d={`M178 ${y}h-47`}
                 markerEnd={`url(#${id}arrow)`}
               />
-            )}
+            ))}
+            <path d="M203 68v142m-4-136l4-6l4 6m-8 130l4 6l4-6" />
           </g>
           <g fill="currentColor" fontSize="14">
-            <text x="22" y="15">
-              Élévation
+            <text x="16" y="16">
+              Élévation · principe
             </text>
-            <text x="111" y="40">
-              {verticalLabel ?? a.category} = {f(a.N_kN)} kN
-            </text>
-            <text x="100" y="188">
-              H
-              {a.transverse.length
-                ? ` : ${a.transverse.length} charge(s)`
-                : verticalLabel
-                  ? " : mode actions"
-                  : " : à ajouter"}
+            <text x="211" y="144">
+              h
             </text>
           </g>
+          <MathLabel name="G" x={67} y={28} />
+          <MathLabel name="Q" x={124} y={28} />
+          <MathLabel name="F" x={37} y={121} />
+          <MathLabel name="q" x={155} y={63} />
         </svg>
-        <svg viewBox="0 0 240 210" role="img" aria-labelledby={id + "plan"}>
+        <svg viewBox="0 0 240 240" role="img" aria-labelledby={id + "plan"}>
           <title id={id + "plan"}>
-            Vue en plan et excentricités ey ez du poteau
+            Repère au centre O de la section et point P de coordonnées ez, ey
           </title>
-          <g stroke="currentColor" fill="none" strokeWidth="1.4">
-            {m.section.type === "circ" ? (
-              <ellipse cx={cx} cy={cy} rx={(b * k) / 2} ry={(h * k) / 2} />
-            ) : (
-              <rect
-                x={cx - (b * k) / 2}
-                y={cy - (h * k) / 2}
-                width={b * k}
-                height={h * k}
-              />
-            )}
-            <path
-              d={`M${cx - 60} ${cy}h120m-60-60v120`}
-              strokeDasharray="3 3"
+          <g stroke="currentColor" fill="none" strokeWidth="1.5">
+            <rect x="48" y="55" width="132" height="132" />
+            <path d="M28 135h178m-8-4l8 4l-8 4M108 207V30m-4 8l4-8l4 8" />
+            <path d="M148 85v50m-40-50h40" strokeDasharray="4 3" />
+            <circle
+              cx="148"
+              cy="85"
+              r="4"
+              fill="var(--primary)"
+              stroke="var(--primary)"
             />
-            <path d={`M${cx} ${cy}H${px}V${py}`} stroke="var(--primary)" />
-            <circle cx={px} cy={py} r="4" fill="var(--primary)" />
           </g>
           <g fill="currentColor" fontSize="14">
-            <text x="55" y="15">
-              Vue en plan · charge N
-            </text>
-            <text x="173" y="112">
-              Plan z
-            </text>
-            <text x="125" y="47">
-              Plan y
+            <text x="20" y="16">
+              Section · principe
             </text>
           </g>
+          <MathLabel name="O" x={83} y={137} width={18} />
+          <MathLabel name="z" x={211} y={126} width={16} />
+          <MathLabel name="y" x={116} y={25} width={16} />
+          <MathLabel name="point" x={148} y={58} width={88} height={21} />
+          <MathLabel name="ez" x={117} y={141} width={26} />
+          <MathLabel name="ey" x={77} y={99} width={26} />
         </svg>
       </div>
-      <p className="rc-input-values">
-        e_y = {f(ey)} m · e_z = {f(ez)} m
-      </p>
       <figcaption>
-        Le point bleu situe la charge verticale par rapport au centre. Les
-        moments dus aux excentricités sont calculés avec N × e ; les charges
-        horizontales sont traitées séparément. Le plan y correspond à h, le plan
-        z à b.
+        Schémas fixes de principe. G et Q partagent le même point d’application
+        P, repéré depuis le centre O par e<sub>z</sub> et e<sub>y</sub>.
+        Renseignez les valeurs ci-dessous.
       </figcaption>
     </figure>
   );

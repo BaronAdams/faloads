@@ -297,7 +297,7 @@ export function buildRCReport(
         b,
         m.loads.self_weight
           ? "Poids propre du poteau inclus une seule fois à 25 kN/m³."
-          : "Poids propre du poteau exclu par l’utilisateur.",
+          : "Aucun poids propre n’est ajouté séparément au G renseigné.",
       );
       if (full) {
         if (m.loads.mode === "actions") {
@@ -330,7 +330,7 @@ export function buildRCReport(
                 : `${f(load.q_kN_m)} kN/m`,
               load.type === "point"
                 ? `${f(load.z_m)} m depuis le pied`
-                : "Toute la hauteur",
+                : `${f(load.z_start_m ?? 0)} à ${f(load.z_end_m ?? m.geometry.l_m)} m depuis le pied`,
             ]),
           );
           if (horizontal.length) {
@@ -348,7 +348,7 @@ export function buildRCReport(
             text(
               b,
               m.geometry.static_scheme === "console"
-                ? "Console encastrée en pied : M(z) = F·max(a−z;0) + q·(l−z)²/2, en complément des moments d’extrémité."
+                ? "Console encastrée en pied : chaque charge ponctuelle ou répartie est intégrée sur sa zone réelle d’application, en complément des moments d’extrémité."
                 : "Élément entre appuis : les charges transversales créent les moments du premier ordre dans le plan choisi, en complément des moments d’extrémité.",
             );
           }
