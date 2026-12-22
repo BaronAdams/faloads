@@ -276,6 +276,7 @@ export function StructureProbe({
               );
               if (parsed.error) {
                 setError(parsed.error);
+                input.current?.focus();
                 return;
               }
               setLocked({ id: member.id, station: parsed.station! });
@@ -352,9 +353,7 @@ export function StructureProbe({
                       ).replace(".", ",")
                     }
                     aria-invalid={!!error}
-                    aria-describedby={
-                      error ? "probe-position-error" : undefined
-                    }
+                    errorMessage={error}
                     onFocus={(e) => {
                       if (keyboardStarting.current) {
                         const end = e.currentTarget.value.length;
@@ -372,11 +371,7 @@ export function StructureProbe({
                     Aller
                   </Button>
                 </div>
-                {error && (
-                  <p id="probe-position-error" role="alert">
-                    {error}
-                  </p>
-                )}
+
                 <small>
                   0 à {fmt(member.length * lengthFactor(unit), 3)} {unit} ·
                   Entrée pour déplacer le repère

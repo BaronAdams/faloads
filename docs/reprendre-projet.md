@@ -1,5 +1,31 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Poteau BA et ergonomie des formulaires
+
+Le Poteau n'a plus d'onglet Note et plans : durabilité/exigences sont dans
+Matériaux ; identification et cartouche sont éditables lors de la préparation
+PDF. Les exports visibles proposent PDF/DXF pour les plans et PDF pour la note.
+Les générateurs LaTeX/Typst restent internes, sans option de source dans l'UI.
+La section type est placée après le prédimensionnement et conserve son nom ;
+les figures de liaisons et de charges illustrent les paramètres. ey est associé
+au plan y (h), ez au plan z (b), conformément au contrat du moteur.
+
+Les moments des nouvelles actions sont issus de N × e et des forces horizontales.
+Les anciens moments imposés restent conservés avec un libellé explicite tant
+que l'utilisateur ne choisit pas de les remplacer. Les efforts ELU directs
+acceptent des excentricités ; le champ optionnel préserve les anciennes études.
+Les diamètres autorisés sont filtrés avant l'optimisation, nombre de barres pair
+et contrôles de disposition existants conservés. Le filtre est versionné dans
+le skill Poteau et sa copie embarquée ; la provenance garde l'empreinte amont.
+L'arrêt au niveau 1 reste conditionné à l'élancement et à la vérification EC2 de
+l'excentricité minimale avec les aciers réels ; aucun contrôle n'a été désactivé.
+
+Les champs Input/Textarea et Numeric partagent un tooltip de validation ancré,
+avec description accessible ; les messages ne déplacent plus les champs.
+Dialog/Sheet séparent en-tête, corps de travail défilant et pied d'actions.
+Les scrollbars utilisent un curseur fin, une piste transparente, sans boutons.
+Voir [.impeccable/column-parameters.md](../.impeccable/column-parameters.md).
+
 ## Plans BA : gabarit commun à deux feuilles
 
 Poutre, Poteau, Semelle, Voile et Chaînage utilisent désormais le même contrat de
@@ -13,8 +39,8 @@ borne calculée ; sinon le pas réel reste affiché au dixième avec ≈.
 Une paire supplémentaire conserve les lignes d'une nomenclature très dense ou
 les raidisseurs de dispositions différentes. Les épures de poutre restent dans
 la note de calcul, en dehors de la paire de ferraillage. L'export direct PDF de
-Poutre/Poteau rassemble par défaut toutes les feuilles ; TEX et DXF restent
-sélectionnables à la feuille. Les anciens repères de première feuille et les
+Poutre/Poteau rassemble par défaut toutes les feuilles ; DXF reste
+sélectionnable à la feuille. Les anciens repères de première feuille et les
 cartouches personnalisés sont conservés.
 
 Aucune quantité HA ni masse de ligature n'est inférée des symboles de fil.

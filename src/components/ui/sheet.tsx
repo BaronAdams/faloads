@@ -43,6 +43,9 @@ function SheetOverlay({
   );
 }
 
+const isGrip = (child: React.ReactNode) =>
+  React.isValidElement<{ className?: string }>(child) &&
+  child.props.className === "sheet-grip";
 function SheetContent({
   className,
   children,
@@ -72,7 +75,23 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
+        {React.Children.toArray(children).filter(isGrip)}
+        {React.Children.toArray(children).filter(
+          (child) =>
+            React.isValidElement(child) &&
+            [SheetHeader].includes(child.type as never),
+        )}
+        <div data-slot="panel-scroll-body">
+          {React.Children.toArray(children).filter(
+            (child) =>
+              !isGrip(child) &&
+              (!React.isValidElement(child) ||
+                ![SheetHeader, SheetFooter].includes(child.type as never)),
+          )}
+        </div>
+        {React.Children.toArray(children).filter(
+          (child) => React.isValidElement(child) && child.type === SheetFooter,
+        )}
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />

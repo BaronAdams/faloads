@@ -1,3 +1,4 @@
+import { ColumnLengthSketch, ColumnActionSketch } from "./column-input-sketch";
 import { PreliminaryControl } from "@/components/preliminary-control";
 import { resolvePreliminary } from "@/domain/preliminary-models";
 import { TorsionParameters } from "./torsion-parameters";
@@ -66,7 +67,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
-const diameters = [8, 10, 12, 14, 16, 20, 25, 32];
+const diameters: RCColumnModel["detailing"]["phi_l_min_mm"][] = [
+  8, 10, 12, 14, 16, 20, 25, 32,
+];
 export function RCParameters({
   model: m,
   onChange: change,
@@ -109,6 +112,25 @@ export function RCParameters({
       obj = obj[k];
     }
     obj[keys.at(-1)!] = value;
+    if (
+      next.kind === "rc-column" &&
+      next.geometry.effective === "end" &&
+      [
+        "geometry.end_conditions",
+        "geometry.effective",
+        "geometry.static_scheme",
+      ].includes(path)
+    ) {
+      if (path === "geometry.static_scheme")
+        next.geometry.end_conditions =
+          value === "console" ? "encastre_libre" : "articule_articule";
+      const cantilever = next.geometry.end_conditions === "encastre_libre";
+      next.geometry.static_scheme = cantilever ? "console" : "simple";
+      if (cantilever) next.geometry.braced = false;
+    }
+
+    if (path.startsWith("section.") && path !== "section.presetId")
+      delete next.section.presetId;
     if (path.startsWith("spans.") && next.kind === "rc-beam") {
       const span = next.spans[Number(keys[1])];
       if (path.endsWith("g_kN_m")) delete span.g_breakdown;
@@ -230,19 +252,26 @@ export function RCParameters({
           </p>
         </Group>
         {m.kind === "rc-column" ? (
-          <Group title="Fluage">
-            {num(
-              "materials.phi_inf_t0",
-              "Coefficient final φ(∞,t₀)",
-              undefined,
-              0,
-              10,
-            )}
-            <p className="hint">
-              Le fluage effectif est déduit de la combinaison quasi permanente
-              et du moment ELU.
-            </p>
-          </Group>
+          <>
+            <RCDocumentationFields
+              onlyDurability
+              value={m.documentation ?? {}}
+              onChange={(documentation) => onChange({ ...m, documentation })}
+            />
+            <Group title="Fluage">
+              {num(
+                "materials.phi_inf_t0",
+                "Coefficient final φ(∞,t₀)",
+                undefined,
+                0,
+                10,
+              )}
+              <p className="hint">
+                Le fluage effectif est déduit de la combinaison quasi permanente
+                et du moment ELU.
+              </p>
+            </Group>
+          </>
         ) : (
           <>
             <Group title="Comportement de l’acier">
@@ -391,6 +420,60 @@ export function RCParameters({
     return (
       <div className="form-stack">
         <PreliminaryControl model={m} onChange={onChange} />
+        {m.sectionTypes.filter(
+          (s) =>
+            s.kind === (m.kind === "rc-column" ? "column" : "beam") &&
+            (!s.shape ||
+              s.shape === "rect" ||
+              (m.kind === "rc-column" && s.shape === "circle")),
+        ).length > 0 && (
+          <Group title="Dimensions types de cette étude">
+            <Choice
+              label="Appliquer une section"
+              disabled={!!m.preliminary?.enabled}
+              value={m.section.presetId ?? "custom"}
+              options={[
+                { value: "custom", label: "Section personnalisée" },
+                ...m.sectionTypes
+                  .filter(
+                    (s) =>
+                      s.kind === (m.kind === "rc-column" ? "column" : "beam") &&
+                      (!s.shape ||
+                        s.shape === "rect" ||
+                        (m.kind === "rc-column" && s.shape === "circle")),
+                  )
+                  .map((s) => ({ value: s.id, label: s.name })),
+              ]}
+              onChange={(id) => {
+                if (id === "custom") {
+                  const n = structuredClone(m);
+                  delete n.section.presetId;
+                  onChange(n);
+                  return;
+                }
+                const s = m.sectionTypes.find((s) => s.id === id)!;
+                const n = structuredClone(m);
+                if (n.kind === "rc-column")
+                  Object.assign(n.section, {
+                    type: s.shape === "circle" ? "circ" : "rect",
+                    presetId: id,
+                    a_cm: s.b,
+                    b_cm: s.b,
+                    h_cm: s.h,
+                  });
+                else
+                  Object.assign(n.section, {
+                    type: "rect",
+                    presetId: id,
+                    bw_cm: s.b,
+                    h_cm: s.h,
+                  });
+                onChange(n);
+              }}
+            />
+          </Group>
+        )}
+
         {m.kind === "rc-column" ? (
           <>
             <Group title="Section du poteau">
@@ -469,6 +552,7 @@ export function RCParameters({
                   </p>
                 </>
               )}
+              <ColumnLengthSketch model={m} />
               {toggle("geometry.braced", "Structure contreventée")}
               {choice("geometry.static_scheme", "Schéma transversal", [
                 { value: "simple", label: "Poteau entre deux appuis" },
@@ -649,42 +733,6 @@ export function RCParameters({
             </Group>
           </>
         )}
-        {m.sectionTypes.filter(
-          (s) =>
-            s.kind === (m.kind === "rc-column" ? "column" : "beam") &&
-            (!s.shape || s.shape === "rect"),
-        ).length > 0 && (
-          <Group title="Dimensions types de cette étude">
-            <Choice
-              label="Appliquer une section"
-              value=""
-              options={m.sectionTypes
-                .filter(
-                  (s) =>
-                    s.kind === (m.kind === "rc-column" ? "column" : "beam") &&
-                    (!s.shape || s.shape === "rect"),
-                )
-                .map((s) => ({ value: s.id, label: s.name }))}
-              onChange={(id) => {
-                const s = m.sectionTypes.find((s) => s.id === id)!;
-                const n = structuredClone(m);
-                if (n.kind === "rc-column")
-                  Object.assign(n.section, {
-                    type: "rect",
-                    b_cm: s.b,
-                    h_cm: s.h,
-                  });
-                else
-                  Object.assign(n.section, {
-                    type: "rect",
-                    bw_cm: s.b,
-                    h_cm: s.h,
-                  });
-                onChange(n);
-              }}
-            />
-          </Group>
-        )}
       </div>
     );
   if (tab === "loads")
@@ -707,17 +755,30 @@ export function RCParameters({
                   : "Inclure le poids propre du poteau",
               )}
               <p className="hint">
-                Compression positive. Les moments sont algébriques, en kN·m. Le
-                poids propre est ajouté une seule fois.
+                Compression positive. Les moments sont calculés à partir des
+                excentricités et des forces horizontales. Le poids propre est
+                ajouté une seule fois.
               </p>
               <p className="hint">
                 Les forces horizontales se saisissent dans les actions
-                caractéristiques. En efforts directs, leurs effets doivent déjà
-                être inclus dans les moments MEd.
+                caractéristiques pour conserver leur position et leur
+                distribution.
               </p>
             </Group>
             {m.loads.mode === "direct" ? (
               <Group title="Efforts imposés">
+                <ColumnActionSketch
+                  model={m}
+                  verticalLabel="NEd"
+                  action={{
+                    ...newRCAction("G"),
+                    N_kN: m.loads.direct.NEd_kN,
+                    eccentricity_m: m.loads.direct.eccentricity_m ?? {
+                      y: 0,
+                      z: 0,
+                    },
+                  }}
+                />
                 {num(
                   "loads.direct.NEd_kN",
                   "Effort normal NEd",
@@ -725,33 +786,33 @@ export function RCParameters({
                   0.01,
                   1e6,
                 )}
-                {["y", "z"].map((p) => (
-                  <Group key={p} title={`Plan ${p}`}>
-                    <FormGrid>
-                      {num(
-                        `loads.direct.${p}.M_top_kNm`,
-                        `Moment en tête ${p}`,
-                        "kN·m",
-                        -1e6,
-                        1e6,
-                      )}
-                      {num(
-                        `loads.direct.${p}.M_bottom_kNm`,
-                        `Moment en pied ${p}`,
-                        "kN·m",
-                        -1e6,
-                        1e6,
-                      )}
-                      {num(
-                        `loads.direct.${p}.M_mid_kNm`,
-                        `Moment intermédiaire ${p} (0 : absent)`,
-                        "kN·m",
-                        -1e6,
-                        1e6,
-                      )}
-                    </FormGrid>
-                  </Group>
-                ))}
+                <FormGrid>
+                  {(["y", "z"] as const).map((p) => (
+                    <Numeric
+                      key={p}
+                      label={`Excentricité ${p} — effort ELU`}
+                      value={m.loads.direct.eccentricity_m?.[p] ?? 0}
+                      min={-10}
+                      max={10}
+                      unit="m"
+                      onChange={(v) =>
+                        set("loads.direct.eccentricity_m", {
+                          ...(m.loads.direct.eccentricity_m ?? { y: 0, z: 0 }),
+                          [p]: v,
+                        })
+                      }
+                    />
+                  ))}
+                </FormGrid>
+                {!m.loads.direct.eccentricity_m &&
+                  [m.loads.direct.y, m.loads.direct.z].some((p) =>
+                    Object.values(p).some((v) => Math.abs(v) > 1e-12),
+                  ) && (
+                    <p className="hint">
+                      Moments imposés de l’ancienne étude conservés. Modifier
+                      les excentricités les remplace par NEd × e.
+                    </p>
+                  )}
                 {toggle(
                   "loads.direct.qp_enabled",
                   "Définir la combinaison quasi permanente pour le fluage",
@@ -765,24 +826,6 @@ export function RCParameters({
                       0,
                       1e6,
                     )}
-                    {["y", "z"].map((p) => (
-                      <FormGrid key={p}>
-                        {num(
-                          `loads.direct.qp.${p}.M_top_kNm`,
-                          `M quasi permanent tête ${p}`,
-                          "kN·m",
-                          -1e6,
-                          1e6,
-                        )}
-                        {num(
-                          `loads.direct.qp.${p}.M_bottom_kNm`,
-                          `M quasi permanent pied ${p}`,
-                          "kN·m",
-                          -1e6,
-                          1e6,
-                        )}
-                      </FormGrid>
-                    ))}
                   </>
                 )}
               </Group>
@@ -792,6 +835,7 @@ export function RCParameters({
                   <ActionEditor
                     key={a.id}
                     action={a}
+                    model={m}
                     circular={m.section.type === "circ"}
                     height={m.geometry.l_m}
                     index={i}
@@ -922,59 +966,70 @@ export function RCParameters({
         {m.kind === "rc-column" ? (
           <>
             <Group title="Armatures longitudinales">
-              {choice("detailing.mode", "Objectif", [
-                {
-                  value: "design",
-                  label: "Proposer un ferraillage symétrique",
-                },
-                { value: "verify", label: "Vérifier un ferraillage imposé" },
-              ])}
-              {m.detailing.mode === "design" ? (
-                <FormGrid>
-                  {diameter("detailing.phi_l_min_mm", "Diamètre minimal")}
-                  {diameter("detailing.phi_l_max_mm", "Diamètre maximal")}
-                </FormGrid>
-              ) : (
-                <>
-                  <FormGrid>
-                    {diameter("detailing.bars.phi", "Diamètre des angles")}
-                    {m.section.type === "circ" ? (
-                      num(
-                        "detailing.bars.n",
-                        "Nombre de barres",
-                        undefined,
-                        4,
-                        40,
-                      )
-                    ) : (
-                      <>
-                        {diameter(
-                          "detailing.bars.phi_i",
-                          "Diamètre intermédiaire",
-                        )}
-                        {num(
-                          "detailing.bars.k",
-                          "Barres par face de largeur b (angles inclus)",
-                          undefined,
-                          2,
-                          20,
-                        )}
-                        {num(
-                          "detailing.bars.m",
-                          "Barres intermédiaires par face de hauteur h",
-                          undefined,
-                          0,
-                          20,
-                        )}
-                      </>
-                    )}
-                  </FormGrid>
-                  <p className="hint">
-                    Section rectangulaire : total = 2k + 2m. Le ferraillage
-                    reste symétrique.
-                  </p>
-                </>
+              {m.detailing.mode === "verify" && (
+                <p className="hint">
+                  Le ferraillage imposé de cette ancienne étude reste conservé.{" "}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      onChange({
+                        ...m,
+                        detailing: { ...m.detailing, mode: "design" },
+                      })
+                    }
+                  >
+                    Recalculer avec les diamètres autorisés
+                  </Button>
+                </p>
               )}
+              <div
+                className="rc-diameter-options"
+                role="group"
+                aria-label="Diamètres autorisés pour le poteau"
+              >
+                {diameters.map((phi) => {
+                  const selected =
+                    m.detailing.allowed_diameters ??
+                    diameters.filter(
+                      (d) =>
+                        d >= m.detailing.phi_l_min_mm &&
+                        d <= m.detailing.phi_l_max_mm,
+                    );
+                  return (
+                    <Toggle
+                      key={phi}
+                      label={`HA${phi}`}
+                      checked={selected.includes(phi)}
+                      disabled={selected.length === 1 && selected.includes(phi)}
+                      onChange={(checked) => {
+                        const next = checked
+                          ? [...selected, phi]
+                          : selected.filter((d) => d !== phi);
+                        onChange({
+                          ...m,
+                          detailing: {
+                            ...m.detailing,
+                            mode: "design",
+                            allowed_diameters: next.sort((a, b) => a - b),
+                            phi_l_min_mm: Math.min(
+                              ...next,
+                            ) as RCColumnModel["detailing"]["phi_l_min_mm"],
+                            phi_l_max_mm: Math.max(
+                              ...next,
+                            ) as RCColumnModel["detailing"]["phi_l_max_mm"],
+                          },
+                        });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <p className="hint">
+                Choix automatique de la disposition la plus économique parmi les
+                diamètres cochés : nombre total pair, enrobage et espacements
+                libres respectés.
+              </p>
             </Group>
             <Group title="Recouvrements">
               {toggle("detailing.lap", "Dimensionner les recouvrements")}
@@ -1245,7 +1300,8 @@ export function RCParameters({
           <Group title="Cascade de dimensionnement">
             <ol className="rc-method-list">
               <li>
-                Compression conventionnelle et contrôle strict de l’élancement
+                Compression simple : arrêt si tous les critères sont vérifiés
+                avec les aciers retenus, excentricité minimale EC2 comprise
               </li>
               <li>
                 Flexion composée au premier ordre, excentricité minimale incluse
@@ -1371,6 +1427,7 @@ export function RCParameters({
 }
 function ActionEditor({
   action: a,
+  model,
   onChange,
   height,
   circular,
@@ -1381,6 +1438,7 @@ function ActionEditor({
   duplicable,
 }: {
   action: RCAction;
+  model: RCColumnModel;
   onChange: (a: RCAction) => void;
   height: number;
   circular: boolean;
@@ -1392,35 +1450,17 @@ function ActionEditor({
 }) {
   const change = (v: Partial<RCAction>) => onChange({ ...a, ...v });
   const plane = (p: "y" | "z") => (
-    <Group title={`Moments — plan ${p}`} key={p}>
-      <FormGrid>
-        {(["top", "bottom"] as const).map((k) => (
-          <Numeric
-            key={k}
-            label={`${k === "top" ? "Tête" : "Pied"} ${p} — action ${index + 1}`}
-            value={a.moments[p][k]}
-            unit="kN·m"
-            min={-1e6}
-            max={1e6}
-            onChange={(v) =>
-              change({
-                moments: { ...a.moments, [p]: { ...a.moments[p], [k]: v } },
-              })
-            }
-          />
-        ))}
-        <Numeric
-          label={`Excentricité ${p} — action ${index + 1}`}
-          value={a.eccentricity_m[p]}
-          min={-10}
-          max={10}
-          unit="m"
-          onChange={(v) =>
-            change({ eccentricity_m: { ...a.eccentricity_m, [p]: v } })
-          }
-        />
-      </FormGrid>
-    </Group>
+    <Numeric
+      key={p}
+      label={`Excentricité ${p} — action ${index + 1}`}
+      value={a.eccentricity_m[p]}
+      min={-10}
+      max={10}
+      unit="m"
+      onChange={(v) =>
+        change({ eccentricity_m: { ...a.eccentricity_m, [p]: v } })
+      }
+    />
   );
   return (
     <div className="rc-edit-row">
@@ -1445,6 +1485,26 @@ function ActionEditor({
           </IconButton>
         </div>
       </div>
+      <ColumnActionSketch model={model} action={a} />
+      {Object.values(a.moments).some((p) =>
+        Object.values(p).some((v) => Math.abs(v) > 1e-12),
+      ) && (
+        <p className="hint">
+          Cette étude contient des moments imposés antérieurs, conservés dans le
+          calcul.{" "}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              change({
+                moments: { y: { top: 0, bottom: 0 }, z: { top: 0, bottom: 0 } },
+              })
+            }
+          >
+            Utiliser uniquement les excentricités et les forces
+          </Button>
+        </p>
+      )}
       <label className="field">
         Nom de l’action
         <Input
@@ -1495,14 +1555,12 @@ function ActionEditor({
         onChange={onChange}
         disabled={circular}
       />
-      <Disclosure
-        title={`Moments, excentricités et charges locales — ${a.name}`}
-      >
+      <Disclosure title={`Excentricités et charges locales — ${a.name}`}>
         {plane("y")}
         {plane("z")}
         <p className="hint">
-          z est la distance depuis le pied du poteau. Les efforts locaux
-          s’ajoutent aux moments de tête et de pied.
+          z est la distance depuis le pied du poteau. Les efforts locaux sont
+          combinés automatiquement avec l’effort normal et les excentricités.
         </p>
         {a.axial.map((v, j) => (
           <div className="rc-edit-row" key={v.id}>

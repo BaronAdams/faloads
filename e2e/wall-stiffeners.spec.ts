@@ -141,15 +141,15 @@ for (const count of [1, 3])
         page
           .getByRole("img", { name: "Plan de ferraillage BA-VE", exact: true })
           .locator("text")
-          .first()
+          .filter({ hasText: "RÉPARTITION DES ARMATURES ET REPÉRAGE" })
           .evaluate((el) => getComputedStyle(el).fontSize),
       )
-      .toBe("4px");
+      .toBe("3.4px");
     const sheets = page.getByRole("combobox", {
       name: "Planche de ferraillage",
       exact: true,
     });
-    await expect(sheets.locator("option")).toHaveCount(count === 3 ? 2 : 1);
+    await expect(sheets.locator("option")).toHaveCount(count === 3 ? 4 : 2);
     await sheets.selectOption("0");
     await expect(
       page.getByRole("img", {
@@ -158,7 +158,7 @@ for (const count of [1, 3])
       }),
     ).toBeVisible();
     if (count === 3) {
-      await sheets.selectOption("1");
+      await sheets.selectOption("2");
       await expect(
         page.getByRole("img", {
           name: "Plan de ferraillage BA-VR02",

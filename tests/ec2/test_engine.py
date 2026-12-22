@@ -19,7 +19,7 @@ class EC2(unittest.TestCase):
     def setUp(self):
         self.beam=json.loads((ROOT/'tests/ec2/default-beam.json').read_text())
         self.mat=materials(dict(fck=25,fyk=500,steelClass='B',diagram='horizontal'))
-    def test_original_skill_engines_are_unchanged(self):
+    def test_skill_engines_match_reviewed_pinned_snapshot(self):
         provenance=json.loads((ROOT/'public/ec2-engine/provenance.json').read_text())
         for file,digest in provenance['files'].items():
             self.assertEqual(hashlib.sha256((ROOT/'public/ec2-engine'/file).read_bytes()).hexdigest(),digest)

@@ -1,3 +1,4 @@
+import { rcPlans } from "@/domain/rc/plans";
 import { resolvePreliminary } from "@/domain/preliminary-models";
 import {
   ProjectToolIcon,
@@ -130,7 +131,11 @@ export function RCProjectPage({
     setModel(next);
   };
   const open = (next: RCTab = "geometry") => {
-    setTab(next);
+    setTab(
+      model.kind === "rc-column" && next === "documentation"
+        ? "materials"
+        : next,
+    );
     setEditor(structuredClone(model));
     studyAction("parameters:open");
   };
@@ -287,11 +292,7 @@ export function RCProjectPage({
   useLayoutEffect(() => {
     if (!editor) return;
     const reset = () => {
-      let node: HTMLElement | null = parameterBody.current;
-      while (node && node !== document.body) {
-        node.scrollTop = 0;
-        node = node.parentElement;
-      }
+      parameterBody.current?.scrollTo({ top: 0 });
     };
     reset();
     const frame = requestAnimationFrame(reset);
@@ -301,7 +302,11 @@ export function RCProjectPage({
     <form onSubmit={apply} className="rc-parameter-form">
       <nav className="rc-form-tabs" aria-label="Paramètres béton armé">
         {rcTabs
-          .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
+          .filter(
+            (t) =>
+              (t.id !== "torsion" || model.kind === "rc-beam") &&
+              (t.id !== "documentation" || model.kind !== "rc-column"),
+          )
           .map((t) => (
             <Button
               type="button"
@@ -351,6 +356,30 @@ export function RCProjectPage({
         name={name}
         setName={setName}
         data={model}
+        reportOptions={{
+          onDocumentationChange: (documentation) =>
+            commit({ ...model, documentation }),
+          planSheets: result
+            ? rcPlans(
+                {
+                  ...model,
+                  documentation: {
+                    ...model.documentation,
+                    titleBlock: {
+                      ...model.documentation?.titleBlock,
+                      sheets: undefined,
+                    },
+                  },
+                },
+                result,
+                {
+                  project: name,
+                  author: "",
+                  date: new Date().toLocaleDateString("fr-FR"),
+                },
+              ).map(({ number, title }) => ({ number, title }))
+            : [],
+        }}
         workbench
         hideBack
         flowActions
@@ -489,7 +518,11 @@ export function RCProjectPage({
             </RibbonGroup>
             <RibbonGroup label="Définition">
               {rcTabs
-                .slice(1)
+                .filter(
+                  (t) =>
+                    (t.id !== "geometry" || model.kind === "rc-column") &&
+                    (t.id !== "documentation" || model.kind !== "rc-column"),
+                )
                 .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
                 .map((t) => {
                   const icon = tabIcons[t.id];
@@ -499,7 +532,9 @@ export function RCProjectPage({
                       label={t.label}
                       onClick={() => open(t.id)}
                     >
-                      <ProjectToolIcon name={icon} />
+                      <ProjectToolIcon
+                        name={t.id === "geometry" ? "catalogue" : icon}
+                      />
                     </IconButton>
                   );
                 })}

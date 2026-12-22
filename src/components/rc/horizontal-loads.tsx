@@ -33,7 +33,7 @@ export function HorizontalLoads({
       <h4>Forces horizontales</h4>
       <p className="hint">
         Ponctuelles à une hauteur choisie, ou uniformes sur tout le poteau.
-        Elles s’ajoutent aux moments d’extrémité ; choisissez le plan de flexion
+        Elles sont combinées avec les charges verticales et leurs excentricités ; choisissez le plan de flexion
         correspondant.
       </p>
       {!a.transverse.length && (

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createStudy, parameters } from "./helpers";
 
-test("BA service parameters persist and detailed PDF / Typst exports use the selected chapters", async ({
+test("BA service parameters persist and detailed PDF exports use the selected chapters", async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -117,20 +117,10 @@ test("BA service parameters persist and detailed PDF / Typst exports use the sel
     .getByRole("button", { name: "Préparer la note de calcul", exact: true })
     .click();
   dialog = page.getByRole("dialog");
-  const typstEvent = page.waitForEvent("download");
-  await dialog
-    .getByRole("button", { name: "Source Typst", exact: true })
-    .click();
-  const typst = await typstEvent;
-  expect(await typst.failure()).toBeNull();
-  expect(typst.suggestedFilename()).toMatch(/\.typ$/);
-  const source = readFileSync((await typst.path())!, "utf8");
-  expect(source).toContain("Application numérique");
-  expect(source).toContain("calcul de la flèche par courbures");
-  expect(source).toContain("après pose des cloisons");
-  expect(source).toMatch(/fissuration/i);
-  expect(source).toContain('font: "Arial"');
-  expect(source).not.toContain("Dispositions constructives et plans");
+  await expect(
+    dialog.getByRole("button", { name: "Source Typst", exact: true }),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
   await page.reload();
   await parameters(page);
   await page

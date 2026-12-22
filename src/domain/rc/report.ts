@@ -244,6 +244,43 @@ export function buildRCReport(
         if (m.loads.direct.qp_enabled)
           formula(b, "N_{ELS,qp}=N_{qp,saisi}+G_{pp}");
       }
+      if (m.loads.mode === "actions" || m.loads.direct.eccentricity_m) {
+        formula(b, "M_{e,p}=N_{saisi} e_p");
+        table(
+          b,
+          [
+            "Charge",
+            "N saisi (kN)",
+            "ey (m)",
+            "ez (m)",
+            "N × ey (kN·m)",
+            "N × ez (kN·m)",
+          ],
+          m.loads.mode === "actions"
+            ? m.loads.actions.map((a) => [
+                a.name,
+                a.N_kN,
+                a.eccentricity_m.y,
+                a.eccentricity_m.z,
+                a.N_kN * a.eccentricity_m.y,
+                a.N_kN * a.eccentricity_m.z,
+              ])
+            : [
+                [
+                  "Effort ELU",
+                  m.loads.direct.NEd_kN,
+                  m.loads.direct.eccentricity_m!.y,
+                  m.loads.direct.eccentricity_m!.z,
+                  m.loads.direct.NEd_kN * m.loads.direct.eccentricity_m!.y,
+                  m.loads.direct.NEd_kN * m.loads.direct.eccentricity_m!.z,
+                ],
+              ],
+        );
+        text(
+          b,
+          "Ces moments d’excentrement concernent les efforts verticaux saisis. Les forces horizontales, le poids propre centré et les imperfections sont traités séparément. Le plan y correspond à la dimension h, le plan z à b.",
+        );
+      }
       table(
         b,
         ["Combinaison", "NEd tête (kN)", "NEd pied (kN)"],

@@ -345,7 +345,7 @@ def choose_layout(ctx, face_y, face_z, As_tot_min, n_alt=4):
     espacement libre ≥ max(φ ; dg+5 ; 20 mm). Retourne la liste triée (la plus économique d'abord)."""
     b, h = ctx.b, ctx.h
     cnom, phi_t, dg = ctx.cnom, ctx.phi_t_assumed, ctx.dg
-    diams = [d for d in CS.LONG_DIAMS if ctx.phi_min <= d <= ctx.phi_max]
+    diams = [d for d in CS.LONG_DIAMS if ctx.phi_min <= d <= ctx.phi_max and d in ctx.allowed_diameters]
     cands = []
     for phc in diams:
         Ac = CS.bar_area(phc)
@@ -494,6 +494,10 @@ def run(inp):
         warn.append("cnom non fourni : 30 mm supposé (cnom = cmin,dur + Δcdev, tableau 4.4N non embarqué).")
     ctx.phi_t_assumed = float(det.get("phi_t_mm", 8.0))
     ctx.dg = float(det.get("dg_mm", 20.0))
+    allowed = det.get("allowed_diameters", CS.LONG_DIAMS)
+    if not allowed or any(d not in CS.LONG_DIAMS for d in allowed):
+        raise ValueError("Choisissez au moins un diamètre commercial autorisé.")
+    ctx.allowed_diameters = set(allowed)
     ctx.phi_min = float(det.get("phi_l_min_mm", 12.0))
     ctx.phi_max = float(det.get("phi_l_max_mm", 32.0))
     phi_l_assumed = float(det.get("phi_l_assumed_mm", 20.0))

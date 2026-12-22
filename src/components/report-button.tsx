@@ -1,3 +1,8 @@
+import { RCDocumentationFields } from "./rc/documentation-fields";
+import { Input } from "./ui/input";
+import { FormGrid } from "./common";
+import type { RCDocumentation } from "@/domain/rc/documentation";
+import type { RCModel } from "@/domain/rc/model";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { PdfFontControl } from "@/components/pdf-font-control";
 import { useState } from "react";
@@ -24,7 +29,17 @@ import {
 } from "./ui/dialog";
 import { IconButton } from "./common";
 
-export function ReportButton({ project }: { project: Project }) {
+export function ReportButton({
+  project,
+  planSheets = [],
+  onDocumentationChange,
+}: {
+  project: Project;
+  planSheets?: { number: string; title: string }[];
+  onDocumentationChange?: (doc: RCDocumentation) => void;
+}) {
+  const rc = project.type === "column" || project.type === "beam-size";
+  const [documentation, setDocumentation] = useState<RCDocumentation>({});
   const { workspace } = useWorkspace(),
     [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -33,6 +48,27 @@ export function ReportButton({ project }: { project: Project }) {
   const [selection, setSelection] = useState<ReportSelection>(() =>
     defaultReportSelection(project.type, project.data),
   );
+  const sheets = planSheets.length
+    ? planSheets
+    : rc
+      ? project.type === "column"
+        ? [
+            { number: "BA-P01", title: "Poteau · plan de ferraillage" },
+            { number: "BA-P01-N", title: "Poteau · nomenclature" },
+          ]
+        : (project.data as Extract<RCModel, { kind: "rc-beam" }>).spans.flatMap(
+            (span, i) => [
+              {
+                number: `BA-B${String(i + 1).padStart(2, "0")}`,
+                title: `${span.name} · plan de ferraillage`,
+              },
+              {
+                number: `BA-B${String(i + 1).padStart(2, "0")}-N`,
+                title: `${span.name} · nomenclature`,
+              },
+            ],
+          )
+      : [];
   const definitions = reportSteps(project.type, project.data),
     selected = definitions.filter((s) => selection[s.id]),
     defaults = defaultReportSelection(project.type, project.data),
@@ -45,11 +81,15 @@ export function ReportButton({ project }: { project: Project }) {
       );
       return;
     }
+    if (rc)
+      setDocumentation(
+        structuredClone((project.data as RCModel).documentation ?? {}),
+      );
     setOpen(true);
     studyAction("report:open");
   };
   useDesktopCommands({ "file:report": show });
-  const generate = async (format: "pdf" | "typst" = "pdf") => {
+  const generate = async () => {
     if (busy || !selected.length) return;
     const invalid = document.querySelector<HTMLInputElement>("input:invalid");
     if (invalid) {
@@ -62,6 +102,7 @@ export function ReportButton({ project }: { project: Project }) {
     try {
       const snapshot = structuredClone(project),
         choices = { ...selection };
+      if (rc) snapshot.data = { ...(snapshot.data as RCModel), documentation };
       const { prepareReport, saveReportPdf } =
         await import("@/lib/report-export");
       const report = await prepareReport(
@@ -69,33 +110,12 @@ export function ReportButton({ project }: { project: Project }) {
         choices,
         workspace.profile.name,
       );
-      if (format === "typst") {
-        setPhase("Composition de la source Typst autonome…");
-        const [{ generateReportTypst }, { saveArtifact }] = await Promise.all([
-          import("@/lib/report-typst"),
-          import("@/lib/report-export"),
-        ]);
-        const source = await generateReportTypst(report);
-        if (
-          await saveArtifact(
-            `${snapshot.name}-note-de-calcul.typ`,
-            new TextEncoder().encode(source),
-            "text/plain;charset=utf-8",
-            "Source Typst",
-          )
-        ) {
-          toast.success(
-            "Source Typst exportée. Arial doit être disponible pour sa compilation.",
-          );
-          setOpen(false);
-        }
-        return;
-      }
       setPhase("Mise en page des expressions et des tableaux…");
       const { generateReportPdf } = await import("@/lib/report-pdf");
       const bytes = await generateReportPdf(report);
       setPhase("Enregistrement du PDF…");
       if (await saveReportPdf(snapshot.name, bytes)) {
+        if (rc) onDocumentationChange?.(documentation);
         toast.success("Note de calcul PDF générée.");
         setOpen(false);
       }
@@ -142,6 +162,60 @@ export function ReportButton({ project }: { project: Project }) {
             </DialogDescription>
           </DialogHeader>
           <PdfFontControl disabled={busy} onReady={() => setError("")} />
+          {rc && (
+            <details className="rc-form-group">
+              <summary>Informations de la note et cartouche des plans</summary>
+              <fieldset disabled={busy} className="form-stack">
+                <RCDocumentationFields
+                  onlyMetadata
+                  value={documentation}
+                  onChange={setDocumentation}
+                />
+              </fieldset>
+              {sheets.map((sheet) => (
+                <fieldset className="rc-form-group" key={sheet.number}>
+                  <legend>
+                    {sheet.number} · {sheet.title}
+                  </legend>
+                  <FormGrid>
+                    {(["number", "title"] as const).map((field) => (
+                      <label className="field" key={field}>
+                        {field === "number"
+                          ? "Numéro de la planche"
+                          : "Intitulé de la planche"}
+                        <Input
+                          aria-label={`${field === "number" ? "Numéro" : "Intitulé"} · ${sheet.number}`}
+                          maxLength={field === "number" ? 40 : 160}
+                          disabled={busy}
+                          value={
+                            documentation.titleBlock?.sheets?.[sheet.number]?.[
+                              field
+                            ] ?? sheet[field]
+                          }
+                          onChange={(e) =>
+                            setDocumentation((v) => ({
+                              ...v,
+                              titleBlock: {
+                                ...v.titleBlock,
+                                sheets: {
+                                  ...v.titleBlock?.sheets,
+                                  [sheet.number]: {
+                                    ...sheet,
+                                    ...v.titleBlock?.sheets?.[sheet.number],
+                                    [field]: e.target.value,
+                                  },
+                                },
+                              },
+                            }))
+                          }
+                        />
+                      </label>
+                    ))}
+                  </FormGrid>
+                </fieldset>
+              ))}
+            </details>
+          )}
           <div className="report-controls">
             <strong>{selected.length} étape(s) sélectionnée(s)</strong>
             <Button
@@ -236,11 +310,9 @@ export function ReportButton({ project }: { project: Project }) {
             </div>
           )}
           <p className="hint">
-            PDF A4 · expressions LaTeX · tableaux paginés · date et heure de
-            génération et numéros de page. Les méthodes simplifiées restent
-            identifiées comme telles. La source Typst contient les mêmes étapes
-            et les dessins vectoriels ; Arial doit être disponible pour la
-            compiler.
+            PDF A4 · formules et dessins vectoriels · tableaux paginés · date,
+            heure et numéros de page. Les méthodes simplifiées et leurs limites
+            sont précisées dans la note.
           </p>
           {error && (
             <p role="alert" className="field-error">
@@ -261,13 +333,7 @@ export function ReportButton({ project }: { project: Project }) {
             >
               Annuler
             </Button>
-            <Button
-              variant="outline"
-              disabled={busy || !selected.length}
-              onClick={() => void generate("typst")}
-            >
-              Source Typst
-            </Button>
+
             <Button
               disabled={busy || !selected.length}
               onClick={() => void generate()}

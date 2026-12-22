@@ -145,3 +145,13 @@ intermédiaires ignorées dans MRd et Is ; ferraillage symétrique ; fck ≤ 50 
 - `references/cascade-et-formules.md` — formules, règles de décision, barres/cadres/recouvrement, délégation aux skills voisins.
 - `references/test-cases.md` — tableau livre / skill, écarts expliqués, erreurs du livre, défauts connus.
 - `scripts/examples/` — entrées complètes (6 exemples du chapitre 12, 1 en mode vérification, 1 d'efforts personnalisés, 1 poteau trapu pour le niveau 1), `scripts/selftest.py`.
+
+## Sélection des diamètres dans CaliSigma
+
+Le champ optionnel `detailing.allowed_diameters` limite les diamètres commerciaux
+considérés à la liste explicitement choisie. Le filtre s'applique aux angles et
+aux barres intermédiaires avant l'optimisation existante ; les espacements,
+l'enrobage, les limites de taux et le nombre pair sont conservés. En son absence,
+la plage historique min/max reste applicable. La cascade reste inchangée :
+l'arrêt au niveau 1 exige la revérification avec l'acier réel et le contrôle
+EC2 de l'excentricité minimale. L'interface ne désactive pas ce dernier.

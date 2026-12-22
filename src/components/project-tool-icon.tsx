@@ -37,7 +37,7 @@ export const projectToolDefinitions = {
   },
   plan: {
     label: "Plan de ferraillage",
-    purpose: "Coupes et plans cotés à exporter en PDF, DXF ou LaTeX",
+    purpose: "Coupes et plans cotés à exporter en PDF ou DXF",
   },
   saved: {
     label: "Projet enregistré",

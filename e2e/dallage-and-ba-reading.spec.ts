@@ -126,7 +126,9 @@ for (const type of ["column", "beam-size"])
     const input = page.getByLabel("Position · m", { exact: true });
     await input.fill("999");
     await input.press("Enter");
-    await expect(page.locator("#probe-position-error")).toBeVisible();
+    await expect(
+      page.getByRole("tooltip").filter({ hasText: /./ }),
+    ).toBeVisible();
     await expect(probe).toHaveAttribute("data-station", "1.2");
     await page
       .getByRole("button", { name: "Fermer la lecture", exact: true })

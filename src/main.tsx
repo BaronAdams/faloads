@@ -15,6 +15,7 @@ import "./styles/desktop-editor.css";
 import "./styles/workbench-header.css";
 import "./styles/structural-navigation.css";
 import "./styles/rc-design.css";
+import "./styles/form-ergonomics.css";
 import { runtime } from "./lib/runtime";
 document.documentElement.dataset.runtime = runtime;
 if (runtime === "desktop") {

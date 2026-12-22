@@ -30,6 +30,7 @@ for (const file of ["voile_ec2.py", "chainage_ec2.py", "stiffeners.py"]) {
 }
 
 for (const [skill, file] of [
+  ["ec2-poteau-complet", "poteau_complet_ec2.py"],
   ["ec7-soutenement", "retaining_geo.py"],
   ["ec2-soutenement", "retaining_rc.py"],
 ]) {

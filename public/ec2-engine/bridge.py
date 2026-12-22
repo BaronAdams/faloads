@@ -1,4 +1,4 @@
-"""Typed application adapter. Original skill engines remain byte-for-byte intact."""
+"""Typed application adapter. Reference engines are pinned; reviewed selection extensions are recorded in provenance.json."""
 import importlib.util
 import json
 import math
@@ -32,11 +32,19 @@ def column_input(m):
     loads=dict(m['loads'])
     if loads['mode']=='direct':
         direct=dict(loads['direct']);direct['self_weight']=loads['self_weight']
+        eccentricity=direct.pop('eccentricity_m',None)
+        if eccentricity is not None:
+            for p in ['y','z']:
+                moment=direct['NEd_kN']*eccentricity[p]
+                direct[p]={'M_top_kNm':moment,'M_bottom_kNm':moment}
+            if direct.get('qp_enabled'):
+                direct['qp']={**direct['qp'],**{p:{'M_top_kNm':direct['qp']['N_kN']*eccentricity[p],'M_bottom_kNm':direct['qp']['N_kN']*eccentricity[p]} for p in ['y','z']}}
+
         if not direct.pop('qp_enabled'):direct.pop('qp',None)
         # A zero optional midpoint is not an imposed zero-moment section.
         for p in ['y','z']:
             direct[p]=dict(direct[p])
-            if abs(direct[p]['M_mid_kNm'])<1e-12:direct[p].pop('M_mid_kNm')
+            if abs(direct[p].get('M_mid_kNm',0))<1e-12:direct[p].pop('M_mid_kNm',None)
         loads['direct']=direct
     return dict(section=m['section'],geometry=geo,materials=m['materials'],detailing=det,loads=loads,
                 options={**m['options'],'min_eccentricity_check':True,'strict_level1_entry':True})
@@ -114,8 +122,9 @@ def run_column(m):
             choices=[]
             from beam_sections import DIAMETERS
             for phi in DIAMETERS:
-                if not m['detailing']['phi_l_min_mm']<=phi<=m['detailing']['phi_l_max_mm']:continue
+                if not m['detailing']['phi_l_min_mm']<=phi<=m['detailing']['phi_l_max_mm'] or phi not in m['detailing'].get('allowed_diameters',DIAMETERS):continue
                 for candidate in COL.CS.propose_bars(r['longitudinal']['As_req_cm2'],phi):
+                    if candidate['n']%2:continue
                     layout=COL.CS.layout_check('circ',None,None,diameter,candidate['n'],phi,m['detailing']['phi_t_mm'],m['detailing']['cnom_mm'],m['detailing']['dg_mm'])
                     if layout['spacing_ok']:choices.append(candidate)
             if not choices:raise ValueError('Aucun ferraillage circulaire ne respecte la plage de diamètres et les espacements.')

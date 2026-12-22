@@ -211,11 +211,11 @@
         "ec2-compression-simple",
         "ec2-flexion-composee"
       ],
-      "content_sha256": "4a7fcaedaa8464389643eac14f35fbdc37a73818c06aa9e808504dc3ff3cfebc",
+      "content_sha256": "aae78d9ca05902328976401926dcd672b04e5839ff5aa3b162da78139ccf9f06",
       "files": {
         "SKILL.md": {
-          "sha256": "ea8b3b8a285b5cc407d63de999a10cffe912305e3ad4161a20b7b096253d2197",
-          "bytes": 11574
+          "sha256": "02fb14771ec669bcb18e9d553cd49b4a39450091c381aed9eb93c83b6cb65a9a",
+          "bytes": 12178
         },
         "assets/form-elicitation.html": {
           "sha256": "349216666450f5ec7fc3c26eb6b74cb319cc74894344e4d27afd439f3e48eac5",
@@ -270,8 +270,8 @@
           "bytes": 603
         },
         "scripts/poteau_complet_ec2.py": {
-          "sha256": "4c1af8c2e750c38a644b6a123defbee50065b130d5d01be911843fe13d9d2f88",
-          "bytes": 44229
+          "sha256": "aa65e8bff324f9aaf4373ac5a13750c57ef68f51428c820d01fcf2cb0475e579",
+          "bytes": 44510
         },
         "scripts/selftest.py": {
           "sha256": "d97620d6fd787d4c475b0c2c12c00c75d5c4e1bcdbe239f9ffe6a6ac3181bf41",
@@ -994,5 +994,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-19"
+  "snapshot_date": "2026-12-22"
 }

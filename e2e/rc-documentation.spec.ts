@@ -74,10 +74,10 @@ test("BA document identity and title blocks persist in the project without inval
   await dialog
     .getByLabel("Intitulé de la planche", { exact: true })
     .fill("Plan B1 pour revue");
-  await dialog.getByLabel("Source LaTeX / TikZ", { exact: true }).check();
+  await dialog.getByLabel("DXF · dessin modifiable", { exact: true }).check();
   const downloadEvent = page.waitForEvent("download");
   await dialog
-    .getByRole("button", { name: "Exporter TEX", exact: true })
+    .getByRole("button", { name: "Exporter DXF", exact: true })
     .click();
   const download = await downloadEvent;
   expect(await download.failure()).toBeNull();

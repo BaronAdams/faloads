@@ -73,6 +73,7 @@ export const rcColumnSchema = z
     kind: z.literal("rc-column"),
     section: z.object({
       type: z.enum(["rect", "circ"]),
+      presetId: z.string().optional(),
       b_cm: positive.min(10).max(300),
       h_cm: positive.min(10).max(300),
       a_cm: positive.min(10).max(300),
@@ -99,6 +100,7 @@ export const rcColumnSchema = z
       cnom_mm: f.min(10).max(150),
       coverDev_mm: f.min(0).max(20),
       phi_t_mm: transverseDiameter,
+      allowed_diameters: z.array(barDiameter).min(1).max(8).optional(),
       phi_l_min_mm: barDiameter,
       phi_l_max_mm: barDiameter,
       dg_mm: f.min(5).max(60),
@@ -120,6 +122,9 @@ export const rcColumnSchema = z
       self_weight: z.boolean(),
       actions: z.array(action).min(1).max(12),
       direct: z.object({
+        eccentricity_m: z
+          .object({ y: f.min(-10).max(10), z: f.min(-10).max(10) })
+          .optional(),
         NEd_kN: positive.max(1e6),
         y: z.object({ M_top_kNm: f, M_bottom_kNm: f, M_mid_kNm: f }),
         z: z.object({ M_top_kNm: f, M_bottom_kNm: f, M_mid_kNm: f }),
@@ -170,6 +175,7 @@ export const rcBeamSchema = z
     kind: z.literal("rc-beam"),
     section: z.object({
       type: z.enum(["rect", "t"]),
+      presetId: z.string().optional(),
       bw_cm: positive.min(10).max(200),
       h_cm: positive.min(15).max(300),
       beff_cm: positive.min(10).max(1000),
