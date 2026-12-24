@@ -290,7 +290,7 @@
         "ec2-flexion-simple",
         "ec2-effort-tranchant"
       ],
-      "content_sha256": "3f91685f1296ae0d5176e50e1f01b99b2fe094158d2cb3a4dd025610bf81ce49",
+      "content_sha256": "9f2f328d078ee7a4990cec87428601ba9cf5c76e496765c100a781dbd42dbcfc",
       "files": {
         "SKILL.md": {
           "sha256": "955450b54c8f7ed80cb4f403bd11e5ca3d52ce4566dfede879da1df724e40229",
@@ -301,8 +301,8 @@
           "bytes": 12282
         },
         "references/arret-barres.md": {
-          "sha256": "450110cd5d19fdd03d7589f12fd14d7173d38d8a74179c4be07761b724e5c89f",
-          "bytes": 11643
+          "sha256": "47136d40e0552e9978103ede9897737ead57a5056b2e032e1c991bcf18ed3d96",
+          "bytes": 13923
         },
         "references/repartition-armatures-transversales.md": {
           "sha256": "d8a735603852c4b791a7c97f9f1819f59a6c4ac8bec2305d3345a622b0297b0e",
@@ -994,5 +994,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-22"
+  "snapshot_date": "2026-12-24"
 }

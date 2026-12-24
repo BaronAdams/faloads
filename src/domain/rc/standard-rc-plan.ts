@@ -1,3 +1,5 @@
+import { isBentAnchorage, beamEndShapeName } from "./bending";
+import { beamSpanGeometry } from "./beam-geometry";
 import {
   type RCPlan,
   type PlanMetadata,
@@ -242,14 +244,9 @@ export function standardRCPlans(
           beamBarPath(g, n === "bottom", h, c + pt + g.phi_mm / 2),
         ),
       );
-      const minX = Math.min(
-          -m.supports[i].width_m / 2,
-          ...allPaths.map((p) => p[0]),
-        ),
-        maxX = Math.max(
-          L + m.supports[i + 1].width_m / 2,
-          ...allPaths.map((p) => p[0]),
-        );
+      const physical = beamSpanGeometry(m, i, L);
+      const minX = Math.min(physical.leftEdge, ...allPaths.map((p) => p[0])),
+        maxX = Math.max(physical.rightEdge, ...allPaths.map((p) => p[0]));
       const s = scaleFor((maxX - minX) * 1000, 235);
       plans.push(
         ...standardPlanPairs(
@@ -272,16 +269,21 @@ export function standardRCPlans(
               y = 39,
               py = (v: number) => y + v / s,
               px = (v: number) => x + (v * 1000) / s;
-            d.rect(px(0), y, (L * 1000) / s, h / s);
+            d.rect(
+              px(physical.leftEdge),
+              y,
+              ((physical.rightEdge - physical.leftEdge) * 1000) / s,
+              h / s,
+            );
             for (const [j, z] of [
-              [i, 0],
-              [i + 1, L],
+              [i, physical.leftAxis],
+              [i + 1, physical.rightAxis],
             ])
               d.rect(
                 px(z - m.supports[j].width_m / 2),
-                y,
+                y - 3,
                 (m.supports[j].width_m * 1000) / s,
-                h / s,
+                h / s + 6,
                 "DIMENSIONS",
               );
             r.shear[i].positions_m.forEach((z: number) =>
@@ -338,7 +340,7 @@ export function standardRCPlans(
             const hooks = (["bottom", "top"] as const).flatMap((nappe) =>
               groups[nappe].groups.flatMap((g: any, j: number) =>
                 Object.values(g.end_details ?? {})
-                  .filter((e: any) => e.shape === "bend90")
+                  .filter((e: any) => isBentAnchorage(e))
                   .map((e: any) => ({
                     e,
                     mark: `${nappe === "bottom" ? "B" : "H"}${j + 1}`,
@@ -359,7 +361,12 @@ export function standardRCPlans(
                 "TENSION",
               );
               markCircle(d, hook.mark, 18, 106, 2.8);
-              d.text(65, 111, `Détail type ${hook.mark} · 1:${ds}`, 2.4);
+              d.text(
+                65,
+                111,
+                `${hook.mark} · ${beamEndShapeName(e)} · 1:${ds}`,
+                2.4,
+              );
               d.text(
                 65,
                 117,

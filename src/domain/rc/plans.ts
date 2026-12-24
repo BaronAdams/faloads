@@ -1,3 +1,5 @@
+import { isBentAnchorage, beamEndShapeName } from "./bending";
+import { beamSpanGeometry } from "./beam-geometry";
 import { columnTiePaths } from "./column-ties";
 import { standardRCPlans } from "./standard-rc-plan";
 import type { RCModel } from "./model";
@@ -767,10 +769,11 @@ export function legacyRcPlans(
   }
   m.spans.forEach((span, i) => {
     const L = r.effective_lengths_m[i],
+      physical = beamSpanGeometry(m, i, L),
       groups = r.bars[i],
       all = [...groups.top.groups, ...groups.bottom.groups],
       minX = Math.min(
-        -m.supports[i].width_m / 2,
+        physical.leftEdge,
         ...all.flatMap((g: any) =>
           beamBarPath(
             g,
@@ -781,7 +784,7 @@ export function legacyRcPlans(
         ),
       ),
       maxX = Math.max(
-        L + m.supports[i + 1].width_m / 2,
+        physical.rightEdge,
         ...all.flatMap((g: any) =>
           beamBarPath(
             g,
@@ -812,10 +815,15 @@ export function legacyRcPlans(
         b: string;
         length: string;
       }[] = [];
-    d.rect(x, y, w, h);
+    d.rect(
+      x + (physical.leftEdge * 1000) / s,
+      y,
+      ((physical.rightEdge - physical.leftEdge) * 1000) / s,
+      h,
+    );
     for (const [j, xx] of [
-      [i, x],
-      [i + 1, x + w],
+      [i, x + (physical.leftAxis * 1000) / s],
+      [i + 1, x + (physical.rightAxis * 1000) / s],
     ]) {
       const sw = (m.supports[j].width_m * 1000) / s;
       d.rect(xx - sw / 2, y - 3, sw, h + 6);
@@ -942,9 +950,7 @@ export function legacyRcPlans(
     plans.push(d.plan);
     if (
       all.some((g: any) =>
-        Object.values(g.end_details ?? {}).some(
-          (e: any) => e.shape === "bend90",
-        ),
+        Object.values(g.end_details ?? {}).some((e: any) => isBentAnchorage(e)),
       )
     ) {
       const detail = drawing(
@@ -980,7 +986,7 @@ export function legacyRcPlans(
           ),
         ),
       );
-      const chosen = entries.find((v) => v.e.shape === "bend90")!;
+      const chosen = entries.find((v) => isBentAnchorage(v.e))!;
       const e = chosen.e,
         ds = scaleFor(
           Math.max(e.extension_mm, e.rise_mm, 2 * e.mandrel_mm),
@@ -1052,7 +1058,7 @@ export function legacyRcPlans(
           detail.text(
             12,
             129 + j * 6,
-            `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+            `${label} : ${g.count} HA${g.phi_mm} · ${beamEndShapeName(e)} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
             2.2,
           ),
         );
@@ -1082,7 +1088,7 @@ export function legacyRcPlans(
             continuation.text(
               12,
               38 + j * 5.5,
-              `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+              `${label} : ${g.count} HA${g.phi_mm} · ${beamEndShapeName(e)} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
               2.2,
             ),
           );
@@ -1140,8 +1146,8 @@ export function legacyRcPlans(
       // Physical support widths, axes and clear-span faces. Both fields share
       // the same datum and ordinate scale, never independent normalisations.
       for (const [support, z, face] of [
-        [i, 0, groups[nappe].domain_m[0]],
-        [i + 1, L, groups[nappe].domain_m[1]],
+        [i, physical.leftAxis, groups[nappe].domain_m[0]],
+        [i + 1, physical.rightAxis, groups[nappe].domain_m[1]],
       ] as const) {
         const half = m.supports[support].width_m / 2;
         ep.polygon(

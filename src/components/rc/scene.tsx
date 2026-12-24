@@ -10,6 +10,7 @@ import { TorsionActions } from "./torsion-actions";
 import { rcBeamGeometry } from "@/domain/rc/diagram-reading";
 import { RCColumnDiagram } from "./diagram-probe";
 import { beamBarSegments, linkPaths } from "@/domain/rc/bending";
+import { beamReinforcementGeometry } from "@/domain/rc/beam-geometry";
 import {
   steelName,
   columnSteelName,
@@ -524,23 +525,45 @@ export function RCScene({
       </g>
     );
   }
-  const { xs, isDiagram, y, depth, traces, amp } = rcBeamGeometry(
-    m,
-    r,
-    view,
-    H,
-    u,
-    compact,
-  );
+  const geometry = rcBeamGeometry(m, r, view, H, u, compact);
+  const physical =
+    view === "steel" ? beamReinforcementGeometry(m, 120 * u) : undefined;
+  const { isDiagram, traces, amp } = geometry,
+    y = physical ? Math.min(geometry.y, H * 0.35) : geometry.y,
+    xs = physical?.xs ?? geometry.xs,
+    depth = physical?.depth ?? geometry.depth,
+    supportStub = Math.max(24 * u, depth * 0.45),
+    supportBottom = y + depth / 2 + supportStub;
   const detailScale = Math.max(
     0.2 * u,
     Math.min(0.85, (H - y - 217 * u) / 230),
   );
+  // Reserve space for section labels and the mobile calculation controls.
+  const sectionGap = Math.max(100 * u, depth / 2 + supportStub + 45 * u),
+    physicalSectionScale = Math.max(
+      0.12 * u,
+      Math.min(
+        compact ? u * 0.55 : 0.85,
+        (H - y - sectionGap - (compact ? 195 : 105) * u) / 230,
+      ),
+    );
   const selected = selection?.startsWith("support:")
     ? r?.supports?.[Number(selection.split(":")[1])]
     : r?.spans?.[Number(selection?.split(":")[1] ?? 0)];
   return (
     <g>
+      {physical && (
+        <rect
+          x={physical.left}
+          y={y - depth / 2}
+          width={physical.right - physical.left}
+          height={depth}
+          fill="var(--muted)"
+          fillOpacity=".6"
+          stroke="var(--foreground)"
+          strokeWidth={1.5 * u}
+        />
+      )}
       {isDiagram && (
         <g fontSize={text} fill="var(--foreground)" textAnchor="middle">
           <text x={500} y={(compact ? 125 : 105) * u}>
@@ -581,8 +604,8 @@ export function RCScene({
         </text>
       )}
       {m.spans.map((s, i) => {
-        const x1 = xs[i],
-          x2 = xs[i + 1],
+        const x1 = physical?.spans[i].start ?? xs[i],
+          x2 = physical?.spans[i].end ?? xs[i + 1],
           w = x2 - x1;
         const design = r?.spans[i];
         const plottedPeak = traces[i]
@@ -606,13 +629,17 @@ export function RCScene({
           >
             <rect
               data-selection-bounds
-              x={x1 + 2}
+              x={physical ? physical.spans[i].clearStart : x1 + 2}
               y={isDiagram ? y : y - depth / 2}
-              width={w - 4}
+              width={
+                physical
+                  ? physical.spans[i].clearEnd - physical.spans[i].clearStart
+                  : w - 4
+              }
               height={isDiagram ? 0.8 * u : depth}
               fill={isDiagram ? "transparent" : "var(--muted)"}
               fillOpacity=".6"
-              stroke="var(--foreground)"
+              stroke={physical ? "transparent" : "var(--foreground)"}
               strokeWidth={isDiagram ? 1 : 1.5 * u}
             />
             {!isDiagram && view === "structure" && (
@@ -811,7 +838,9 @@ export function RCScene({
                                   20,
                             )
                           : 145) * u
-                      : 70 * u)
+                      : physical
+                        ? depth / 2 + 42 * u
+                        : 70 * u)
                   }
                 >
                   {compact ? `T${i + 1}` : s.name} · {fmt(s.ln_m, 2)} m
@@ -846,13 +875,21 @@ export function RCScene({
                 )}
                 {view === "steel" && design && (
                   <>
-                    <text x={(x1 + x2) / 2} y={y - 38 * u} fill={orange}>
+                    <text
+                      x={(x1 + x2) / 2}
+                      y={y - depth / 2 - 12 * u}
+                      fill={orange}
+                    >
                       {r.bars[i].top.groups
                         .map((b: any) => `${b.count} HA${b.phi_mm}`)
                         .join(" + ")}{" "}
                       · haut
                     </text>
-                    <text x={(x1 + x2) / 2} y={y + 48 * u} fill={orange}>
+                    <text
+                      x={(x1 + x2) / 2}
+                      y={y + depth / 2 + 21 * u}
+                      fill={orange}
+                    >
                       {r.bars[i].bottom.groups
                         .map((b: any) => `${b.count} HA${b.phi_mm}`)
                         .join(" + ")}{" "}
@@ -887,29 +924,68 @@ export function RCScene({
           role="button"
           aria-label={`Sélectionner l’appui ${j + 1}`}
         >
-          <rect
-            data-selection-bounds
-            x={x - 16 * u}
-            y={y + depth / 2}
-            width={32 * u}
-            height={28 * u}
-            fill="transparent"
-          />
-          <path
-            d={`M${x},${y + depth / 2}l${-11 * u},${18 * u}h${22 * u}Z`}
-            fill="var(--card)"
-            stroke="var(--foreground)"
-            strokeWidth={1.5 * u}
-          />
-          {m.supports[j].condition === "fixed" && (
-            <line
-              x1={x}
-              x2={x}
-              y1={y - 25 * u}
-              y2={y + 25 * u}
-              stroke="var(--foreground)"
-              strokeWidth={4 * u}
-            />
+          {physical ? (
+            <g
+              data-testid={`rc-physical-support-${j}`}
+              data-width-m={m.supports[j].width_m}
+            >
+              <title>{`Poteau d’appui ${j + 1} · largeur ${fmt(m.supports[j].width_m * 100, 1)} cm`}</title>
+              <rect
+                data-selection-bounds
+                x={x - (m.supports[j].width_m * physical.scale) / 2}
+                y={y - depth / 2 - supportStub / 2}
+                width={m.supports[j].width_m * physical.scale}
+                height={depth + 1.5 * supportStub}
+                fill="transparent"
+                stroke="var(--foreground)"
+                strokeWidth={1.5 * u}
+              />
+              {annotations && (
+                <g fill="var(--foreground)" fontSize={9 * u}>
+                  <line
+                    x1={x - (m.supports[j].width_m * physical.scale) / 2}
+                    x2={x + (m.supports[j].width_m * physical.scale) / 2}
+                    y1={supportBottom + 7 * u}
+                    y2={supportBottom + 7 * u}
+                    stroke="var(--muted-foreground)"
+                    strokeWidth={u}
+                  />
+                  <text
+                    x={x}
+                    y={supportBottom + (21 + (j % 2) * 14) * u}
+                    textAnchor="middle"
+                  >{`b${j + 1} = ${fmt(m.supports[j].width_m * 100, 1)} cm`}</text>
+                </g>
+              )}
+            </g>
+          ) : (
+            <>
+              <rect
+                data-selection-bounds
+                x={x - 16 * u}
+                y={y + depth / 2}
+                width={32 * u}
+                height={28 * u}
+                fill="transparent"
+              />
+              <path
+                data-testid="rc-rdm-support"
+                d={`M${x},${y + depth / 2}l${-11 * u},${18 * u}h${22 * u}Z`}
+                fill="var(--card)"
+                stroke="var(--foreground)"
+                strokeWidth={1.5 * u}
+              />
+              {m.supports[j].condition === "fixed" && (
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={y - 25 * u}
+                  y2={y + 25 * u}
+                  stroke="var(--foreground)"
+                  strokeWidth={4 * u}
+                />
+              )}
+            </>
           )}
         </g>
       ))}
@@ -919,8 +995,16 @@ export function RCScene({
           result={r}
           design={selected ?? r?.spans?.[0]}
           x={500}
-          y={compact ? y + 165 * u : y + 112 * u + 115 * detailScale}
-          scale={compact ? u * 0.55 : detailScale}
+          y={
+            physical
+              ? y + sectionGap + 115 * physicalSectionScale
+              : compact
+                ? y + 165 * u
+                : y + 112 * u + 115 * detailScale
+          }
+          scale={
+            physical ? physicalSectionScale : compact ? u * 0.55 : detailScale
+          }
           labelScale={u}
           compactLabels={compact}
           labels={annotations}

@@ -1,12 +1,51 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import { rcBeamDefaults } from "./model";
-import { beamBarPath, linkPaths } from "./bending";
+import { beamBarPath, beamBarSegments, linkPaths } from "./bending";
 import { rcPlans, planTikz } from "./plans";
 import { planDxf } from "./plan-dxf";
 import DxfParser from "dxf-parser";
 
 describe("Physical bends exported without changing centre-line development", () => {
+  it("uses inward 135 degree defaults and preserves return segments in both nappes", () => {
+    const m = rcBeamDefaults();
+    expect(m.detailing.anchorage!.left).toBe("hook135");
+    m.analysis.construction = "posed";
+    const r = JSON.parse(
+      execFileSync("python3", ["public/ec2-engine/bridge.py"], {
+        input: JSON.stringify(m),
+        encoding: "utf8",
+        maxBuffer: 10000000,
+      }),
+    );
+    for (const nappe of ["bottom", "top"] as const) {
+      const g = r.bars[0][nappe].groups[0];
+      const path = beamBarPath(g, nappe === "bottom", 550, 50);
+      const segments = beamBarSegments(r, 0, nappe, g, 550, 50);
+      expect(g.end_details.left.shape).toBe("hook135");
+      expect(segments[0].points[0]).toEqual(path[0]);
+      expect(segments.at(-1)!.points[1]).toEqual(path.at(-1));
+      for (let i = 1; i < segments.length; i++)
+        expect(segments[i].points[0]).toEqual(segments[i - 1].points[1]);
+      const xs = path.map((p) => p[0]);
+      expect(Math.min(...xs)).toBeCloseTo(
+        g.end_details.left.face_m - g.end_details.left.extension_mm / 1000,
+      );
+      expect(Math.max(...xs)).toBeCloseTo(
+        g.end_details.right.face_m + g.end_details.right.extension_mm / 1000,
+      );
+    }
+    const plans = rcPlans(m, r, {
+      project: "135",
+      author: "",
+      date: "01/01/2026",
+    });
+    const labels = plans.flatMap((p) =>
+      p.items.filter((i) => i.kind === "text").map((i) => i.text),
+    );
+    expect(labels.some((v) => v.includes("Crochet 135°"))).toBe(true);
+    expect(planTikz(plans[0])).not.toMatch(/NaN|undefined|Infinity/);
+  });
   it("keeps return geometry inside the cage for 90° and 135° links", () => {
     for (const angle of [90, 135] as const) {
       const tail = angle === 135 ? 50 : 80;

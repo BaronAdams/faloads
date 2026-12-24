@@ -235,8 +235,8 @@ export const rcBeamSchema = z
       max_layers: z.number().int().min(1).max(3).optional(),
       anchorage: z
         .object({
-          left: z.enum(["auto", "straight", "bend90"]),
-          right: z.enum(["auto", "straight", "bend90"]),
+          left: z.enum(["auto", "straight", "bend90", "hook135"]),
+          right: z.enum(["auto", "straight", "bend90", "hook135"]),
           mandrel_mm: f.min(0).max(1000),
           tail_cm: f.min(0).max(100),
         })
@@ -539,7 +539,12 @@ export function rcBeamDefaults(fck = 25): RCBeamModel {
       phi_l_mm: 16,
       bar_selection: "auto",
       montage_mode: "auto",
-      anchorage: { left: "auto", right: "auto", mandrel_mm: 0, tail_cm: 0 },
+      anchorage: {
+        left: "hook135",
+        right: "hook135",
+        mandrel_mm: 0,
+        tail_cm: 0,
+      },
       stirrup_hook_deg: 135,
       stirrup_mandrel_mm: 0,
       stirrup_tail_cm: 0,

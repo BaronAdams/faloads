@@ -2,6 +2,168 @@ import { test, expect } from "@playwright/test";
 import { createStudy, parameters } from "./helpers";
 import { readFileSync } from "node:fs";
 
+test("beam preview shows physical columns and inward 135 hooks, then retains 90 and straight choices", async ({
+  page,
+}, info) => {
+  test.setTimeout(180000);
+  await page.addInitScript(() => {
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(url, options) {
+        super(url, options);
+        this.addEventListener("message", (e) => {
+          if (e.data?.result?.kind === "rc-beam")
+            (window as any).__hooksResult = e.data.result;
+        });
+      }
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Passer la présentation" }).click();
+  await page.goto("/#/new/beam-size");
+  await createStudy(page, "Poutre — poteaux et crochets intérieurs");
+  await parameters(page);
+  let form = page.getByRole("dialog");
+  await form.getByLabel("Largeur appui 1", { exact: true }).fill("0,3");
+  await form
+    .getByLabel("Largeur du dernier appui", { exact: true })
+    .fill("0,6");
+  await form.getByRole("button", { name: "Armatures", exact: true }).click();
+  for (const side of ["gauche", "droit"])
+    await expect(
+      form.getByRole("combobox", { name: `Ancrage ${side}`, exact: true }),
+    ).toContainText("135°");
+  await form.getByRole("button", { name: "Méthode", exact: true }).click();
+  await form
+    .getByRole("combobox", {
+      name: "Liaison de la poutre aux appuis",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("option", { name: "Poutre posée", exact: true }).click();
+  await form
+    .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Calculer le dimensionnement", exact: true })
+    .click();
+  await expect(page.locator(".rc-workspace-status")).toContainText(
+    "Calcul actualisé",
+    { timeout: 90000 },
+  );
+  const left = page.getByTestId("rc-physical-support-0").locator("rect"),
+    right = page.getByTestId("rc-physical-support-1").locator("rect");
+  await expect(left).toBeVisible();
+  expect(
+    await right.evaluate((e) => (e as SVGGraphicsElement).getBBox().width),
+  ).toBeCloseTo(
+    2 * (await left.evaluate((e) => (e as SVGGraphicsElement).getBBox().width)),
+    2,
+  );
+  await expect(page.getByTestId("rc-rdm-support")).toHaveCount(0);
+  await expect(page.getByTestId("rc-physical-support-1")).toContainText(
+    /60(?:,0)? cm/,
+  );
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).__hooksResult.bars[0].bottom.groups[0].end_details.left
+          .shape,
+    ),
+  ).toBe("hook135");
+  if (process.env.BEAM_HOOKS_OUT)
+    await page.screenshot({
+      path: `${process.env.BEAM_HOOKS_OUT}/${info.project.name}-135.png`,
+      animations: "disabled",
+    });
+  const views = page.getByRole("group", { name: "Affichage du modèle" });
+  await views.getByRole("button", { name: "Structure", exact: true }).click();
+  await expect(page.getByTestId("rc-rdm-support")).toHaveCount(2);
+  await views.getByRole("button", { name: "Armatures", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Exporter le plan de ferraillage",
+      exact: true,
+    })
+    .click();
+  let dialog = page.getByRole("dialog");
+  const pdfEvent = page.waitForEvent("download", { timeout: 90000 });
+  await dialog
+    .getByRole("button", { name: "Exporter PDF", exact: true })
+    .click();
+  const pdf = await pdfEvent;
+  expect(await pdf.failure()).toBeNull();
+  if (process.env.BEAM_HOOKS_OUT)
+    await pdf.saveAs(
+      `${process.env.BEAM_HOOKS_OUT}/${info.project.name}-plan.pdf`,
+    );
+  await page
+    .getByRole("button", {
+      name: "Exporter le plan de ferraillage",
+      exact: true,
+    })
+    .click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("radio", { name: "DXF · dessin modifiable", exact: true })
+    .check();
+  const dxfEvent = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Exporter DXF", exact: true })
+    .click();
+  const dxf = await dxfEvent;
+  expect(readFileSync((await dxf.path())!, "utf8")).toContain("Crochet 135");
+  await parameters(page);
+  form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Armatures", exact: true }).click();
+  for (const [side, shape] of [
+    ["gauche", "Coude à 90°"],
+    ["droit", "Droit"],
+  ]) {
+    await form
+      .getByRole("combobox", { name: `Ancrage ${side}`, exact: true })
+      .click();
+    await page.getByRole("option", { name: shape, exact: true }).click();
+  }
+  await form
+    .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+    .click();
+  await expect(page.locator(".rc-workspace-status")).toContainText(
+    "Calcul non actualisé",
+  );
+  await page
+    .getByRole("button", { name: "Calculer le dimensionnement", exact: true })
+    .click();
+  await expect(page.locator(".rc-workspace-status")).toContainText(
+    "Calcul actualisé",
+    { timeout: 90000 },
+  );
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).__hooksResult.bars[0].bottom.groups[0].end_details.left
+          .shape,
+    ),
+  ).toBe("bend90");
+  expect(
+    await page.evaluate(
+      () =>
+        (window as any).__hooksResult.bars[0].bottom.groups[0].end_details.right
+          .shape,
+    ),
+  ).toBe("straight");
+  await page.reload();
+  await parameters(page);
+  form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Armatures", exact: true }).click();
+  await expect(
+    form.getByRole("combobox", { name: "Ancrage gauche", exact: true }),
+  ).toContainText("90°");
+  await expect(
+    form.getByRole("combobox", { name: "Ancrage droit", exact: true }),
+  ).toContainText("Droit");
+});
+
 test("beam bends and link hooks are configurable, checked and exported", async ({
   page,
 }) => {

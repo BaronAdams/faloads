@@ -1,3 +1,4 @@
+import { beamEndShapeName, isBentAnchorage } from "./bending";
 import type { ReportBlock } from "../report";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
@@ -493,15 +494,9 @@ export function constructiveReportData(
             Object.entries(g.end_details ?? {}).map(
               ([side, e]: [string, any]) => [
                 `${i + 1} / ${key === "bottom" ? "bas" : "haut"} / ${g.id} / ${side === "left" ? "gauche" : "droite"}`,
-                e.shape === "bend90"
-                  ? "Coude 90°"
-                  : e.compression
-                    ? "Droit comprimé"
-                    : "Droit",
+                beamEndShapeName(e),
                 `${reportNumber(e.lb_rqd_mm / 1000)} / ${reportNumber(e.lbd_mm / 1000)}`,
-                e.shape === "bend90"
-                  ? e.length_mm / 1000
-                  : e.available_mm / 1000,
+                isBentAnchorage(e) ? e.length_mm / 1000 : e.available_mm / 1000,
                 e.fits ? "Satisfait" : "Non satisfait",
               ],
             ),
@@ -511,7 +506,7 @@ export function constructiveReportData(
     );
     t(
       b,
-      "Les crochets longitudinaux sont tracés selon les dimensions calculées, avec mandrin, courbure et retour. Le mode automatique préfère un coude vérifié lorsqu’il tient ; l’ancrage droit reste possible, et les barres comprimées restent droites. L’épure des arrêts inclut le décalage al et les longueurs d’ancrage. Les recouvrements de poutres ne sont pas calculés par ce module et demandent un détail d’exécution.",
+      "Les crochets longitudinaux sont tracés selon les dimensions calculées, avec mandrin, courbure et retour. Le choix distingue les crochets à 135° vers l’intérieur, les coudes à 90° et les ancrages droits ; les barres comprimées restent droites. Un retour impossible à loger reste signalé non satisfait. L’épure des arrêts inclut le décalage al et les longueurs d’ancrage. Les recouvrements de poutres ne sont pas calculés par ce module et demandent un détail d’exécution.",
     );
     table(
       b,

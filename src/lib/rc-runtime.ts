@@ -37,6 +37,7 @@ async function runtime() {
         files.map(async (file) => {
           const response = await fetch(
             new URL("/ec2-engine/" + file, globalThis.location.href),
+            { cache: "no-store" },
           );
           if (!response.ok)
             throw Error(

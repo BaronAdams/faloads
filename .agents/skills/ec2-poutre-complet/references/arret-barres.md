@@ -113,3 +113,39 @@ $$A_s \geq \frac{F_E}{f_{yd}} = \frac{V_{Ed}\,\dfrac{a_1}{z} + N_{Ed} + \dfrac{M
 - Cas courant $\theta=45°$, $\alpha=90°$, $z=0{,}9d$, appui de rive ($M_{Ed}=N_{Ed}=0$) : $A_s \geq 0{,}50\,V_{Ed}/f_{yd}$ (coefficient $=a_1/z=(\cot\theta-\cot\alpha)/2$ — ne pas confondre avec $a_1=0{,}45d$ du §8, c'est $a_1/z=0{,}5$ qui compte ici, pas $a_1/d$ ; erreur corrigée, 0,45 utilisé par erreur auparavant sous-évaluait $A_s$ de 10%)
 
 Retenir pour $A_s$ un nombre entier de barres déjà présentes en travée (prolonger les lits inférieurs existants plutôt que d'en ajouter de nouveaux), jamais une section fractionnaire. Cette vérification est indépendante de celle du §5 ci-dessus (épure d'arrêt) : elle fixe un **plancher** sur ce qui doit rester ancré sur appui, même si l'épure de flexion seule autoriserait d'arrêter davantage de barres à cet endroit.
+
+## 8. Façonnage physique dans CaliSigma — ancrages de rive
+
+L’adaptateur `public/ec2-engine/beam_anchorage.py` vérifie les ancrages droits,
+les coudes à 90° et les crochets à 135° vers l’intérieur (EN 1992-1-1:2004,
+§8.3, tableau 8.1N, expression 8.1 et §8.4). Les nouvelles études proposent
+135° à chaque extrémité ; les anciennes études conservent leurs modes explicites
+ou leur mode automatique historique à 90°/droit. Le choix ne remplace pas la
+vérification. Les barres comprimées restent droites, sans bénéfice d’un crochet.
+
+Le développé des ancrages courbes conserve la demande non réduite :
+`Lrequis = arrondi supérieur à 10 mm de max(lb,rqd ; lb,min)` ; α1 = α2 = 1.
+Aucune réduction favorable de longueur n’est attribuée à la seule forme. Le
+mandrin minimal vaut 4φ pour φ ≤ 16 mm, 7φ au-delà ; le retour reste au moins
+max(5φ ; retour minimal fourni). Le confinement particulier ou une exemption
+par barre transversale ne sont pas supposés.
+
+Pour un angle θ = π/2 ou 3π/4 et un rayon à l’axe r = (Dm + φ)/2, la ligne
+centrale est un droit s, un arc `(s + r sin t ; r(1 − cos t))`, 0 ≤ t ≤ θ,
+puis un retour de longueur p dans la direction `(cos θ ; sin θ)`.
+Le développé exact est `s + rθ + p` ; à 135°, la patte terminale revient donc
+vers la travée. Les points de dessin approchent cet arc, mais les longueurs
+de calcul utilisent rθ, pas la longueur de la polyligne.
+
+La recherche conserve les contrôles existants de béton dans le coude :
+`Fbt = max(0 ; As σsd − πφ fbd s)` puis
+`Dm ≥ (Fbt/fcd)(1/ab + 1/(2φ))`. Elle impose aussi l’enrobage, l’encombrement
+vertical et le maintien de tout le retour dans la largeur disponible de
+l’appui. Un crochet impossible n’est ni dessiné artificiellement ni validé :
+son état reste non satisfait, avec demande de revoir appui, section ou détail.
+Les hypothèses de nœud et de confinement restent à justifier dans le projet.
+
+L’aperçu et les plans partagent les points issus du calcul. Les positions des
+faces des poteaux sont établies depuis les portées entre nus et leurs largeurs
+réelles, distinctement des axes d’analyse lorsque `t/2 > h/2` ; le calcul des
+portées efficaces et des sollicitations n’est pas changé.

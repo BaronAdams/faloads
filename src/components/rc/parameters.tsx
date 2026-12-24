@@ -1244,9 +1244,20 @@ export function RCParameters({
                     label={`Ancrage ${side === "left" ? "gauche" : "droit"}`}
                     value={m.detailing.anchorage?.[side] ?? "auto"}
                     options={[
-                      { value: "auto", label: "Auto — droit ou coude 90°" },
-                      { value: "straight", label: "Droit" },
+                      {
+                        value: "hook135",
+                        label: "Crochet à 135° — vers l’intérieur",
+                      },
                       { value: "bend90", label: "Coude à 90°" },
+                      { value: "straight", label: "Droit" },
+                      ...((m.detailing.anchorage?.[side] ?? "auto") === "auto"
+                        ? [
+                            {
+                              value: "auto",
+                              label: "Auto — droit ou coude 90°",
+                            },
+                          ]
+                        : []),
                     ]}
                     onChange={(v) => set(`detailing.anchorage.${side}`, v)}
                   />

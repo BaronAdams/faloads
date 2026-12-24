@@ -1,5 +1,31 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Poutre BA : appuis physiques et crochets à 135°
+
+La vue Armatures représente les poteaux avec les largeurs saisies, à la même
+échelle que le béton de la poutre et les aciers. Les faces réelles et les axes
+de longueur efficace sont distincts, notamment pour les appuis larges ; les
+vues Structure/efforts conservent leurs symboles mécaniques. Les plans PDF/DXF
+partagent cette géométrie physique.
+
+Les nouvelles études proposent des crochets longitudinaux à 135° vers
+l’intérieur. Le choix reste modifiable par extrémité dans Armatures → Ancrages
+longitudinaux : 135°, 90° ou droit. Les anciennes études conservent leurs choix,
+y compris le mode automatique historique ; les barres comprimées restent
+droites. Le calcul conserve la demande d’ancrage sans réduction favorable de
+forme et vérifie développé à l’axe, mandrin, béton dans la courbe et
+encombrement. Un crochet impossible reste non satisfait. Voir la section 8 de
+la référence locale [Arrêt des barres](../.agents/skills/ec2-poutre-complet/references/arret-barres.md).
+
+Validation de ce complément : 324 tests TypeScript, 104 tests Python et les
+références indépendantes ; 600 cas des modes historiques comparés sans
+variation numérique. Quatre parcours desktop/mobile passent, avec exports
+réels PDF/DXF, persistance des choix, contrôle des largeurs 30/60 cm et
+légendes. Le plan PDF à deux feuilles et les captures desktop/mobile ont été
+relus. Le build React/Vite et l’audit du calcul/note PDF de Poutre sous la CSP
+Tauri passent, avec le moteur WASM local. Ces contrôles ne remplacent pas une
+validation sur matériel natif.
+
 ## Paramètres Poutre BA et formats d’export
 
 Poutre suit la convention Poteau : aucun onglet ni raccourci « Note et plans »
