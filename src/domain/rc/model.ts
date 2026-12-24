@@ -499,6 +499,7 @@ export function rcColumnDefaults(fck = 25): RCColumnModel {
 export function rcBeamDefaults(fck = 25): RCBeamModel {
   return {
     kind: "rc-beam",
+    documentation: { structuralClass: "S4" },
     serviceability: {
       cracking: true,
       deflection: true,

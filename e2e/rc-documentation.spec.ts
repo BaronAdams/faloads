@@ -20,23 +20,16 @@ test("BA document identity and title blocks persist in the project without inval
     })
     .click();
   await page.getByRole("option", { name: "Poutre posée", exact: true }).click();
-  await dialog
-    .getByRole("button", { name: "Note et plans", exact: true })
-    .click();
+  await dialog.getByRole("button", { name: "Matériaux", exact: true }).click();
   await expect(
     dialog.getByRole("combobox", { name: "Classe structurale", exact: true }),
-  ).toContainText("À définir");
+  ).toContainText("S4");
   await expect(
     dialog.getByRole("combobox", {
       name: "Résistance au feu exigée",
       exact: true,
     }),
   ).toContainText("Non exigée");
-  await dialog.getByLabel("Repère de l’élément", { exact: true }).fill("B1");
-  await dialog.getByLabel("Niveau de l’élément", { exact: true }).fill("R+2");
-  await dialog
-    .getByLabel("Bureau d’études / organisme", { exact: true })
-    .fill("BET Sigma");
   await dialog
     .getByRole("button", { name: "Appliquer les paramètres", exact: true })
     .click();
@@ -47,15 +40,29 @@ test("BA document identity and title blocks persist in the project without inval
     "Calcul actualisé",
     { timeout: 120000 },
   );
-  await parameters(page);
+  await page
+    .getByRole("button", { name: "Préparer la note de calcul", exact: true })
+    .click();
   dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: "Note et plans", exact: true })
+    .getByText("Informations de la note et cartouche des plans", {
+      exact: true,
+    })
     .click();
-  await dialog.getByLabel("Indice du plan", { exact: true }).fill("B");
+  await dialog.getByLabel("Repère de l’élément", { exact: true }).fill("B1");
+  await dialog.getByLabel("Niveau de l’élément", { exact: true }).fill("R+2");
   await dialog
-    .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+    .getByLabel("Bureau d’études / organisme", { exact: true })
+    .fill("BET Sigma");
+  await dialog.getByLabel("Indice du plan", { exact: true }).fill("B");
+  await expect(
+    dialog.getByRole("button", { name: /Source Typst/i }),
+  ).toHaveCount(0);
+  const pdfEvent = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Générer le PDF", exact: true })
     .click();
+  expect(await (await pdfEvent).failure()).toBeNull();
   await expect(page.locator(".rc-workspace-status")).toContainText(
     "Calcul actualisé",
   );
@@ -74,6 +81,9 @@ test("BA document identity and title blocks persist in the project without inval
   await dialog
     .getByLabel("Intitulé de la planche", { exact: true })
     .fill("Plan B1 pour revue");
+  await expect(dialog.getByRole("radio", { name: /LaTeX|TikZ/i })).toHaveCount(
+    0,
+  );
   await dialog.getByLabel("DXF · dessin modifiable", { exact: true }).check();
   const downloadEvent = page.waitForEvent("download");
   await dialog
@@ -96,10 +106,14 @@ test("BA document identity and title blocks persist in the project without inval
     )
     .toBe("AB");
   await page.reload();
-  await parameters(page);
+  await page
+    .getByRole("button", { name: "Préparer la note de calcul", exact: true })
+    .click();
   dialog = page.getByRole("dialog");
   await dialog
-    .getByRole("button", { name: "Note et plans", exact: true })
+    .getByText("Informations de la note et cartouche des plans", {
+      exact: true,
+    })
     .click();
   await expect(
     dialog.getByLabel("Niveau de l’élément", { exact: true }),

@@ -264,6 +264,7 @@ export function Numeric({
   compact = false,
   shortLabel,
   readOnly = false,
+  errorMessage,
 }: {
   label: string;
   value: number;
@@ -277,6 +278,7 @@ export function Numeric({
   compact?: boolean;
   shortLabel?: string;
   readOnly?: boolean;
+  errorMessage?: string;
 }) {
   const id = useId(),
     [text, setText] = useState(
@@ -313,6 +315,7 @@ export function Numeric({
       <div className="number-input">
         <Input
           ref={ref}
+          errorMessage={errorMessage}
           aria-label={label}
           title={`${value}${unit ? ` ${unit}` : ""}`}
           data-compact-number={compact || undefined}

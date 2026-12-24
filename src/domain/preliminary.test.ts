@@ -132,6 +132,19 @@ describe("Automatic sizing model lifecycle", () => {
       preliminarySchema.parse(JSON.parse(JSON.stringify(m.preliminary))),
     ).toEqual({ enabled: true });
   });
+  it("clears the selected section name when automatic sizing takes over", () => {
+    const beam = rcBeamDefaults();
+    beam.section.presetId = "beam-30-50";
+    beam.section.bw_cm = 30;
+    beam.section.h_cm = 50;
+    const sized = resolvePreliminary({
+      ...beam,
+      preliminary: { enabled: true },
+    }).model;
+    expect(sized.section.h_cm).not.toBe(50);
+    expect(sized.section.presetId).toBeUndefined();
+    expect(beam.section.presetId).toBe("beam-30-50");
+  });
   it("invalidates stiffener confirmations after an automatic thickness change", () => {
     const m = { ...rcWallDefaults(), preliminary: { enabled: true } };
     m.geometry.stiffeners = [

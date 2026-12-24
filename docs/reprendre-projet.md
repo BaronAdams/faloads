@@ -1,5 +1,37 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Paramètres Poutre BA et formats d’export
+
+Poutre suit la convention Poteau : aucun onglet ni raccourci « Note et plans »
+dans les paramètres ; l’icône de section cotée du ruban Définition ouvre
+Géométrie. Le sélecteur de section type suit le prédimensionnement et conserve
+le nom choisi après application et rechargement. Le prédimensionnement efface
+une ancienne référence de section type ; les modifications manuelles du ruban
+Poutre reviennent également à une section personnalisée.
+
+Matériaux contient la durabilité : exposition et classe structurale en Select,
+avec XC1/S4 par défaut. Les classes déjà renseignées restent conservées ; une
+classe structurale absente est proposée dans le brouillon et Annuler ne la
+persiste pas. L’exposition reste celle utilisée par les calculs de service.
+L’enrobage minimal de durabilité demeure à fournir depuis le référentiel
+applicable ; aucune table normative n’est déduite de ces valeurs par défaut.
+
+Les champs utilisent les tooltips d’erreur communs, y compris pour les relations
+beff/bw, hf/h et d/h, les nombres entiers de barres, le module Ecm et la référence
+obligatoire en torsion de compatibilité. Identification et cartouche sont éditables dans les
+dialogues de préparation/export. Les exports BA visibles restent PDF pour les
+notes, PDF/DXF pour les plans concernés ; les générateurs de sources restent
+internes. Voir [le contrat de la surface](../.impeccable/beam-parameters.md).
+
+Validation locale : 321 tests TypeScript ; 31 parcours navigateur réussis sur 32,
+le cas de ruban natif étant exclu du profil mobile. Les deux parcours spécialisés
+de validation ont été rejoués avec les dernières règles de champ. Exports réels
+PDF/DXF, persistance des cartouches, captures desktop/intermédiaire/mobile et
+thèmes clair/sombre contrôlés. Ces essais navigateur ne constituent pas un test
+sur matériel natif. Stocker les traces/captures de revue hors du dossier
+surveillé par Vite : des snapshots HTML écrits sous ce dossier provoquent des
+rechargements parasites qui invalident les résultats de parcours.
+
 ## Poteau BA : G/Q communs et exemple entre planchers
 
 Le ruban affiche h pour la hauteur du fût (donnée de calcul l_m inchangée). Les schémas de saisie G/Q sont fixes : élévation commune, repère O au centre et point P(e_z,e_y) avec labels LaTeX MathJax précompilés. G, Q et les excentricités communes sont dessous ; les charges H conservent leur catégorie G/Q et leurs positions ou bornes. La limite de trente charges H est retirée. Les anciennes études avec moments, efforts locaux ou excentricités distinctes gardent leur éditeur détaillé.

@@ -4,6 +4,7 @@ import type {
   RCDocumentation,
   TitleBlockData,
 } from "@/domain/rc/documentation";
+import { exposureClasses } from "@/domain/rc/documentation";
 
 export function TitleBlockFields({
   value,
@@ -44,12 +45,14 @@ export function RCDocumentationFields({
   value,
   onChange,
   exposure,
+  onExposureChange,
   onlyDurability = false,
   onlyMetadata = false,
 }: {
   value: RCDocumentation;
   onChange: (next: RCDocumentation) => void;
-  exposure?: string;
+  exposure?: (typeof exposureClasses)[number];
+  onExposureChange?: (value: (typeof exposureClasses)[number]) => void;
   onlyDurability?: boolean;
   onlyMetadata?: boolean;
 }) {
@@ -91,40 +94,19 @@ export function RCDocumentationFields({
         <section className="rc-form-group">
           <h3>Durabilité et exigences particulières</h3>
           <FormGrid>
-            {exposure ? (
-              <p>Classe d’exposition : {exposure} (onglet Matériaux).</p>
-            ) : (
-              <Choice
-                label="Classe d’exposition"
-                value={value.exposure || "unset"}
-                options={[
-                  { value: "unset", label: "À définir" },
-                  ...[
-                    "X0",
-                    "XC1",
-                    "XC2",
-                    "XC3",
-                    "XC4",
-                    "XD1",
-                    "XD2",
-                    "XD3",
-                    "XS1",
-                    "XS2",
-                    "XS3",
-                    "XF1",
-                    "XF2",
-                    "XF3",
-                    "XF4",
-                    "XA1",
-                    "XA2",
-                    "XA3",
-                  ].map((v) => ({ value: v, label: v })),
-                ]}
-                onChange={(v) =>
-                  onChange({ ...value, exposure: v === "unset" ? "" : v })
-                }
-              />
-            )}
+            <Choice
+              label="Classe d’exposition"
+              value={exposure ?? (value.exposure || "unset")}
+              options={[
+                ...(exposure ? [] : [{ value: "unset", label: "À définir" }]),
+                ...exposureClasses.map((v) => ({ value: v, label: v })),
+              ]}
+              onChange={(v) => {
+                if (onExposureChange)
+                  onExposureChange(v as (typeof exposureClasses)[number]);
+                else onChange({ ...value, exposure: v === "unset" ? "" : v });
+              }}
+            />
             <Choice
               label="Classe structurale"
               value={value.structuralClass || "unset"}

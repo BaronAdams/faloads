@@ -66,7 +66,6 @@ const tabIcons: Record<RCTab, ProjectTool> = {
   loads: "loads",
   detailing: "reinforcement",
   analysis: "method",
-  documentation: "report",
   torsion: "torsion",
 };
 export function RCProjectPage({
@@ -131,12 +130,14 @@ export function RCProjectPage({
     setModel(next);
   };
   const open = (next: RCTab = "geometry") => {
-    setTab(
-      model.kind === "rc-column" && next === "documentation"
-        ? "materials"
-        : next,
-    );
-    setEditor(structuredClone(model));
+    setTab(next);
+    const draft = structuredClone(model);
+    if (draft.kind === "rc-beam")
+      draft.documentation = {
+        ...draft.documentation,
+        structuralClass: draft.documentation?.structuralClass ?? "S4",
+      };
+    setEditor(draft);
     studyAction("parameters:open");
   };
   const closeEditor = () => {
@@ -302,11 +303,7 @@ export function RCProjectPage({
     <form onSubmit={apply} className="rc-parameter-form">
       <nav className="rc-form-tabs" aria-label="Paramètres béton armé">
         {rcTabs
-          .filter(
-            (t) =>
-              (t.id !== "torsion" || model.kind === "rc-beam") &&
-              (t.id !== "documentation" || model.kind !== "rc-column"),
-          )
+          .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
           .map((t) => (
             <Button
               type="button"
@@ -494,7 +491,11 @@ export function RCProjectPage({
                     onChange={(v) =>
                       commit({
                         ...model,
-                        section: { ...model.section, bw_cm: v },
+                        section: {
+                          ...model.section,
+                          presetId: undefined,
+                          bw_cm: v,
+                        },
                       })
                     }
                   />
@@ -509,7 +510,11 @@ export function RCProjectPage({
                     onChange={(v) =>
                       commit({
                         ...model,
-                        section: { ...model.section, h_cm: v },
+                        section: {
+                          ...model.section,
+                          presetId: undefined,
+                          h_cm: v,
+                        },
                       })
                     }
                   />
@@ -518,11 +523,6 @@ export function RCProjectPage({
             </RibbonGroup>
             <RibbonGroup label="Définition">
               {rcTabs
-                .filter(
-                  (t) =>
-                    (t.id !== "geometry" || model.kind === "rc-column") &&
-                    (t.id !== "documentation" || model.kind !== "rc-column"),
-                )
                 .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
                 .map((t) => {
                   const icon = tabIcons[t.id];

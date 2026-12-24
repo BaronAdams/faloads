@@ -88,6 +88,7 @@ export function resolvePreliminary<T extends Model>(
         h_cm: preliminaryCentimetres(r.dimension),
         a_cm: preliminaryCentimetres(r.dimension),
       };
+      delete m.section.presetId;
     } else if ("kind" in m && m.kind === "rc-beam") {
       const spans = m.spans.map(
         (s, i) =>
@@ -105,6 +106,7 @@ export function resolvePreliminary<T extends Model>(
         bw_cm: preliminaryCentimetres(r.width),
         depthMode: "auto",
       };
+      delete m.section.presetId;
       if (
         m.section.type === "t" &&
         (m.section.beff_cm < m.section.bw_cm ||

@@ -24,13 +24,7 @@ import { Plus, Trash2, Copy } from "lucide-react";
 import { uid } from "@/lib/utils";
 import type { ReactNode } from "react";
 export type RCTab =
-  | "geometry"
-  | "materials"
-  | "loads"
-  | "detailing"
-  | "analysis"
-  | "documentation"
-  | "torsion";
+  "geometry" | "materials" | "loads" | "detailing" | "analysis" | "torsion";
 export const rcTabs: { id: RCTab; label: string }[] = [
   { id: "geometry", label: "Géométrie" },
   { id: "materials", label: "Matériaux" },
@@ -38,7 +32,6 @@ export const rcTabs: { id: RCTab; label: string }[] = [
   { id: "detailing", label: "Armatures" },
   { id: "torsion", label: "Torsion" },
   { id: "analysis", label: "Méthode" },
-  { id: "documentation", label: "Note et plans" },
 ];
 export function Toggle({
   label,
@@ -176,6 +169,34 @@ export function RCParameters({
       )[path.split(".")[1]];
     return path.split(".").reduce((v, k) => v[k], m as any);
   };
+  const parameterError = (path: string) => {
+    if (m.kind !== "rc-beam") return undefined;
+    const s = m.section;
+    if (s.type === "t") {
+      if (path === "section.beff_cm" && s.beff_cm < s.bw_cm)
+        return "La largeur efficace beff doit être supérieure ou égale à bw.";
+      if (path === "section.hf_cm" && s.hf_cm >= s.h_cm)
+        return "L’épaisseur du hourdis hf doit rester inférieure à h.";
+    }
+    if (path === "section.d_cm" && s.depthMode === "manual" && s.d_cm >= s.h_cm)
+      return "La hauteur utile d doit rester inférieure à h.";
+    if (path === "detailing.max_bars_per_layer") {
+      const count = m.detailing.max_bars_per_layer ?? 0;
+      if (!Number.isInteger(count) || count === 1)
+        return "Indiquez 0 pour automatique ou un nombre entier de 2 à 24 barres par lit.";
+    }
+    if (path === "serviceability.Ecm_MPa") {
+      const modulus = m.serviceability?.Ecm_MPa ?? 0;
+      if (modulus > 0 && modulus < 5000)
+        return "Indiquez 0 pour la relation EC2 ou un module compris entre 5 000 et 60 000 MPa.";
+    }
+    if (
+      path === "serviceability.limit_total" &&
+      !Number.isInteger(m.serviceability?.limit_total ?? 250)
+    )
+      return "Le diviseur de la limite L/n doit être un nombre entier.";
+    return undefined;
+  };
   const num = (
     path: string,
     label: string,
@@ -199,6 +220,7 @@ export function RCParameters({
       unit={unit}
       min={min}
       max={max}
+      errorMessage={parameterError(path)}
       onChange={(v) => set(path, v)}
     />
   );
@@ -227,14 +249,6 @@ export function RCParameters({
   const toggle = (path: string, label: string) => (
     <Toggle label={label} checked={get(path)} onChange={(v) => set(path, v)} />
   );
-  if (tab === "documentation")
-    return (
-      <RCDocumentationFields
-        value={m.documentation ?? {}}
-        exposure={m.kind === "rc-beam" ? m.materials.exposure : undefined}
-        onChange={(documentation) => onChange({ ...m, documentation })}
-      />
-    );
   if (tab === "materials")
     return (
       <div className="form-stack">
@@ -302,28 +316,17 @@ export function RCParameters({
                 ])}
               </FormGrid>
             </Group>
+            <RCDocumentationFields
+              onlyDurability
+              value={m.documentation ?? {}}
+              exposure={m.materials.exposure}
+              onExposureChange={(exposure) =>
+                onChange({ ...m, materials: { ...m.materials, exposure } })
+              }
+              onChange={(documentation) => onChange({ ...m, documentation })}
+            />
             <Group title="Vérifications de service">
               <FormGrid>
-                {choice("materials.exposure", "Exposition", [
-                  "X0",
-                  "XC1",
-                  "XC2",
-                  "XC3",
-                  "XC4",
-                  "XD1",
-                  "XD2",
-                  "XD3",
-                  "XS1",
-                  "XS2",
-                  "XS3",
-                  "XF1",
-                  "XF2",
-                  "XF3",
-                  "XF4",
-                  "XA1",
-                  "XA2",
-                  "XA3",
-                ])}
                 {num(
                   "materials.alpha_e",
                   "Coefficient d’équivalence αe",
@@ -657,6 +660,7 @@ export function RCParameters({
                   value={m.section.d_cm / 100}
                   min={0.01}
                   max={3}
+                  errorMessage={parameterError("section.d_cm")}
                   onChange={(v) => set("section.d_cm", v * 100)}
                 />
               )}
@@ -1142,6 +1146,9 @@ export function RCParameters({
                     value={m.detailing.max_bars_per_layer ?? 0}
                     min={0}
                     max={24}
+                    errorMessage={parameterError(
+                      "detailing.max_bars_per_layer",
+                    )}
                     onChange={(v) => set("detailing.max_bars_per_layer", v)}
                   />
                 </FormGrid>
