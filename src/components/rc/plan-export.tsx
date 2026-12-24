@@ -11,7 +11,7 @@ import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { RCModel } from "@/domain/rc/model";
 import type { RCResult } from "@/lib/rc-engine";
-import { rcPlans, planTikz } from "@/domain/rc/plans";
+import { rcPlans } from "@/domain/rc/plans";
 import { useWorkspace } from "@/lib/workspace";
 import { IconButton } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,8 @@ export function RCPlanExport({
   const { workspace } = useWorkspace();
   const [open, setOpen] = useState(false),
     [selected, setSelected] = useState(0),
-    [format, setFormat] = useState<"pdf" | "dxf" | "tex">("pdf"),
+    [completePdf, setCompletePdf] = useState(true),
+    [format, setFormat] = useState<"pdf" | "dxf">("pdf"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [titleBlock, setTitleBlock] = useState<TitleBlockData>(
@@ -88,9 +89,7 @@ export function RCPlanExport({
       if (format === "dxf") {
         const { planDxf } = await import("@/domain/rc/plan-dxf");
         bytes = new TextEncoder().encode(planDxf(plan));
-      } else if (format === "tex")
-        bytes = new TextEncoder().encode(planTikz(plan, true));
-      else {
+      } else {
         const { generateReportPdf } = await import("@/lib/report-pdf");
         bytes = await generateReportPdf(
           {
@@ -104,7 +103,10 @@ export function RCPlanExport({
                 id: "plan",
                 title: plan.title,
                 detail: "full",
-                blocks: [{ kind: "plan", plan }],
+                blocks: (completePdf ? plans : [plan]).map((plan) => ({
+                  kind: "plan" as const,
+                  plan,
+                })),
               },
             ],
           },
@@ -114,7 +116,7 @@ export function RCPlanExport({
       const { saveArtifact } = await import("@/lib/report-export");
       if (
         await saveArtifact(
-          `${name}-${plan.number}.${format}`,
+          `${name}-${format === "pdf" && completePdf ? "ferraillage-complet" : plan.number}.${format}`,
           bytes,
           format === "pdf" ? "application/pdf" : "text/plain",
           `Plan ${format.toUpperCase()}`,
@@ -172,7 +174,7 @@ export function RCPlanExport({
             <DialogTitle>Exporter le plan de ferraillage</DialogTitle>
             <DialogDescription>
               A4 paysage avec cartouche, cotes et repères d’aciers. Sélectionnez
-              la planche à exporter.
+              la planche à modifier ou à exporter séparément.
             </DialogDescription>
           </DialogHeader>
           <PdfFontControl disabled={busy} onReady={() => setError("")} />
@@ -253,7 +255,7 @@ export function RCPlanExport({
           </details>
           <fieldset className="rc-export-formats">
             <legend>Format du fichier</legend>
-            {(["pdf", "dxf", "tex"] as const).map((f) => (
+            {(["pdf", "dxf"] as const).map((f) => (
               <label key={f}>
                 <input
                   type="radio"
@@ -263,14 +265,23 @@ export function RCPlanExport({
                   onChange={() => setFormat(f)}
                   disabled={busy}
                 />
-                {f === "pdf"
-                  ? "PDF vectoriel"
-                  : f === "dxf"
-                    ? "DXF · dessin modifiable"
-                    : "Source LaTeX / TikZ"}
+                {f === "pdf" ? "PDF vectoriel" : "DXF · dessin modifiable"}
               </label>
             ))}
           </fieldset>
+          {format === "pdf" && (
+            <label className="rc-toggle">
+              <input
+                type="checkbox"
+                checked={completePdf}
+                disabled={busy}
+                onChange={(e) => setCompletePdf(e.target.checked)}
+              />
+              <span>
+                Toutes les planches dans le même PDF (dessins et nomenclatures)
+              </span>
+            </label>
+          )}
           <p className="hint">
             {plan?.scale}. Longueurs en m, sections et espacements en cm,
             diamètres et enrobage en mm. Les plans restent des plans de principe

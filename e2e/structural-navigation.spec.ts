@@ -67,7 +67,7 @@ test("Desktop station input freezes the guide until Enter, validates bounds and 
   expect(Number(await probe.getAttribute("data-value"))).toBeCloseTo(105, 2);
   await page.getByLabel("Position · m", { exact: true }).fill("9");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("tooltip")).toContainText(
     "comprise entre 0 et 8 m",
   );
   expect(Number(await probe.getAttribute("data-station"))).toBeCloseTo(3.5, 6);
@@ -118,7 +118,7 @@ test("Mobile reads a chosen frame member with a decimal keyboard and keeps editi
   await expect(input).toHaveAttribute("inputmode", "decimal");
   await input.fill("7");
   await page.getByRole("button", { name: "Aller", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("0 et 6 m");
+  await expect(page.getByRole("tooltip")).toContainText("0 et 6 m");
   await input.fill("1,25");
   await page.getByRole("button", { name: "Aller", exact: true }).click();
   expect(Number(await probe.getAttribute("data-station"))).toBeCloseTo(1.25, 6);

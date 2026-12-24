@@ -1,7 +1,6 @@
-import { distributionSpacing, spacingNumber } from "./reinforcement-spacing";
+import { standardWallPlans } from "./standard-wall-plan";
 import type { RCWallModel } from "./wall-model";
 import type { RCResult } from "@/lib/rc-engine";
-import type { PlanMetadata, RCPlan } from "./plans";
 import {
   transverseRules,
   drawU,
@@ -11,9 +10,7 @@ import {
 } from "./transverse-details";
 import {
   barDistribution,
-  distributionPlate,
   planNumber as f,
-  schematicSheet,
   type Pen,
 } from "./distribution-plan";
 import {
@@ -240,6 +237,7 @@ export function wallReinforcementModel(
     .slice(1)
     .map((q, i) => ({ at: [q.x, q.y + q.h, 0] as Point3, text: `R${i + 1}` }));
   rects.forEach((q, i) => {
+    const firstPath = model.steel.length;
     const alongX = i === 0,
       length = alongX ? q.w : q.h,
       thickness = alongX ? q.h : q.w;
@@ -355,6 +353,7 @@ export function wallReinforcementModel(
           true,
         );
       }
+    for (const path of model.steel.slice(firstPath)) path.element = i;
   });
   return model;
 }
@@ -404,7 +403,7 @@ export function wallDistributionGroups(m: RCWallModel, r: RCResult) {
     groups,
   };
 }
-function wallLocationPlan(d: Pen, m: RCWallModel, r: RCResult) {
+export function wallLocationPlan(d: Pen, m: RCWallModel, r: RCResult) {
   const rects = wallPlanRectangles(m),
     L = m.geometry.length_m,
     minY = Math.min(...rects.map((q) => q.y)),
@@ -510,134 +509,4 @@ function wallLocationPlan(d: Pen, m: RCWallModel, r: RCResult) {
     2.5,
   );
 }
-export function wallPlans(
-  m: RCWallModel,
-  r: RCResult,
-  meta: PlanMetadata,
-): RCPlan[] {
-  if (r.kind !== "rc-wall" || !r.reinforcement)
-    throw Error("Calcul de voile actualisé nécessaire pour établir le plan.");
-  const s = r.reinforcement,
-    spec = wallTransverseDetail(m, r),
-    rule = transverseRules(spec),
-    data = wallDistributionGroups(m, r),
-    hasGroups = data.groups.length > 0;
-  const names = (ids: number[]) =>
-    ids.length > 4
-      ? `Groupe R${ids[0]} (×${ids.length})`
-      : ids.map((i) => `R${i}`).join(", ");
-  const paint = (
-    d: Pen,
-    part: typeof data.main,
-    title: string,
-    x: number,
-    width: number,
-  ) =>
-    distributionPlate(d, {
-      title,
-      length: part.length,
-      height: part.height,
-      x,
-      y: 44,
-      width,
-      heightOnPaper: 50,
-      joint: part.joint,
-      rows: [
-        {
-          z: part.height / 2,
-          upper: `V · ${2 * part.vertical.count} HA${s.phi_mm} au total (${part.vertical.count}/face)`,
-          lower: `${distributionSpacing(part.vertical).text} par face`,
-        },
-      ],
-      horizontal: `H · ${part.horizontal.count} lits HA${s.horizontalPhi_mm}/face · ${distributionSpacing(part.horizontal).text}`,
-      pins: spec.required,
-      dense: spec.dense,
-    });
-  const d = schematicSheet(
-    "Voile et raidisseurs · répartition des armatures",
-    hasGroups ? "BA-VE" : "BA-V01",
-    meta,
-  );
-  paint(d, data.main, "VOILE PRINCIPAL", 30, 116);
-  if (hasGroups)
-    paint(
-      d,
-      data.groups[0].part,
-      names(data.groups[0].ids) + " · PAR RAIDISSEUR",
-      178,
-      104,
-    );
-  d.text(
-    18,
-    106,
-    "V : barres verticales · H : lits horizontaux · flèches perpendiculaires aux aciers.",
-    2.5,
-  );
-  wallLocationPlan(d, m, r);
-  const legend = [
-    "V / H · quantités par élément indiqué",
-    "H · lits filants, par face",
-    "Pas : maximum (≤) ou valeur arrondie (≈)",
-    `U · rives HA${s.horizontalPhi_mm} · retours ≥ ${f(rule.returnLength)} m`,
-    spec.required
-      ? `E · HA${rule.phi} · x ≤ ${spacingNumber(rule.sx * 100)} cm`
-      : "E · épingles courantes dispensées",
-    ...(spec.required
-      ? [`E · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`]
-      : []),
-    ...(spec.dense
-      ? [
-          `C · HA${rule.phi} · pas vertical ≤ ${spacingNumber(rule.sy * 100)} cm`,
-        ]
-      : []),
-    "L · ligatures aux croisements",
-    "VJ · jonctions en pointillé à justifier",
-    `Enrobage extérieur : ${f(m.detailing.cnom_mm)} mm`,
-    "Débit / recouvrements à détailler",
-    ...data.groups
-      .slice(0, 1)
-      .map(
-        (g) =>
-          `${g.ids.map((i) => `R${i}`).join(", ")} · ${g.ids.length} élément(s) identique(s)`,
-      ),
-    ...(!rule.fitting ? ["Encombrement transversal à reprendre"] : []),
-  ];
-  legend.forEach((text, i) =>
-    d.text(
-      207,
-      121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
-      text,
-      2.5,
-    ),
-  );
-  const result = [d.plan];
-  for (let index = 1; index < data.groups.length; index++) {
-    const group = data.groups[index],
-      name = names(group.ids);
-    const sheet = schematicSheet(
-      `Raidisseurs ${name} · répartition des armatures`,
-      `BA-VR${String(index + 1).padStart(2, "0")}`,
-      meta,
-    );
-    paint(sheet, group.part, `${name} · QUANTITÉS PAR RAIDISSEUR`, 30, 116);
-    sheet.text(
-      18,
-      106,
-      `${group.ids.length} élément(s) identique(s) · quantités et espacements par élément.`,
-      2.5,
-    );
-    wallLocationPlan(sheet, m, r);
-    legend
-      .filter((text) => !text.includes("élément(s) identique(s)"))
-      .forEach((text, i) =>
-        sheet.text(
-          207,
-          121 + i * Math.min(3.7, 50 / Math.max(1, legend.length - 1)),
-          text,
-          2.5,
-        ),
-      );
-    result.push(sheet.plan);
-  }
-  return result;
-}
+export const wallPlans = standardWallPlans;

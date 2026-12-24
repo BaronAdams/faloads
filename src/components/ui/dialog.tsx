@@ -64,7 +64,21 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        {React.Children.toArray(children).filter(
+          (child) =>
+            React.isValidElement(child) &&
+            [DialogHeader].includes(child.type as never),
+        )}
+        <div data-slot="panel-scroll-body">
+          {React.Children.toArray(children).filter(
+            (child) =>
+              !React.isValidElement(child) ||
+              ![DialogHeader, DialogFooter].includes(child.type as never),
+          )}
+        </div>
+        {React.Children.toArray(children).filter(
+          (child) => React.isValidElement(child) && child.type === DialogFooter,
+        )}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

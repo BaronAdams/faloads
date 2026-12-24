@@ -1,3 +1,4 @@
+import { beamEndShapeName } from "@/domain/rc/bending";
 import { professionalReportText } from "@/domain/report-language";
 import type { RCModel } from "@/domain/rc/model";
 import type { RCResult } from "@/lib/rc-engine";
@@ -666,11 +667,7 @@ export function RCResults({
                             Object.entries(g.end_details ?? {}).map(
                               ([side, e]: [string, any]) => [
                                 `${nappe === "bottom" ? "Bas" : "Haut"} ${g.id} / ${side === "left" ? "gauche" : "droit"}`,
-                                e.shape === "bend90"
-                                  ? "Coude 90°"
-                                  : e.compression
-                                    ? "Droit · comprimé"
-                                    : "Droit",
+                                beamEndShapeName(e),
                                 e.length_mm / 1000,
                                 e.mandrel_mm ?? "—",
                                 e.tail_mm ? e.tail_mm / 10 : "—",

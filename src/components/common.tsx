@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { ProjectToolIcon } from "@/components/project-tool-icon";
 import { projectMaterialFilter } from "@/components/project-icon-palette";
 import { compactNumber } from "@/lib/compact-number";
@@ -263,6 +264,7 @@ export function Numeric({
   compact = false,
   shortLabel,
   readOnly = false,
+  errorMessage,
 }: {
   label: string;
   value: number;
@@ -276,6 +278,7 @@ export function Numeric({
   compact?: boolean;
   shortLabel?: string;
   readOnly?: boolean;
+  errorMessage?: string;
 }) {
   const id = useId(),
     [text, setText] = useState(
@@ -312,6 +315,7 @@ export function Numeric({
       <div className="number-input">
         <Input
           ref={ref}
+          errorMessage={errorMessage}
           aria-label={label}
           title={`${value}${unit ? ` ${unit}` : ""}`}
           data-compact-number={compact || undefined}
@@ -333,7 +337,6 @@ export function Numeric({
               : undefined
           }
           aria-invalid={invalid}
-          aria-describedby={invalid ? `${id}-error` : undefined}
           onChange={(e) => {
             const t = e.target.value;
             setText(t);
@@ -353,11 +356,6 @@ export function Numeric({
         />
         {unit && <span>{unit}</span>}
       </div>
-      {invalid && (
-        <span className="field-error" id={`${id}-error`}>
-          Valeur attendue entre {min} et {max}.
-        </span>
-      )}
     </div>
   );
 }
@@ -414,6 +412,7 @@ export function ProjectHeader({
   flowActions = false,
   hideBack = false,
   trailingToolbar,
+  reportOptions,
 }: {
   type: ProjectType;
   project?: Project;
@@ -427,6 +426,7 @@ export function ProjectHeader({
   flowActions?: boolean;
   hideBack?: boolean;
   trailingToolbar?: ReactNode;
+  reportOptions?: Omit<ComponentProps<typeof ReportButton>, "project">;
 }) {
   const location = useLocation();
   const compact = useCompactViewport();
@@ -520,6 +520,7 @@ export function ProjectHeader({
       <div className="project-actions">
         {tools}
         <ReportButton
+          {...reportOptions}
           project={{
             id: project?.id ?? "draft",
             name: name.trim() || typeInfo(type).label,

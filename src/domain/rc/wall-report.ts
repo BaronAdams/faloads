@@ -14,6 +14,7 @@ import { formatReport, reportNumber } from "../report-format";
 import { tieRoles, type WallStudyModel } from "./wall-model";
 import { wallStudySvg } from "./wall-drawing";
 import { wallPlans } from "./wall-plans";
+import { tiePlans } from "./standard-wall-plan";
 import { verificationTable } from "../foundation-verification";
 import {
   wallStiffeningBlocks,
@@ -446,13 +447,15 @@ export function buildWallReport(
         date: new Intl.DateTimeFormat("fr-FR").format(new Date(generatedAt)),
       }).map((plan) => ({ kind: "plan", plan })),
     });
-  } else if (!wall)
-    add("drawing", [
-      { kind: "svg", svg: wallStudySvg(m, r) },
-      text(
-        "Rouge : longitudinales. Noir : cadres de maintien représentés schématiquement ; leur implantation structurale reste à détailler.",
-      ),
-    ]);
+  } else if (!wall && selection.drawing)
+    add(
+      "drawing",
+      tiePlans(m, r, {
+        project: project.name,
+        author,
+        date: new Intl.DateTimeFormat("fr-FR").format(new Date(generatedAt)),
+      }).map((plan) => ({ kind: "plan" as const, plan })),
+    );
   if (!sections.length)
     throw Error("Sélectionnez au moins une étape de la note.");
   sections.push({

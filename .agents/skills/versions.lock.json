@@ -211,11 +211,11 @@
         "ec2-compression-simple",
         "ec2-flexion-composee"
       ],
-      "content_sha256": "4a7fcaedaa8464389643eac14f35fbdc37a73818c06aa9e808504dc3ff3cfebc",
+      "content_sha256": "d2d3b76bc9ea00fd08429925c069d01455769e8ce2d9adef17221e255f2a0f3e",
       "files": {
         "SKILL.md": {
-          "sha256": "ea8b3b8a285b5cc407d63de999a10cffe912305e3ad4161a20b7b096253d2197",
-          "bytes": 11574
+          "sha256": "3af0599b6859b3b23f8e596e56450be5d43b3ba5441faf0d50e12cf3e644f1ed",
+          "bytes": 12711
         },
         "assets/form-elicitation.html": {
           "sha256": "349216666450f5ec7fc3c26eb6b74cb319cc74894344e4d27afd439f3e48eac5",
@@ -226,8 +226,8 @@
           "bytes": 7946
         },
         "references/modele-de-charges.md": {
-          "sha256": "6897f473eac544de26923dcad533e27125882567ee6061daebe00f4cd95d7802",
-          "bytes": 7083
+          "sha256": "2542b33cc30085aaeab6545913c4f9bb169a2f658cb61d8ad39af93f531c2db7",
+          "bytes": 7768
         },
         "references/test-cases.md": {
           "sha256": "ce6a3b16a165af35d9a88ef92bd19ab9e258776c67e6ec86ffdbeb969b65c2e0",
@@ -270,8 +270,8 @@
           "bytes": 603
         },
         "scripts/poteau_complet_ec2.py": {
-          "sha256": "4c1af8c2e750c38a644b6a123defbee50065b130d5d01be911843fe13d9d2f88",
-          "bytes": 44229
+          "sha256": "5c462a52f58cd51364a4fc08f6de808a62f192223a4d7d7f34a7a9c16313d5f5",
+          "bytes": 46190
         },
         "scripts/selftest.py": {
           "sha256": "d97620d6fd787d4c475b0c2c12c00c75d5c4e1bcdbe239f9ffe6a6ac3181bf41",
@@ -290,7 +290,7 @@
         "ec2-flexion-simple",
         "ec2-effort-tranchant"
       ],
-      "content_sha256": "3f91685f1296ae0d5176e50e1f01b99b2fe094158d2cb3a4dd025610bf81ce49",
+      "content_sha256": "9f2f328d078ee7a4990cec87428601ba9cf5c76e496765c100a781dbd42dbcfc",
       "files": {
         "SKILL.md": {
           "sha256": "955450b54c8f7ed80cb4f403bd11e5ca3d52ce4566dfede879da1df724e40229",
@@ -301,8 +301,8 @@
           "bytes": 12282
         },
         "references/arret-barres.md": {
-          "sha256": "450110cd5d19fdd03d7589f12fd14d7173d38d8a74179c4be07761b724e5c89f",
-          "bytes": 11643
+          "sha256": "47136d40e0552e9978103ede9897737ead57a5056b2e032e1c991bcf18ed3d96",
+          "bytes": 13923
         },
         "references/repartition-armatures-transversales.md": {
           "sha256": "d8a735603852c4b791a7c97f9f1819f59a6c4ac8bec2305d3345a622b0297b0e",
@@ -939,11 +939,11 @@
           "sha256": "babc1835f1aee4ec1c22a2e3ec8e3c2c9813e0b91be88c272098a1c6b7efaa4d"
         }
       ],
-      "content_sha256": "dfa92d4dfc6c55f6a00e1f9feaeebdedd4807173358fd7bb43b90bc4a84faf68",
+      "content_sha256": "9f3126c093e9e591e1aee825b5967c951b22c6ec4b4c6a35a0f2994c5aed5983",
       "files": {
         "SKILL.md": {
-          "sha256": "104b3938844e59a1ad905506e01bfecdceb4ea72bcfad7f1337e4f17345f24c0",
-          "bytes": 6233
+          "sha256": "f645ed10a0750a712361e5698cfc1ecbc6d082c45a299c52c8a5b1387eace547",
+          "bytes": 7553
         },
         "references/exemples.md": {
           "sha256": "50f05490650038ad14eeeb0aae4c163a83c941bb2260d0408ed72b64e0b1ff0e",
@@ -953,9 +953,13 @@
           "sha256": "6c8970171fe5d64c553a740fc24182feece6f9ccd65a200cefbcc17d934fc07e",
           "bytes": 4381
         },
+        "references/plots.md": {
+          "sha256": "2ec97f54fd7edf4b6f67c24c2c073f83a38a4a8aef30acd373b3108280cb57a6",
+          "bytes": 5856
+        },
         "scripts/retaining_rc.py": {
-          "sha256": "236f8a4b44306e42ea6f1e640ebb641816b8b82f896829c032babac03772fdbd",
-          "bytes": 8493
+          "sha256": "ceb14634808b5642519873a67dbc4319e14dd940cd2c0f05a97d09a317ffb19f",
+          "bytes": 8863
         }
       }
     },
@@ -990,5 +994,5 @@
       }
     }
   },
-  "snapshot_date": "2026-12-17"
+  "snapshot_date": "2026-12-24"
 }

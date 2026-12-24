@@ -1,6 +1,23 @@
 import { steelSegments } from "./plan-data";
 import type { RCResult } from "@/lib/rc-engine";
 type Point = [number, number];
+type Anchorage = {
+  shape?: string;
+  compression?: boolean;
+  requested?: string;
+  bend_unavailable?: boolean;
+};
+export const isBentAnchorage = (end: Anchorage) =>
+  end.shape === "bend90" || end.shape === "hook135";
+export function beamEndShapeName(end: Anchorage) {
+  if (end.bend_unavailable)
+    return end.requested === "hook135"
+      ? "Crochet 135° impossible"
+      : "Coude 90° impossible";
+  if (end.shape === "hook135") return "Crochet 135° vers l’intérieur";
+  if (end.shape === "bend90") return "Coude 90°";
+  return end.compression ? "Droit comprimé" : "Droit";
+}
 
 /** Same physical centre-line as the engine: x in m, y from beam top in mm. */
 export function beamBarPath(
@@ -42,7 +59,16 @@ export function beamBarSegments(
             .layer,
         },
       ];
-    return steelSegments(r, i, nappe, from[0], to[0]).map((s) => ({
+    const parts = steelSegments(
+      r,
+      i,
+      nappe,
+      Math.min(from[0], to[0]),
+      Math.max(from[0], to[0]),
+    );
+    const ordered =
+      dx < 0 ? parts.reverse().map((s) => ({ ...s, a: s.b, b: s.a })) : parts;
+    return ordered.map((s) => ({
       points: [
         [s.a, from[1] + ((to[1] - from[1]) * (s.a - from[0])) / dx],
         [s.b, from[1] + ((to[1] - from[1]) * (s.b - from[0])) / dx],

@@ -1,5 +1,137 @@
 # Reprendre CaliSigma Structural dans un nouveau chat
 
+## Poutre BA : appuis physiques et crochets à 135°
+
+La vue Armatures représente les poteaux avec les largeurs saisies, à la même
+échelle que le béton de la poutre et les aciers. Les faces réelles et les axes
+de longueur efficace sont distincts, notamment pour les appuis larges ; les
+vues Structure/efforts conservent leurs symboles mécaniques. Les plans PDF/DXF
+partagent cette géométrie physique.
+
+Les nouvelles études proposent des crochets longitudinaux à 135° vers
+l’intérieur. Le choix reste modifiable par extrémité dans Armatures → Ancrages
+longitudinaux : 135°, 90° ou droit. Les anciennes études conservent leurs choix,
+y compris le mode automatique historique ; les barres comprimées restent
+droites. Le calcul conserve la demande d’ancrage sans réduction favorable de
+forme et vérifie développé à l’axe, mandrin, béton dans la courbe et
+encombrement. Un crochet impossible reste non satisfait. Voir la section 8 de
+la référence locale [Arrêt des barres](../.agents/skills/ec2-poutre-complet/references/arret-barres.md).
+
+Validation de ce complément : 324 tests TypeScript, 104 tests Python et les
+références indépendantes ; 600 cas des modes historiques comparés sans
+variation numérique. Quatre parcours desktop/mobile passent, avec exports
+réels PDF/DXF, persistance des choix, contrôle des largeurs 30/60 cm et
+légendes. Le plan PDF à deux feuilles et les captures desktop/mobile ont été
+relus. Le build React/Vite et l’audit du calcul/note PDF de Poutre sous la CSP
+Tauri passent, avec le moteur WASM local. Ces contrôles ne remplacent pas une
+validation sur matériel natif.
+
+## Paramètres Poutre BA et formats d’export
+
+Poutre suit la convention Poteau : aucun onglet ni raccourci « Note et plans »
+dans les paramètres ; l’icône de section cotée du ruban Définition ouvre
+Géométrie. Le sélecteur de section type suit le prédimensionnement et conserve
+le nom choisi après application et rechargement. Le prédimensionnement efface
+une ancienne référence de section type ; les modifications manuelles du ruban
+Poutre reviennent également à une section personnalisée.
+
+Matériaux contient la durabilité : exposition et classe structurale en Select,
+avec XC1/S4 par défaut. Les classes déjà renseignées restent conservées ; une
+classe structurale absente est proposée dans le brouillon et Annuler ne la
+persiste pas. L’exposition reste celle utilisée par les calculs de service.
+L’enrobage minimal de durabilité demeure à fournir depuis le référentiel
+applicable ; aucune table normative n’est déduite de ces valeurs par défaut.
+
+Les champs utilisent les tooltips d’erreur communs, y compris pour les relations
+beff/bw, hf/h et d/h, les nombres entiers de barres, le module Ecm et la référence
+obligatoire en torsion de compatibilité. Identification et cartouche sont éditables dans les
+dialogues de préparation/export. Les exports BA visibles restent PDF pour les
+notes, PDF/DXF pour les plans concernés ; les générateurs de sources restent
+internes. Voir [le contrat de la surface](../.impeccable/beam-parameters.md).
+
+Validation locale : 321 tests TypeScript ; 31 parcours navigateur réussis sur 32,
+le cas de ruban natif étant exclu du profil mobile. Les deux parcours spécialisés
+de validation ont été rejoués avec les dernières règles de champ. Exports réels
+PDF/DXF, persistance des cartouches, captures desktop/intermédiaire/mobile et
+thèmes clair/sombre contrôlés. Ces essais navigateur ne constituent pas un test
+sur matériel natif. Stocker les traces/captures de revue hors du dossier
+surveillé par Vite : des snapshots HTML écrits sous ce dossier provoquent des
+rechargements parasites qui invalident les résultats de parcours.
+
+## Poteau BA : G/Q communs et exemple entre planchers
+
+Le ruban affiche h pour la hauteur du fût (donnée de calcul l_m inchangée). Les schémas de saisie G/Q sont fixes : élévation commune, repère O au centre et point P(e_z,e_y) avec labels LaTeX MathJax précompilés. G, Q et les excentricités communes sont dessous ; les charges H conservent leur catégorie G/Q et leurs positions ou bornes. La limite de trente charges H est retirée. Les anciennes études avec moments, efforts locaux ou excentricités distinctes gardent leur éditeur détaillé.
+
+Le moteur du skill Poteau traite exactement les charges uniformes sur intervalle, avec discontinuités et extrema analytiques ajoutés à la grille de tracé. Les schémas et limites simple/console restent inchangés. Les choix de flambement sont nommés « Poteau entre 2 appuis classiques » et « Poteau entre 2 planchers » ; la seconde vue montre les planchers et k₁/k₂. Les cadres et épingles nécessaires ont des crochets 135° tournés vers le cœur dans l’app et le PDF ; les quantités et réserves de débit restent explicites.
+
+Le [cas PC-210](poteau-PC210/README.md) conserve le modèle, le résultat du worker et la note exportée : 45 × 45 cm et 4 HA20, sous les hypothèses favorables k₁ = k₂ = 0,10 et un enrobage de départ de 35 mm. Les substitutions sensibles conservent la précision de Ac = 0,2025 m² ; les sous-titres PDF restent avec leur premier bloc. Validation : 320 tests TypeScript, 102 tests Python et références, 39 vérifications du skill, parcours ciblés et audit du paquet construit sous CSP Tauri. La revue graphique ne constitue pas une certification structurelle ni un essai sur matériel natif.
+
+## Poteau BA et ergonomie des formulaires
+
+Le Poteau n'a plus d'onglet Note et plans : durabilité/exigences sont dans
+Matériaux ; identification et cartouche sont éditables lors de la préparation
+PDF. Les exports visibles proposent PDF/DXF pour les plans et PDF pour la note.
+Les générateurs LaTeX/Typst restent internes, sans option de source dans l'UI.
+La section type est placée après le prédimensionnement et conserve son nom ;
+les figures de liaisons et de charges illustrent les paramètres. ey est associé
+au plan y (h), ez au plan z (b), conformément au contrat du moteur.
+
+Les moments des nouvelles actions sont issus de N × e et des forces horizontales.
+Les anciens moments imposés restent conservés avec un libellé explicite tant
+que l'utilisateur ne choisit pas de les remplacer. Les efforts ELU directs
+acceptent des excentricités ; le champ optionnel préserve les anciennes études.
+Les diamètres autorisés sont filtrés avant l'optimisation, nombre de barres pair
+et contrôles de disposition existants conservés. Le filtre est versionné dans
+le skill Poteau et sa copie embarquée ; la provenance garde l'empreinte amont.
+L'arrêt au niveau 1 reste conditionné à l'élancement et à la vérification EC2 de
+l'excentricité minimale avec les aciers réels ; aucun contrôle n'a été désactivé.
+
+Les champs Input/Textarea et Numeric partagent un tooltip de validation ancré,
+avec description accessible ; les messages ne déplacent plus les champs.
+Dialog/Sheet séparent en-tête, corps de travail défilant et pied d'actions.
+Les scrollbars utilisent un curseur fin, une piste transparente, sans boutons.
+Voir [.impeccable/column-parameters.md](../.impeccable/column-parameters.md).
+
+## Plans BA : gabarit commun à deux feuilles
+
+Poutre, Poteau, Semelle, Voile et Chaînage utilisent désormais le même contrat de
+présentation que le mur : cadre A4 paysage à 10 mm et cartouche bas, vues et
+prescriptions à puces rondes noires sur la première feuille, nomenclature par
+repères cerclés sur la seconde. Les développés connus sont affichés au centième ;
+les totaux/masses utilisent les valeurs non arrondies. Le pas maximal entier
+n'est annoncé que si les positions existantes le respectent sans dépasser la
+borne calculée ; sinon le pas réel reste affiché au dixième avec ≈.
+
+Une paire supplémentaire conserve les lignes d'une nomenclature très dense ou
+les raidisseurs de dispositions différentes. Les épures de poutre restent dans
+la note de calcul, en dehors de la paire de ferraillage. L'export direct PDF de
+Poutre/Poteau rassemble par défaut toutes les feuilles ; DXF reste
+sélectionnable à la feuille. Les anciens repères de première feuille et les
+cartouches personnalisés sont conservés.
+
+Aucune quantité HA ni masse de ligature n'est inférée des symboles de fil.
+Les longueurs hors nœuds sont explicitement distinguées du débit final ; cadres,
+épingles et U sans façonnage calculé restent à détailler. Le chaînage ne fournit
+pas de pas de confinement fictif. La suspension géotechnique/BA du plan de
+semelle demeure applicable. Voir [exemples et portée](plans-ba/README.md).
+
+**Police PDF : point ouvert.** La demande d'embarquer Arial nécessite soit des
+fichiers accompagnés d'une licence de redistribution adaptée, soit l'accord de
+l'utilisateur pour une police compatible embarquable (Arimo proposé). Le paquet
+Arial privé des tests ne peut pas être copié dans le produit : voir
+[pdf-typography.md](pdf-typography.md). Question adressée à l'utilisateur, sans
+réponse au moment de cette révision ; le chargement actuel n'a pas été présenté
+comme corrigé.
+
+## Planches de plot T/L
+
+La révision courante du PDF des murs en T/L utilise `src/domain/retaining/plot-detailing.ts` (barres, formes, quantités et masses) et `plot-plan.ts` (gabarit A4 paysage à 10 mm). Les poids et contreforts gardent MS-01. La saisie Armatures comporte les enrobages distincts voile/semelle, les longueurs de plot et de stock, l’exposition et le cartouche. Le moteur réserve les épingles systématiques avant la hauteur utile ; les anciennes études conservent leur enrobage commun en repli. Les références métier sont dans `ec2-soutenement` 1.5.0, avec copie embarquée et manifeste alignés.
+
+Les [exemples T/L](retaining-plot-plans/README.md) joignent plans et notes complètes. Les plans portent leur horodatage et leur folio dans le cartouche, sans pied extérieur au cadre. Ancrages de préparation conservateurs, mandrins minimaux et place disponible ne valident ni les nœuds en ouverture, ni le confinement, ni la pression sous coudes. Les plans restent non libérés pour exécution. Les hypothèses de site et les géométries singulières absentes ne sont pas inventées.
+
+
+Les plans T/L comportent maintenant exactement deux A4 paysage : dessins et notes à puces sur le premier, nomenclature pleine largeur sur le second. Repères de dessin cerclés, nombre HA/diamètre dans la nomenclature, espacements maximaux entiers et longueurs unitaires au centième. Les effectifs/masses suivent les pas retenus. La note définit le plot et distingue longueur totale/longueur étudiée ; les exemples ont Lmur=12 m et Lplot=6 m, phasage/joints à valider.
+
 ## Révision courante des plans de répartition
 
 Les voiles et raidisseurs sont représentés par des plaques moyennes sans altitudes, avec flèche V horizontale et flèche H verticale bien distincte. Les altitudes « z = … m » sont réservées au voile de soutènement. Les pas usuels sont indiqués comme maxima compatibles ; sinon le pas réel est arrondi au dixième de cm, sans changer le calcul ou les effectifs. Les dispositions identiques partagent une plaque, les autres ont leur plan propre. Le soutènement présente cette plaque, son profil transversal et les deux nappes de toute la semelle, avec bande d’attentes ; il ne présente plus de plan global du voile. Les quantités utilisent les longueurs réelles, même pour 1000 m ; les repères répétés désignent les mêmes filants. Voir `.impeccable/distribution-plans.md`. Cette convention remplace celle des trois projections d’ensemble décrite dans l’historique ci-dessous.

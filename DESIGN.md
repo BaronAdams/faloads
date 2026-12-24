@@ -224,3 +224,18 @@ The last guardrail is specific to the current RC extension. Existing unrelated d
 ## Résultats BA et géométries
 
 Les résultats de Poutre BA servent de référence aux autres sheets BA : catégories en tête, tableaux communs et Disclosure pour les détails. Le composant ResultStatus associe libellé et icône, en vert ou rouge dans les deux thèmes. Les géométries de mur et de fondation, ainsi que les sections avec raidisseurs et les liaisons du voile, sont choisies par figures radio accessibles au clavier. Le [contrat de cette surface](.impeccable/ba-results-and-foundations.md) conserve les règles de saisie et de décision géotechnique.
+
+## Validation et défilement des formulaires
+
+Les erreurs locales de saisie s’affichent dans un tooltip ancré sous le champ,
+lié par aria-describedby ; elles ne prennent pas de place dans la grille.
+Les erreurs de calcul ou de modèle restent des messages globaux. Les shells
+Dialog/Sheet contiennent un corps de travail défilant, avec en-tête et actions
+séparés ; les wrappers ne portent pas de second scroll vertical. Le curseur
+de scrollbar est fin, sans boutons ni piste peinte. Les polices et couleurs
+sémantiques existantes sont conservées.
+
+Le Poteau organise ses paramètres en Géométrie, Matériaux, Actions, Armatures
+et Méthode. Le cartouche relève de la préparation des exports. Les schémas
+fonctionnels illustrent les liaisons de flambement, les charges et leurs
+excentricités, sans se substituer aux vérifications de stabilité.

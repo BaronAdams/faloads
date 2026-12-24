@@ -4,6 +4,7 @@ import type {
   RCDocumentation,
   TitleBlockData,
 } from "@/domain/rc/documentation";
+import { exposureClasses } from "@/domain/rc/documentation";
 
 export function TitleBlockFields({
   value,
@@ -44,10 +45,16 @@ export function RCDocumentationFields({
   value,
   onChange,
   exposure,
+  onExposureChange,
+  onlyDurability = false,
+  onlyMetadata = false,
 }: {
   value: RCDocumentation;
   onChange: (next: RCDocumentation) => void;
-  exposure?: string;
+  exposure?: (typeof exposureClasses)[number];
+  onExposureChange?: (value: (typeof exposureClasses)[number]) => void;
+  onlyDurability?: boolean;
+  onlyMetadata?: boolean;
 }) {
   const fields = [
     ["reference", "Repère de l’élément"],
@@ -58,128 +65,135 @@ export function RCDocumentationFields({
   ] as const;
   return (
     <div className="form-stack">
-      <section className="rc-form-group">
-        <h3>Identification et référentiel de la note</h3>
-        <FormGrid>
-          {fields.map(([key, label]) => (
-            <label className="field" key={key}>
-              <span>{label}</span>
-              <Input
-                aria-label={label}
-                value={value[key] ?? ""}
-                maxLength={160}
-                onChange={(e) => onChange({ ...value, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-        </FormGrid>
-        <p className="hint">
-          Les champs laissés vides sont indiqués « Non renseigné » dans la note.
-          L’annexe nationale saisie identifie le référentiel ; elle ne remplace
-          pas automatiquement les coefficients du moteur.
-        </p>
-      </section>
-      <section className="rc-form-group">
-        <h3>Durabilité et exigences particulières</h3>
-        <FormGrid>
-          {exposure ? (
-            <p>Classe d’exposition : {exposure} (onglet Matériaux).</p>
-          ) : (
-            <label className="field">
-              <span>Classe d’exposition</span>
-              <Input
-                aria-label="Classe d’exposition"
-                value={value.exposure ?? ""}
-                maxLength={160}
-                onChange={(e) =>
-                  onChange({ ...value, exposure: e.target.value })
-                }
-              />
-            </label>
-          )}
-          <Choice
-            label="Classe structurale"
-            value={value.structuralClass || "unset"}
-            options={[
-              { value: "unset", label: "À définir" },
-              ...["S1", "S2", "S3", "S4", "S5", "S6"].map((v) => ({
-                value: v,
-                label: v,
-              })),
-            ]}
-            onChange={(v) =>
-              onChange({
-                ...value,
-                structuralClass: (v === "unset"
-                  ? ""
-                  : v) as RCDocumentation["structuralClass"],
-              })
-            }
-          />
-          <label className="rc-toggle">
-            <input
-              type="checkbox"
-              checked={value.cminDur_mm != null}
-              onChange={(e) =>
+      {!onlyDurability && (
+        <section className="rc-form-group">
+          <h3>Identification et référentiel de la note</h3>
+          <FormGrid>
+            {fields.map(([key, label]) => (
+              <label className="field" key={key}>
+                <span>{label}</span>
+                <Input
+                  aria-label={label}
+                  value={value[key] ?? ""}
+                  maxLength={160}
+                  onChange={(e) =>
+                    onChange({ ...value, [key]: e.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </FormGrid>
+          <p className="hint">
+            Les champs laissés vides sont indiqués « Non renseigné » dans la
+            note. L’annexe nationale saisie identifie le référentiel ; elle ne
+            remplace pas automatiquement les coefficients du moteur.
+          </p>
+        </section>
+      )}
+      {!onlyMetadata && (
+        <section className="rc-form-group">
+          <h3>Durabilité et exigences particulières</h3>
+          <FormGrid>
+            <Choice
+              label="Classe d’exposition"
+              value={exposure ?? (value.exposure || "unset")}
+              options={[
+                ...(exposure ? [] : [{ value: "unset", label: "À définir" }]),
+                ...exposureClasses.map((v) => ({ value: v, label: v })),
+              ]}
+              onChange={(v) => {
+                if (onExposureChange)
+                  onExposureChange(v as (typeof exposureClasses)[number]);
+                else onChange({ ...value, exposure: v === "unset" ? "" : v });
+              }}
+            />
+            <Choice
+              label="Classe structurale"
+              value={value.structuralClass || "unset"}
+              options={[
+                { value: "unset", label: "À définir" },
+                ...["S1", "S2", "S3", "S4", "S5", "S6"].map((v) => ({
+                  value: v,
+                  label: v,
+                })),
+              ]}
+              onChange={(v) =>
                 onChange({
                   ...value,
-                  cminDur_mm: e.target.checked ? 25 : undefined,
+                  structuralClass: (v === "unset"
+                    ? ""
+                    : v) as RCDocumentation["structuralClass"],
                 })
               }
             />
-            <span>
-              Renseigner cmin,dur depuis la table de l’annexe applicable
-            </span>
-          </label>
-          {value.cminDur_mm != null && (
-            <Numeric
-              label="Enrobage minimal de durabilité cmin,dur"
-              unit="mm"
-              value={value.cminDur_mm}
-              min={0}
-              max={150}
-              onChange={(v) => onChange({ ...value, cminDur_mm: v })}
+            <label className="rc-toggle">
+              <input
+                type="checkbox"
+                checked={value.cminDur_mm != null}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    cminDur_mm: e.target.checked ? 25 : undefined,
+                  })
+                }
+              />
+              <span>
+                Renseigner cmin,dur depuis la table de l’annexe applicable
+              </span>
+            </label>
+            {value.cminDur_mm != null && (
+              <Numeric
+                label="Enrobage minimal de durabilité cmin,dur"
+                unit="mm"
+                value={value.cminDur_mm}
+                min={0}
+                max={150}
+                onChange={(v) => onChange({ ...value, cminDur_mm: v })}
+              />
+            )}
+            <Choice
+              label="Résistance au feu exigée"
+              value={value.fireRating || "unset"}
+              options={[
+                { value: "unset", label: "Non exigée" },
+                ...["R30", "R60", "R90", "R120", "R180", "R240"].map((v) => ({
+                  value: v,
+                  label: v,
+                })),
+              ]}
+              onChange={(v) =>
+                onChange({
+                  ...value,
+                  fireRating: (v === "unset"
+                    ? ""
+                    : v) as RCDocumentation["fireRating"],
+                })
+              }
             />
-          )}
-          <Choice
-            label="Résistance au feu exigée"
-            value={value.fireRating || "unset"}
-            options={[
-              { value: "unset", label: "Non exigée" },
-              ...["R30", "R60", "R90", "R120", "R180", "R240"].map((v) => ({
-                value: v,
-                label: v,
-              })),
-            ]}
-            onChange={(v) =>
-              onChange({
-                ...value,
-                fireRating: (v === "unset"
-                  ? ""
-                  : v) as RCDocumentation["fireRating"],
-              })
-            }
+          </FormGrid>
+          <p className="hint">
+            cmin,dur est une valeur fournie pour le projet, pas une valeur
+            devinée depuis l’exposition. La résistance au feu n’est pas calculée
+            par ce moteur : une exigence saisie restera signalée « Non vérifié
+            ».
+          </p>
+        </section>
+      )}
+      {!onlyDurability && (
+        <section className="rc-form-group">
+          <h3>Cartouche des plans de ferraillage</h3>
+          <TitleBlockFields
+            value={value.titleBlock ?? {}}
+            onChange={(titleBlock) => onChange({ ...value, titleBlock })}
           />
-        </FormGrid>
-        <p className="hint">
-          cmin,dur est une valeur fournie pour le projet, pas une valeur devinée
-          depuis l’exposition. La résistance au feu n’est pas calculée par ce
-          moteur : une exigence saisie restera signalée « Non vérifié ».
-        </p>
-      </section>
-      <section className="rc-form-group">
-        <h3>Cartouche des plans de ferraillage</h3>
-        <TitleBlockFields
-          value={value.titleBlock ?? {}}
-          onChange={(titleBlock) => onChange({ ...value, titleBlock })}
-        />
-        <p className="hint">
-          Commun aux PDF, DXF et sources LaTeX, pour cet élément. Les numéros et
-          titres de chaque planche peuvent aussi être modifiés dans l’export des
-          plans. Le format A4 et les échelles indiquées correspondent à la
-          géométrie réelle du dessin.
-        </p>
-      </section>
+          <p className="hint">
+            Commun aux PDF et DXF, pour cet élément. Les numéros et titres de
+            chaque planche peuvent aussi être modifiés dans l’export des plans.
+            Le format A4 et les échelles indiquées correspondent à la géométrie
+            réelle du dessin.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

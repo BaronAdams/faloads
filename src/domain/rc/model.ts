@@ -45,18 +45,18 @@ const action = z.object({
       }),
     )
     .max(30),
-  transverse: z
-    .array(
-      z.object({
-        id: z.string(),
-        plane: z.enum(["y", "z"]),
-        type: z.enum(["point", "uniform"]),
-        z_m: f.min(0).max(100),
-        F_kN: f.min(-1e5).max(1e5),
-        q_kN_m: f.min(-1e5).max(1e5),
-      }),
-    )
-    .max(30),
+  transverse: z.array(
+    z.object({
+      id: z.string(),
+      plane: z.enum(["y", "z"]),
+      type: z.enum(["point", "uniform"]),
+      z_m: f.min(0).max(100),
+      F_kN: f.min(-1e5).max(1e5),
+      q_kN_m: f.min(-1e5).max(1e5),
+      z_start_m: f.min(0).max(100).optional(),
+      z_end_m: f.min(0).max(100).optional(),
+    }),
+  ),
 });
 const common = {
   preliminary: preliminarySchema.optional(),
@@ -73,6 +73,7 @@ export const rcColumnSchema = z
     kind: z.literal("rc-column"),
     section: z.object({
       type: z.enum(["rect", "circ"]),
+      presetId: z.string().optional(),
       b_cm: positive.min(10).max(300),
       h_cm: positive.min(10).max(300),
       a_cm: positive.min(10).max(300),
@@ -94,11 +95,13 @@ export const rcColumnSchema = z
       fck: f.min(12).max(50),
       fyk: z.union([z.literal(400), z.literal(500), z.literal(600)]),
       phi_inf_t0: f.min(0).max(10),
+      steelClass: z.enum(["A", "B", "C"]).optional(),
     }),
     detailing: z.object({
       cnom_mm: f.min(10).max(150),
       coverDev_mm: f.min(0).max(20),
       phi_t_mm: transverseDiameter,
+      allowed_diameters: z.array(barDiameter).min(1).max(8).optional(),
       phi_l_min_mm: barDiameter,
       phi_l_max_mm: barDiameter,
       dg_mm: f.min(5).max(60),
@@ -120,6 +123,9 @@ export const rcColumnSchema = z
       self_weight: z.boolean(),
       actions: z.array(action).min(1).max(12),
       direct: z.object({
+        eccentricity_m: z
+          .object({ y: f.min(-10).max(10), z: f.min(-10).max(10) })
+          .optional(),
         NEd_kN: positive.max(1e6),
         y: z.object({ M_top_kNm: f, M_bottom_kNm: f, M_mid_kNm: f }),
         z: z.object({ M_top_kNm: f, M_bottom_kNm: f, M_mid_kNm: f }),
@@ -154,14 +160,18 @@ export const rcColumnSchema = z
       m.loads.actions.some(
         (a) =>
           a.axial.some((v) => v.z_m > m.geometry.l_m) ||
-          a.transverse.some(
-            (v) => v.type === "point" && v.z_m > m.geometry.l_m,
+          a.transverse.some((v) =>
+            v.type === "point"
+              ? v.z_m > m.geometry.l_m
+              : (v.z_start_m ?? 0) >= (v.z_end_m ?? m.geometry.l_m) ||
+                (v.z_end_m ?? m.geometry.l_m) > m.geometry.l_m,
           ),
       )
     )
       ctx.addIssue({
         code: "custom",
-        message: "Une charge est placée au-delà de la hauteur du poteau.",
+        message:
+          "Les positions des charges doivent rester sur le poteau ; une charge répartie exige un début inférieur à sa fin.",
       });
   });
 export const rcBeamSchema = z
@@ -170,6 +180,7 @@ export const rcBeamSchema = z
     kind: z.literal("rc-beam"),
     section: z.object({
       type: z.enum(["rect", "t"]),
+      presetId: z.string().optional(),
       bw_cm: positive.min(10).max(200),
       h_cm: positive.min(15).max(300),
       beff_cm: positive.min(10).max(1000),
@@ -224,8 +235,8 @@ export const rcBeamSchema = z
       max_layers: z.number().int().min(1).max(3).optional(),
       anchorage: z
         .object({
-          left: z.enum(["auto", "straight", "bend90"]),
-          right: z.enum(["auto", "straight", "bend90"]),
+          left: z.enum(["auto", "straight", "bend90", "hook135"]),
+          right: z.enum(["auto", "straight", "bend90", "hook135"]),
           mandrel_mm: f.min(0).max(1000),
           tail_cm: f.min(0).max(100),
         })
@@ -446,7 +457,7 @@ export function rcColumnDefaults(fck = 25): RCColumnModel {
       l_total_m: 3,
       m_elements: 1,
     },
-    materials: { fck, fyk: 500, phi_inf_t0: 2 },
+    materials: { fck, fyk: 500, phi_inf_t0: 2, steelClass: "B" },
     detailing: {
       cnom_mm: 35,
       coverDev_mm: 10,
@@ -488,6 +499,7 @@ export function rcColumnDefaults(fck = 25): RCColumnModel {
 export function rcBeamDefaults(fck = 25): RCBeamModel {
   return {
     kind: "rc-beam",
+    documentation: { structuralClass: "S4" },
     serviceability: {
       cracking: true,
       deflection: true,
@@ -527,7 +539,12 @@ export function rcBeamDefaults(fck = 25): RCBeamModel {
       phi_l_mm: 16,
       bar_selection: "auto",
       montage_mode: "auto",
-      anchorage: { left: "auto", right: "auto", mandrel_mm: 0, tail_cm: 0 },
+      anchorage: {
+        left: "hook135",
+        right: "hook135",
+        mandrel_mm: 0,
+        tail_cm: 0,
+      },
       stirrup_hook_deg: 135,
       stirrup_mandrel_mm: 0,
       stirrup_tail_cm: 0,

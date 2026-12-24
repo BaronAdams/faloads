@@ -36,7 +36,7 @@ def end_anchorage(mat,phi,sigma,cover,clear,width,height,offset,det,side,good_bo
     base=anchorage(mat,phi,sigma,cover,clear,good_bond,compression)
     setting=det.get('anchorage',{})
     mode=setting.get(side,'auto')
-    if mode not in ('auto','straight','bend90'):raise ValueError('Ancrage longitudinal inconnu.')
+    if mode not in ('auto','straight','bend90','hook135'):raise ValueError('Ancrage longitudinal inconnu.')
     # The demand is measured along the centre-line. Use the un-reduced lb,rqd
     # for bends; alpha1..alpha5=1 avoids claiming a reduction without confinement.
     lbd=base['lbd_mm']
@@ -51,26 +51,39 @@ def end_anchorage(mat,phi,sigma,cover,clear,width,height,offset,det,side,good_bo
     smallest=max(mandrel_min(phi),setting.get('mandrel_mm',0))
     minimum_tail=max(5*phi,setting.get('tail_cm',0)*10)
     vertical=height-offset-cover-det['phi_t_mm']-phi/2
+    angle=135 if mode=='hook135' else 90
+    theta=math.radians(angle)
+    sine=math.sin(theta);back=max(0.,-math.cos(theta))
     ab=min(cover+phi/2,(clear+phi)/2)
     force=area(phi)*min(max(0,sigma),mat['fyd'])
     bond=math.pi*phi*base['fbd_MPa']
     best=None
     # Select the smallest safe mandrel, then the shortest physical development.
     for dm in range(math.ceil(smallest/5)*5,math.floor(2*available-phi)+1,5):
-        radius=(dm+phi)/2;arc=math.pi*radius/2
+        radius=(dm+phi)/2;arc=theta*radius
+        arc_rise=radius*(1-math.cos(theta))
+        max_tail=(vertical-arc_rise)/sine
+        if max_tail<minimum_tail-1e-8:continue
         force_limit=dm*mat['fcd']/(1/ab+1/(2*phi))
-        straight=max(0.,(force-force_limit)/bond,required-arc-vertical+radius)
+        # Keep the complete return in the available support width. No bond
+        # credit is borrowed from a tail protruding back into the clear span.
+        straight=max(0.,(force-force_limit)/bond,required-arc-max_tail,
+                     back*minimum_tail-radius*sine,
+                     (back*(required-arc)-radius*sine)/(1+back))
         if straight+radius>available+1e-8:continue
         tail=max(minimum_tail,required-straight-arc)
-        if radius+tail>vertical+1e-8:continue
+        rise=arc_rise+tail*sine
+        tail_x=straight+radius*sine-tail*back
+        if rise>vertical+1e-8 or tail_x< -1e-8:continue
         residual=max(0,force-bond*straight)
         concrete_dm=residual*(1/ab+1/(2*phi))/mat['fcd']
         points=[[0.,0.],[straight,0.]]
-        points.extend([straight+radius*math.sin(math.pi*k/48),radius*(1-math.cos(math.pi*k/48))] for k in range(1,25))
-        points.append([straight+radius,radius+tail])
-        best=dict(out,shape='bend90',fits=True,lbd_mm=required,alpha1=1.,alpha2=1.,
+        steps=24 if angle==90 else 36
+        points.extend([straight+radius*math.sin(theta*k/steps),radius*(1-math.cos(theta*k/steps))] for k in range(1,steps+1))
+        points.append([tail_x,rise])
+        best=dict(out,shape='hook135' if angle==135 else 'bend90',angle_deg=angle,fits=True,lbd_mm=required,alpha1=1.,alpha2=1.,
                   mandrel_mm=dm,minimum_mandrel_mm=mandrel_min(phi),concrete_mandrel_mm=concrete_dm,
-                  straight_mm=straight,tail_mm=tail,radius_mm=radius,rise_mm=radius+tail,
+                  straight_mm=straight,tail_mm=tail,radius_mm=radius,rise_mm=rise,
                   extension_mm=straight+radius,length_mm=straight+arc+tail,
                   Fbt_kN=residual/1000,ab_mm=ab,points_mm=points)
         break
@@ -79,4 +92,4 @@ def end_anchorage(mat,phi,sigma,cover,clear,width,height,offset,det,side,good_bo
     # Keep an explicit failed straight detail rather than drawing a hook which
     # cannot fit, or marking a decorative curve as a verified anchorage.
     return dict(out,fits=False,bend_unavailable=True,
-                reason='Coude à 90° impossible : largeur, hauteur ou mandrin requis insuffisant. Élargir l’appui/la section ou revoir le détail.')
+                reason=('Crochet à 135°' if angle==135 else 'Coude à 90°')+' impossible : largeur, hauteur ou mandrin requis insuffisant. Élargir l’appui/la section ou revoir le détail.')

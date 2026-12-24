@@ -19,7 +19,7 @@ class EC2(unittest.TestCase):
     def setUp(self):
         self.beam=json.loads((ROOT/'tests/ec2/default-beam.json').read_text())
         self.mat=materials(dict(fck=25,fyk=500,steelClass='B',diagram='horizontal'))
-    def test_original_skill_engines_are_unchanged(self):
+    def test_skill_engines_match_reviewed_pinned_snapshot(self):
         provenance=json.loads((ROOT/'public/ec2-engine/provenance.json').read_text())
         for file,digest in provenance['files'].items():
             self.assertEqual(hashlib.sha256((ROOT/'public/ec2-engine'/file).read_bytes()).hexdigest(),digest)
@@ -338,5 +338,46 @@ class BendingDetails(unittest.TestCase):
         self.assertFalse(narrow['fits']);self.assertTrue(narrow['bend_unavailable'])
         auto=end_anchorage(self.mat,16,100,35,70,80,550,54,{**self.det,'anchorage':dict(left='auto')},'left')
         self.assertFalse(auto['fits'])
+
+    def test_inward_135_hooks_keep_development_cover_and_concrete_checks(self):
+        self.det['anchorage']=dict(left='hook135',right='hook135')
+        r=run(self.model)
+        self.assertTrue(r['all_ok'])
+        for nappe in ['bottom','top']:
+            for group in r['bars'][0][nappe]['groups']:
+                for e in group.get('end_details',{}).values():
+                    self.assertEqual(e['shape'],'hook135')
+                    self.assertEqual(e['angle_deg'],135)
+                    self.assertTrue(e['fits'])
+                    self.assertEqual(e['alpha1'],1)
+                    self.assertEqual(e['alpha2'],1)
+                    self.assertGreaterEqual(e['mandrel_mm'],e['concrete_mandrel_mm']-1e-8)
+                    self.assertGreaterEqual(e['mandrel_mm'],mandrel_min(group['phi_mm']))
+                    self.assertGreaterEqual(e['tail_mm'],5*group['phi_mm'])
+                    self.assertGreaterEqual(e['length_mm'],e['lbd_mm']-1e-8)
+                    self.assertAlmostEqual(e['length_mm'],e['straight_mm']+3*math.pi/4*e['radius_mm']+e['tail_mm'])
+                    last,previous=e['points_mm'][-1],e['points_mm'][-2]
+                    self.assertAlmostEqual(last[0]-previous[0],-e['tail_mm']/math.sqrt(2))
+                    self.assertAlmostEqual(last[1]-previous[1],e['tail_mm']/math.sqrt(2))
+                    for x,y in e['points_mm']:
+                        self.assertGreaterEqual(x,-1e-8)
+                        self.assertLessEqual(x,e['available_mm']+1e-8)
+                        self.assertGreaterEqual(y,-1e-8)
+                        offset=max(b['offset_mm'] for b in group['bars'])
+                        self.assertLessEqual(offset+y+self.det['cnom_mm']+self.det['phi_t_mm']+group['phi_mm']/2,self.sec['h_cm']*10+1e-8)
+                    force=math.pi*group['phi_mm']**2/4*e['sigma_sd_MPa']
+                    residual=max(0,force-math.pi*group['phi_mm']*e['fbd_MPa']*e['straight_mm'])
+                    self.assertAlmostEqual(e['Fbt_kN'],residual/1000)
+
+    def test_requested_135_cannot_replace_failed_hook_or_compression_anchorage(self):
+        det={**self.det,'anchorage':dict(left='hook135',right='hook135')}
+        failed=end_anchorage(self.mat,25,435,35,25,120,150,60,det,'left')
+        self.assertFalse(failed['fits'])
+        self.assertTrue(failed['bend_unavailable'])
+        self.assertEqual(failed['shape'],'straight')
+        self.assertIn('135°',failed['reason'])
+        comp=end_anchorage(self.mat,20,400,35,30,200,550,60,det,'left',compression=True)
+        self.assertEqual(comp['shape'],'straight')
+        self.assertFalse(comp['fits'])
 
 if __name__=='__main__':unittest.main(verbosity=2)

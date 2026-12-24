@@ -321,13 +321,11 @@ try {
         path: `${out}/note-${phone ? "mobile" : "desktop"}.png`,
         animations: "disabled",
       });
-      await page.getByRole("button", { name: "Annuler", exact: true }).click();
-      await page
-        .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
-        .click();
       form = page.getByRole("dialog");
       await form
-        .getByRole("button", { name: "Note et plans", exact: true })
+        .getByText("Informations de la note et cartouche des plans", {
+          exact: true,
+        })
         .click();
       for (const [label, value] of [
         ["Repère de l’élément", "B1"],

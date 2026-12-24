@@ -1,3 +1,7 @@
+import { isBentAnchorage, beamEndShapeName } from "./bending";
+import { beamSpanGeometry } from "./beam-geometry";
+import { columnTiePaths } from "./column-ties";
+import { standardRCPlans } from "./standard-rc-plan";
 import type { RCModel } from "./model";
 import type { RCResult } from "@/lib/rc-engine";
 import { columnStirrups } from "./visual-data";
@@ -13,7 +17,14 @@ import { typography, escapeTextTex } from "../report-typography";
 export type PlanPrimitive =
   | { kind: "polygon"; points: [number, number][]; layer: string }
   | { kind: "line"; points: [number, number][]; layer: string; dash?: boolean }
-  | { kind: "circle"; x: number; y: number; r: number; layer: string }
+  | {
+      kind: "circle";
+      x: number;
+      y: number;
+      r: number;
+      layer: string;
+      filled?: boolean;
+    }
   | {
       kind: "text";
       x: number;
@@ -32,6 +43,8 @@ export type RCPlan = {
   items: PlanPrimitive[];
   width: 297 | 210;
   height: 210 | 297;
+  /** The drawing already includes its own dated folio inside the frame. */
+  footer?: "embedded";
 };
 export type PlanMetadata = {
   project: string;
@@ -41,6 +54,7 @@ export type PlanMetadata = {
   organization?: string;
   projectReference?: string;
   checkedBy?: string;
+  sheetOverrides?: Record<string, { number: string; title: string }>;
 };
 const n = (x: number, d = 2) => Number(x.toFixed(d)).toString();
 const weights: Record<string, number> = {
@@ -285,7 +299,7 @@ export function scaleFor(mm: number, max: number) {
     Math.ceil(mm / max / 100) * 100
   );
 }
-function section(
+export function section(
   d: ReturnType<typeof drawing>,
   m: RCModel,
   r: RCResult,
@@ -325,7 +339,14 @@ function section(
     );
   else d.rect(web, y, b / s, h / s);
   if (circ) d.circle(cx, cy, (b / 2 - c - pt / 2) / s, "STIRRUPS");
-  else if (!col && r.stirrup_detail) {
+  else if (col) {
+    const links = columnTiePaths(b, h, c, pt, r.reinforcement.layout);
+    for (const path of [...links.outer, ...links.supplementary])
+      d.line(
+        path.map(([xx, yy]) => [web + xx / s, y + yy / s]),
+        "STIRRUPS",
+      );
+  } else if (!col && r.stirrup_detail) {
     const link = r.stirrup_detail;
     for (const path of linkPaths(
       b,
@@ -376,26 +397,6 @@ function section(
             y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s,
             Math.max(0.35, lay.phi_i / 2 / s),
           );
-      for (const j of lay.pins_b ?? []) {
-        const xx = web + (e + ((b - 2 * e) * j) / (lay.k - 1)) / s;
-        d.line(
-          [
-            [xx, y + e / s],
-            [xx, y + (h - e) / s],
-          ],
-          "STIRRUPS",
-        );
-      }
-      for (const j of lay.pins_h ?? []) {
-        const yy = y + (e + ((h - 2 * e) * j) / (lay.m + 1)) / s;
-        d.line(
-          [
-            [web + e / s, yy],
-            [web + (b - e) / s, yy],
-          ],
-          "STIRRUPS",
-        );
-      }
     }
   } else {
     for (const [steel, bottom] of [
@@ -565,7 +566,11 @@ function scheduleContinuation(
     plans.push(d.plan);
   }
 }
-export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+export function legacyRcPlans(
+  m: RCModel,
+  r: RCResult,
+  meta: PlanMetadata,
+): RCPlan[] {
   const title = m.documentation?.titleBlock;
   meta = {
     ...meta,
@@ -764,10 +769,11 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
   }
   m.spans.forEach((span, i) => {
     const L = r.effective_lengths_m[i],
+      physical = beamSpanGeometry(m, i, L),
       groups = r.bars[i],
       all = [...groups.top.groups, ...groups.bottom.groups],
       minX = Math.min(
-        -m.supports[i].width_m / 2,
+        physical.leftEdge,
         ...all.flatMap((g: any) =>
           beamBarPath(
             g,
@@ -778,7 +784,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
         ),
       ),
       maxX = Math.max(
-        L + m.supports[i + 1].width_m / 2,
+        physical.rightEdge,
         ...all.flatMap((g: any) =>
           beamBarPath(
             g,
@@ -809,10 +815,15 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
         b: string;
         length: string;
       }[] = [];
-    d.rect(x, y, w, h);
+    d.rect(
+      x + (physical.leftEdge * 1000) / s,
+      y,
+      ((physical.rightEdge - physical.leftEdge) * 1000) / s,
+      h,
+    );
     for (const [j, xx] of [
-      [i, x],
-      [i + 1, x + w],
+      [i, x + (physical.leftAxis * 1000) / s],
+      [i + 1, x + (physical.rightAxis * 1000) / s],
     ]) {
       const sw = (m.supports[j].width_m * 1000) / s;
       d.rect(xx - sw / 2, y - 3, sw, h + 6);
@@ -939,9 +950,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
     plans.push(d.plan);
     if (
       all.some((g: any) =>
-        Object.values(g.end_details ?? {}).some(
-          (e: any) => e.shape === "bend90",
-        ),
+        Object.values(g.end_details ?? {}).some((e: any) => isBentAnchorage(e)),
       )
     ) {
       const detail = drawing(
@@ -977,7 +986,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
           ),
         ),
       );
-      const chosen = entries.find((v) => v.e.shape === "bend90")!;
+      const chosen = entries.find((v) => isBentAnchorage(v.e))!;
       const e = chosen.e,
         ds = scaleFor(
           Math.max(e.extension_mm, e.rise_mm, 2 * e.mandrel_mm),
@@ -1049,7 +1058,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
           detail.text(
             12,
             129 + j * 6,
-            `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+            `${label} : ${g.count} HA${g.phi_mm} · ${beamEndShapeName(e)} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
             2.2,
           ),
         );
@@ -1079,7 +1088,7 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
             continuation.text(
               12,
               38 + j * 5.5,
-              `${label} : ${g.count} HA${g.phi_mm} · ${e.shape === "bend90" ? "90°" : "droit"} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
+              `${label} : ${g.count} HA${g.phi_mm} · ${beamEndShapeName(e)} · ${n(e.lbd_mm / 1000, 3)} / ${n(e.length_mm / 1000, 3)} · ${e.mandrel_mm ?? "—"} · ${e.tail_mm ? n(e.tail_mm / 10, 1) : "—"}`,
               2.2,
             ),
           );
@@ -1137,8 +1146,8 @@ export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
       // Physical support widths, axes and clear-span faces. Both fields share
       // the same datum and ordinate scale, never independent normalisations.
       for (const [support, z, face] of [
-        [i, 0, groups[nappe].domain_m[0]],
-        [i + 1, L, groups[nappe].domain_m[1]],
+        [i, physical.leftAxis, groups[nappe].domain_m[0]],
+        [i + 1, physical.rightAxis, groups[nappe].domain_m[1]],
       ] as const) {
         const half = m.supports[support].width_m / 2;
         ep.polygon(
@@ -1371,7 +1380,7 @@ export function planTikz(
       if (p.kind === "line")
         return `\\draw[${style}] ${p.points.map(([x, y]) => `(${n(x, 4)},${n(y, 4)})`).join(" -- ")};`;
       if (p.kind === "circle")
-        return `\\draw[${style}${["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
+        return `\\draw[${style}${p.filled || ["STEEL", "TENSION", "COMPRESSION"].includes(p.layer) ? `,fill=${ink}` : ""}] (${n(p.x, 4)},${n(p.y, 4)}) circle (${n(p.r, 4)}mm);`;
       const type = typography(p.text, { latex: p.latex });
       const content = renderText
         ? renderText(p)
@@ -1388,4 +1397,8 @@ export function planTikz(
     })
     .join("\n");
   return `${standalone ? "\\documentclass{standalone}\n\\usepackage[no-math]{fontspec}\n\\setmainfont{Arial}\n\\usepackage{tikz}\n" : ""}\\usepackage{amsmath}\n\\begin{document}\n\\begin{tikzpicture}[x=1mm,y=-1mm]\n\\path[use as bounding box] (0,0) rectangle (${plan.width},${plan.height});\n${body}\n\\end{tikzpicture}\n\\end{document}`;
+}
+
+export function rcPlans(m: RCModel, r: RCResult, meta: PlanMetadata): RCPlan[] {
+  return standardRCPlans(m, r, meta);
 }

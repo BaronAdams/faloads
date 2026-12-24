@@ -32,9 +32,9 @@ export function HorizontalLoads({
     >
       <h4>Forces horizontales</h4>
       <p className="hint">
-        Ponctuelles à une hauteur choisie, ou uniformes sur tout le poteau.
-        Elles s’ajoutent aux moments d’extrémité ; choisissez le plan de flexion
-        correspondant.
+        Ponctuelles à une hauteur choisie, ou uniformes entre deux hauteurs
+        choisies. Elles sont combinées avec les charges verticales et leurs
+        excentricités ; choisissez le plan de flexion correspondant.
       </p>
       {!a.transverse.length && (
         <p className="hint">Aucune force horizontale pour cette action.</p>
@@ -88,6 +88,26 @@ export function HorizontalLoads({
                 set(load.id, { [load.type === "point" ? "F_kN" : "q_kN_m"]: v })
               }
             />
+            {load.type === "uniform" && (
+              <>
+                <Numeric
+                  label={`Début de la charge répartie ${j + 1} — action ${index + 1}`}
+                  value={load.z_start_m ?? 0}
+                  min={0}
+                  max={(load.z_end_m ?? height) - 0.000001}
+                  unit="m"
+                  onChange={(z_start_m) => set(load.id, { z_start_m })}
+                />
+                <Numeric
+                  label={`Fin de la charge répartie ${j + 1} — action ${index + 1}`}
+                  value={load.z_end_m ?? height}
+                  min={(load.z_start_m ?? 0) + 0.000001}
+                  max={height}
+                  unit="m"
+                  onChange={(z_end_m) => set(load.id, { z_end_m })}
+                />
+              </>
+            )}
             {load.type === "point" && (
               <Numeric
                 label={`Hauteur de la force ${j + 1} depuis le pied — action ${index + 1}`}
@@ -105,7 +125,7 @@ export function HorizontalLoads({
       <Button
         type="button"
         variant="outline"
-        disabled={disabled || a.transverse.length >= 30}
+        disabled={disabled}
         onClick={() =>
           onChange({
             ...a,

@@ -774,3 +774,19 @@ html[data-runtime="desktop"] .project-workbench-shell .rc-workspace {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.rc-input-figure { margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--foreground); }
+.rc-input-figure svg { display: block; width: 100%; height: auto; }
+.rc-input-figure figcaption { font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
+.rc-length-sketch { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; }
+.rc-length-diagram { text-align: center; font-size: 12px; }
+.rc-length-values, .rc-input-values { font-size: 13px; line-height: 1.5; }
+.rc-length-values p { margin: 0 0 8px; }
+.rc-action-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rc-input-values { margin: 0 0 12px; }
+@media (max-width: 640px) {
+  .rc-length-sketch { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
+  .rc-action-views { grid-template-columns: 1fr; }
+  .rc-action-views svg { max-width: 280px; margin: 0 auto; }
+}
+.project-workbench-shell .workbench-project-header .rc-ribbon-geometry { flex: none; min-width: 148px; }
+.project-workbench-shell .workbench-project-header .rc-ribbon-geometry .field { grid-template-columns: 24px 96px; }

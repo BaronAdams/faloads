@@ -32,8 +32,13 @@ const multi = JSON.parse(
 it("uses one complete coordinated sheet for the wall and every stiffener", () => {
   const r = compute(multi),
     plans = wallPlans(multi, r, meta);
-  expect(plans.map((p) => p.number)).toEqual(["BA-VE", "BA-VR02"]);
-  for (const p of plans) {
+  expect(plans.map((p) => p.number)).toEqual([
+    "BA-VE",
+    "BA-VE-N",
+    "BA-VR02",
+    "BA-VR02-N",
+  ]);
+  for (const p of plans.filter((p) => !p.number.endsWith("-N"))) {
     expect(p.width).toBe(297);
     expect(p.height).toBe(210);
     const text = p.items
@@ -43,7 +48,7 @@ it("uses one complete coordinated sheet for the wall and every stiffener", () =>
     expect(text).toContain(`HA${r.reinforcement.phi_mm}`);
     expect(text).toContain(`HA${r.reinforcement.horizontalPhi_mm}`);
     expect(text).toContain(meta.project);
-    expect(text).toContain("Dispositions à confirmer avant exécution");
+    expect(text).toContain("Plan non libéré pour exécution");
     expect(text).not.toMatch(/ST 20|4.*HA10|2.*HA10|ligatures.*15 cm/);
     for (const item of p.items) {
       const points =
@@ -114,7 +119,7 @@ it("includes selectable real plan sheets in full and plan-only reports, leaving 
   const plans = report.sections
     .flatMap((s) => s.blocks)
     .filter((b) => b.kind === "plan");
-  expect(plans).toHaveLength(1);
+  expect(plans).toHaveLength(2);
   expect(report.sections.at(-1)!.id).toBe("reinforcement-plan");
   expect(
     report.sections.flatMap((s) => s.blocks).some((b) => b.kind === "svg"),
@@ -144,7 +149,7 @@ for (const [file, n] of [
     const rects = wallPlanRectangles(m),
       r = compute(m),
       plans = wallPlans(m, r, meta);
-    expect(plans).toHaveLength(1);
+    expect(plans).toHaveLength(2);
     expect(plans[0].number).toBe("BA-VE");
     if (n === 1) {
       expect(rects[1].y).toBe(-0.8);

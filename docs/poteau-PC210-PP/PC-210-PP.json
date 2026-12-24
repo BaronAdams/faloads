@@ -1,0 +1,311 @@
+{
+  "preliminary": {
+    "enabled": true
+  },
+  "version": 1,
+  "sectionTypes": [
+    {
+      "id": "beam-20-20",
+      "name": "Poutre 20 × 20",
+      "kind": "beam",
+      "b": 20,
+      "h": 20
+    },
+    {
+      "id": "beam-20-30",
+      "name": "Poutre 20 × 30",
+      "kind": "beam",
+      "b": 20,
+      "h": 30
+    },
+    {
+      "id": "beam-25-40",
+      "name": "Poutre 25 × 40",
+      "kind": "beam",
+      "b": 25,
+      "h": 40
+    },
+    {
+      "id": "beam-30-30",
+      "name": "Poutre 30 × 30",
+      "kind": "beam",
+      "b": 30,
+      "h": 30
+    },
+    {
+      "id": "beam-30-40",
+      "name": "Poutre 30 × 40",
+      "kind": "beam",
+      "b": 30,
+      "h": 40
+    },
+    {
+      "id": "beam-30-50",
+      "name": "Poutre 30 × 50",
+      "kind": "beam",
+      "b": 30,
+      "h": 50
+    },
+    {
+      "id": "beam-30-60",
+      "name": "Poutre 30 × 60",
+      "kind": "beam",
+      "b": 30,
+      "h": 60
+    },
+    {
+      "id": "beam-40-40",
+      "name": "Poutre 40 × 40",
+      "kind": "beam",
+      "b": 40,
+      "h": 40
+    },
+    {
+      "id": "column-20-20",
+      "name": "Poteau 20 × 20",
+      "kind": "column",
+      "b": 20,
+      "h": 20
+    },
+    {
+      "id": "column-20-30",
+      "name": "Poteau 20 × 30",
+      "kind": "column",
+      "b": 20,
+      "h": 30
+    },
+    {
+      "id": "column-25-40",
+      "name": "Poteau 25 × 40",
+      "kind": "column",
+      "b": 25,
+      "h": 40
+    },
+    {
+      "id": "column-30-30",
+      "name": "Poteau 30 × 30",
+      "kind": "column",
+      "b": 30,
+      "h": 30
+    },
+    {
+      "id": "column-30-40",
+      "name": "Poteau 30 × 40",
+      "kind": "column",
+      "b": 30,
+      "h": 40
+    },
+    {
+      "id": "column-30-50",
+      "name": "Poteau 30 × 50",
+      "kind": "column",
+      "b": 30,
+      "h": 50
+    },
+    {
+      "id": "column-30-60",
+      "name": "Poteau 30 × 60",
+      "kind": "column",
+      "b": 30,
+      "h": 60
+    },
+    {
+      "id": "column-40-40",
+      "name": "Poteau 40 × 40",
+      "kind": "column",
+      "b": 40,
+      "h": 40
+    },
+    {
+      "id": "wall-15",
+      "name": "Voile 15 cm",
+      "kind": "wall",
+      "b": 15,
+      "h": 300
+    },
+    {
+      "id": "wall-20",
+      "name": "Voile 20 cm",
+      "kind": "wall",
+      "b": 20,
+      "h": 300
+    },
+    {
+      "id": "wall-25",
+      "name": "Voile 25 cm",
+      "kind": "wall",
+      "b": 25,
+      "h": 300
+    },
+    {
+      "id": "slab-15",
+      "name": "Dalle 15 cm",
+      "kind": "slab",
+      "b": 100,
+      "h": 15,
+      "slab": "dp"
+    },
+    {
+      "id": "slab-20",
+      "name": "Dalle 20 cm",
+      "kind": "slab",
+      "b": 100,
+      "h": 20,
+      "slab": "dp"
+    },
+    {
+      "id": "slab-25",
+      "name": "Dalle 25 cm",
+      "kind": "slab",
+      "b": 100,
+      "h": 25,
+      "slab": "dp"
+    },
+    {
+      "id": "slab-cc16",
+      "name": "Plancher 16+4",
+      "kind": "slab",
+      "b": 100,
+      "h": 20,
+      "slab": "cc16"
+    }
+  ],
+  "kind": "rc-column",
+  "section": {
+    "type": "rect",
+    "b_cm": 45,
+    "h_cm": 45,
+    "a_cm": 45
+  },
+  "geometry": {
+    "l_m": 2.1,
+    "braced": true,
+    "static_scheme": "simple",
+    "effective": "frame",
+    "end_conditions": "articule_articule",
+    "l0y_m": 3,
+    "l0z_m": 3,
+    "k1": 0.1,
+    "k2": 0.1,
+    "l_total_m": 3,
+    "m_elements": 1
+  },
+  "materials": {
+    "fck": 25,
+    "fyk": 500,
+    "phi_inf_t0": 2,
+    "steelClass": "B"
+  },
+  "detailing": {
+    "cnom_mm": 35,
+    "coverDev_mm": 10,
+    "phi_t_mm": 8,
+    "phi_l_min_mm": 12,
+    "phi_l_max_mm": 32,
+    "dg_mm": 20,
+    "lap": true,
+    "rho1": 100,
+    "good_bond": true,
+    "welded": false,
+    "mode": "design",
+    "bars": {
+      "phi": 20,
+      "phi_i": 20,
+      "k": 2,
+      "m": 0,
+      "n": 6
+    }
+  },
+  "loads": {
+    "mode": "actions",
+    "self_weight": true,
+    "actions": [
+      {
+        "id": "af3db155-ed8c-4032-82c0-5ec78d5cbbc8",
+        "name": "Charges permanentes",
+        "category": "G",
+        "N_kN": 1390,
+        "psi0": 0.7,
+        "psi2": 0,
+        "moments": {
+          "y": {
+            "top": 0,
+            "bottom": 0
+          },
+          "z": {
+            "top": 0,
+            "bottom": 0
+          }
+        },
+        "eccentricity_m": {
+          "y": 0,
+          "z": 0
+        },
+        "axial": [],
+        "transverse": []
+      },
+      {
+        "id": "3ff1734d-a615-465a-b91c-82116583edad",
+        "name": "Exploitation",
+        "category": "Q",
+        "N_kN": 1000,
+        "psi0": 0.7,
+        "psi2": 0.3,
+        "moments": {
+          "y": {
+            "top": 0,
+            "bottom": 0
+          },
+          "z": {
+            "top": 0,
+            "bottom": 0
+          }
+        },
+        "eccentricity_m": {
+          "y": 0,
+          "z": 0
+        },
+        "axial": [],
+        "transverse": []
+      }
+    ],
+    "direct": {
+      "NEd_kN": 1000,
+      "y": {
+        "M_top_kNm": 0,
+        "M_bottom_kNm": 0,
+        "M_mid_kNm": 0
+      },
+      "z": {
+        "M_top_kNm": 0,
+        "M_bottom_kNm": 0,
+        "M_mid_kNm": 0
+      },
+      "qp_enabled": false,
+      "qp": {
+        "N_kN": 500,
+        "y": {
+          "M_top_kNm": 0,
+          "M_bottom_kNm": 0
+        },
+        "z": {
+          "M_top_kNm": 0,
+          "M_bottom_kNm": 0
+        }
+      }
+    }
+  },
+  "options": {
+    "second_order_method": "courbure",
+    "c_curvature": 10,
+    "c0": 8,
+    "n_bal": 0.4
+  },
+  "documentation": {
+    "reference": "PC-210-PP",
+    "titleBlock": {
+      "projectTitle": "Poteau 2,10 m — G 1390 kN hors poids propre, Q 1000 kN",
+      "organization": "Exemple CaliSigma Structural"
+    }
+  }
+}

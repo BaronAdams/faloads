@@ -30,7 +30,7 @@ import {
 } from "../rc/distribution-plan";
 import { drawTieWire } from "../rc/transverse-details";
 
-function schedules(r: RCResult) {
+export function schedules(r: RCResult) {
   const sections = r.reinforcement.sections as any[];
   const stem = sections.filter((s) => s.label.startsWith("Voile ·"));
   const largest = (items: any[], key: string) =>
@@ -753,7 +753,9 @@ export function retainingTransverseDetail(
     required: sections.some((s) => s.links?.required),
     dense: sections.some((s) => s.links?.dense),
     thickness: m.geometry.top,
-    cover: m.detailing.cover,
+    cover: ["t", "l"].includes(m.geometry.type)
+      ? (m.detailing.coverStem ?? m.detailing.cover)
+      : m.detailing.cover,
     verticalSpacing: Math.min(...sections.map((s) => s.main.spacing)) / 1000,
     horizontalSpacing: schedules(r).horizontal.secondary.spacing / 1000,
     fck: m.materials.fck,

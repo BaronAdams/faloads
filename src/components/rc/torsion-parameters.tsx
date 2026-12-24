@@ -268,6 +268,12 @@ export function TorsionParameters({
                   aria-label="Référence de l’analyse globale"
                   value={t.justification}
                   maxLength={1000}
+                  required
+                  errorMessage={
+                    t.justification.trim()
+                      ? undefined
+                      : "Renseignez la référence de l’analyse globale justifiant cette torsion."
+                  }
                   onChange={(e) =>
                     update((n) => {
                       n.torsion!.justification = e.target.value;

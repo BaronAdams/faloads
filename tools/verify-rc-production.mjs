@@ -88,6 +88,22 @@ try {
         .getByRole("button", { name: "Appliquer les paramètres", exact: true })
         .click();
     }
+    if (type === "column") {
+      await page
+        .getByRole("button", { name: "Ouvrir les paramètres", exact: true })
+        .click();
+      const form = page.getByRole("dialog");
+      await form
+        .getByRole("button", { name: "Armatures", exact: true })
+        .click();
+      for (const phi of [12, 14, 20, 25, 32])
+        await form
+          .getByRole("checkbox", { name: `HA${phi}`, exact: true })
+          .uncheck();
+      await form
+        .getByRole("button", { name: "Appliquer les paramètres", exact: true })
+        .click();
+    }
     const wallStudy = ["wall", "tie"].includes(type);
     await page
       .getByRole("button", {
@@ -110,7 +126,7 @@ try {
         .getByRole("button", { name: "Ouvrir les résultats", exact: true })
         .click();
       await expect(page.getByTestId("rc-results")).toContainText(
-        type === "column" ? "4 HA12" : "2 HA16",
+        type === "column" ? "4 HA16" : "2 HA16",
       );
       await page
         .getByRole("button", { name: "Revenir au schéma", exact: true })

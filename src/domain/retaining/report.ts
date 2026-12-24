@@ -17,6 +17,8 @@ import {
 } from "../foundation-verification";
 import { retainingSvg } from "./drawing";
 import { retainingReinforcementPlan } from "./plan";
+import { retainingPlotPlans } from "./plot-plan";
+import { retainingPlotContext } from "./plot-detailing";
 import { retainingSteelBlocks } from "./steel-report";
 import { retainingMechanicalSvg, mechanicalForces } from "./mechanical";
 const f = (v: number) => reportNumber(v),
@@ -109,6 +111,7 @@ export function buildRetainingReport(
       "Référentiel : NF P94-281, NF EN 1997-1 et NF EN 1992-1-1, normes de première génération. Situations durables et transitoires, vérification géotechnique en approche 2. Calcul par mètre de mur, sauf section d’un contrefort.",
     ),
     txt(retainingTypes[g.type]),
+    ...(["t", "l"].includes(g.type) ? retainingPlotContext(m).map(txt) : []),
     { kind: "svg", svg: retainingSvg(m, undefined, false, 1.6, true) },
     parameters([
       ["Hauteur H", g.height, "m"],
@@ -135,7 +138,20 @@ export function buildRetainingReport(
       ["αcc", 1, ""],
       ["γC", 1.5, ""],
       ["γS", 1.15, ""],
-      ["Enrobage cnom", m.detailing.cover, "mm"],
+      ...(["t", "l"].includes(g.type)
+        ? [
+            [
+              "Enrobage du voile",
+              m.detailing.coverStem ?? m.detailing.cover,
+              "mm",
+            ],
+            [
+              "Enrobage de la semelle",
+              m.detailing.coverBase ?? m.detailing.cover,
+              "mm",
+            ],
+          ]
+        : [["Enrobage cnom", m.detailing.cover, "mm"]]),
       ["Diamètre φ", m.detailing.phi, "mm"],
       ["Granulat dg", m.detailing.aggregate, "mm"],
     ]),
@@ -450,18 +466,24 @@ export function buildRetainingReport(
   add("rc", retainingSteelBlocks(m, r, selection.rc === "full"));
   if (selection.drawing) {
     const drawb: ReportBlock[] = geo.ok
-      ? [
-          {
-            kind: "plan",
-            plan: retainingReinforcementPlan(
-              m,
-              r,
-              project.name,
-              author,
-              generatedAt,
-            ),
-          },
-        ]
+      ? (m.geometry.type === "t" || m.geometry.type === "l"
+          ? retainingPlotPlans(m, r, project.name, author, generatedAt)
+          : [
+              retainingReinforcementPlan(
+                m,
+                r,
+                project.name,
+                author,
+                generatedAt,
+              ),
+            ]
+        ).map(
+          (plan) =>
+            ({
+              kind: "plan",
+              plan,
+            }) as ReportBlock,
+        )
       : [
           txt(
             "Pas de plan de ferraillage : décision géotechnique défavorable ou incomplète.",

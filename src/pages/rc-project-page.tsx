@@ -1,3 +1,4 @@
+import { rcPlans } from "@/domain/rc/plans";
 import { resolvePreliminary } from "@/domain/preliminary-models";
 import {
   ProjectToolIcon,
@@ -65,7 +66,6 @@ const tabIcons: Record<RCTab, ProjectTool> = {
   loads: "loads",
   detailing: "reinforcement",
   analysis: "method",
-  documentation: "report",
   torsion: "torsion",
 };
 export function RCProjectPage({
@@ -131,7 +131,13 @@ export function RCProjectPage({
   };
   const open = (next: RCTab = "geometry") => {
     setTab(next);
-    setEditor(structuredClone(model));
+    const draft = structuredClone(model);
+    if (draft.kind === "rc-beam")
+      draft.documentation = {
+        ...draft.documentation,
+        structuralClass: draft.documentation?.structuralClass ?? "S4",
+      };
+    setEditor(draft);
     studyAction("parameters:open");
   };
   const closeEditor = () => {
@@ -287,11 +293,7 @@ export function RCProjectPage({
   useLayoutEffect(() => {
     if (!editor) return;
     const reset = () => {
-      let node: HTMLElement | null = parameterBody.current;
-      while (node && node !== document.body) {
-        node.scrollTop = 0;
-        node = node.parentElement;
-      }
+      parameterBody.current?.scrollTo({ top: 0 });
     };
     reset();
     const frame = requestAnimationFrame(reset);
@@ -351,6 +353,30 @@ export function RCProjectPage({
         name={name}
         setName={setName}
         data={model}
+        reportOptions={{
+          onDocumentationChange: (documentation) =>
+            commit({ ...model, documentation }),
+          planSheets: result
+            ? rcPlans(
+                {
+                  ...model,
+                  documentation: {
+                    ...model.documentation,
+                    titleBlock: {
+                      ...model.documentation?.titleBlock,
+                      sheets: undefined,
+                    },
+                  },
+                },
+                result,
+                {
+                  project: name,
+                  author: "",
+                  date: new Date().toLocaleDateString("fr-FR"),
+                },
+              ).map(({ number, title }) => ({ number, title }))
+            : [],
+        }}
         workbench
         hideBack
         flowActions
@@ -439,7 +465,7 @@ export function RCProjectPage({
                   <Numeric
                     compact
                     label="Hauteur du poteau"
-                    shortLabel="l"
+                    shortLabel="h"
                     value={model.geometry.l_m}
                     unit="m"
                     min={0.3}
@@ -465,7 +491,11 @@ export function RCProjectPage({
                     onChange={(v) =>
                       commit({
                         ...model,
-                        section: { ...model.section, bw_cm: v },
+                        section: {
+                          ...model.section,
+                          presetId: undefined,
+                          bw_cm: v,
+                        },
                       })
                     }
                   />
@@ -480,7 +510,11 @@ export function RCProjectPage({
                     onChange={(v) =>
                       commit({
                         ...model,
-                        section: { ...model.section, h_cm: v },
+                        section: {
+                          ...model.section,
+                          presetId: undefined,
+                          h_cm: v,
+                        },
                       })
                     }
                   />
@@ -489,7 +523,6 @@ export function RCProjectPage({
             </RibbonGroup>
             <RibbonGroup label="Définition">
               {rcTabs
-                .slice(1)
                 .filter((t) => t.id !== "torsion" || model.kind === "rc-beam")
                 .map((t) => {
                   const icon = tabIcons[t.id];
@@ -499,7 +532,9 @@ export function RCProjectPage({
                       label={t.label}
                       onClick={() => open(t.id)}
                     >
-                      <ProjectToolIcon name={icon} />
+                      <ProjectToolIcon
+                        name={t.id === "geometry" ? "catalogue" : icon}
+                      />
                     </IconButton>
                   );
                 })}

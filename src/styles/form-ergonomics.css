@@ -1,0 +1,140 @@
+/* One compact thumb, without a painted track, buttons or corner. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted-foreground) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent !important;
+  border: 0 !important;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+}
+.field-validation-tooltip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  background: var(--popover);
+  color: var(--destructive);
+  border: 1px solid var(--destructive);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: 12px/1.45 var(--font-sans);
+  box-shadow: 0 4px 12px #0002;
+}
+
+/* Dialog/sheet shells contain the scroll; only their working body owns it. */
+[data-slot="dialog-content"],
+[data-slot="sheet-content"] {
+  overflow: hidden !important;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+[data-slot="dialog-header"],
+[data-slot="sheet-header"],
+[data-slot="dialog-footer"],
+[data-slot="sheet-footer"] {
+  flex: none;
+}
+[data-slot="dialog-footer"],
+[data-slot="sheet-footer"] {
+  order: 2;
+}
+[data-slot="panel-scroll-body"] {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+[data-slot="panel-scroll-body"] > * {
+  flex-shrink: 0;
+}
+[data-slot="panel-scroll-body"]:has(
+  .rc-parameter-body,
+  .wall-study-form-body,
+  .footing-parameter-body,
+  .rc-results-body,
+  .report-steps,
+  .editor-fields,
+  .numerical-results
+) {
+  overflow: hidden;
+}
+[data-slot="panel-scroll-body"]
+  :is(.rc-parameter-form, .wall-study-form, .parameters-sheet-content):has(
+    .rc-parameter-body,
+    .wall-study-form-body,
+    .footing-parameter-body,
+    .editor-fields
+  ) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+[data-slot="panel-scroll-body"]
+  :is(
+    .rc-parameter-body,
+    .wall-study-form-body,
+    .footing-parameter-body,
+    .editor-fields,
+    .rc-results-body,
+    .numerical-results
+  ) {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+[data-slot="panel-scroll-body"] :is(.rc-plan-list, .report-steps) {
+  flex-shrink: 1;
+}
+[data-slot="panel-scroll-body"] .report-steps {
+  flex: 1;
+}
+.project-header-toolbar,
+.project-header-toolbar::-webkit-scrollbar-track {
+  scrollbar-color: var(--muted-foreground) transparent;
+  background: transparent;
+}
+[data-slot="panel-scroll-body"]:has(.report-steps) {
+  overflow-y: auto;
+}
+[data-slot="panel-scroll-body"] :is(.report-steps, .rc-plan-list) {
+  overflow: visible;
+  max-height: none;
+  flex: none;
+}
+
+:where([data-slot="dialog-content"]) {
+  max-height: 90dvh;
+}
+:where([data-slot="sheet-content"]) {
+  max-height: 100dvh;
+}
+
+/* A form nested in the common body must retain its own fixed footer. */
+.editor-sheet [data-slot="panel-scroll-body"] > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
